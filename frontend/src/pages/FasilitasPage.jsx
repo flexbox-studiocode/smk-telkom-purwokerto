@@ -11,7 +11,7 @@ import Modal from '../components/dashboard/Modal';
 import ContentImage from '../components/ContentImage';
 import HeroBreadcrumb from '../components/HeroBreadcrumb';
 import CampusExplorer from '../components/fasilitas/CampusExplorer';
-import { campusFacilities, campusIdForCard } from '../data/campusData';
+import { campusFacilities, campusIdForCard, facilityText } from '../data/campusData';
 import { useLanguage } from '../context/LanguageContext';
 import { fasilitasCategories as categories, fasilitasViews } from '../data/fasilitasPageData';
 import { ctaMasukPpdb, quickLinks } from '../data/dummyData';
@@ -96,7 +96,7 @@ export default function FasilitasPage() {
   const selectedCampusId = selected ? campusIdForCard(selected) : null;
   const selectedCampus = selectedCampusId ? campusFacilities[selectedCampusId].content : null;
   // Skip the map note when it only repeats the card's own description (RPS cards share one text with the map).
-  const campusNote = selectedCampus && selectedCampus.preview !== selected.preview ? selectedCampus.preview || 'Deskripsi fasilitas ini sedang disiapkan.' : null;
+  const campusNote = selectedCampus && facilityText(selectedCampus) !== selected.preview ? facilityText(selectedCampus) : null;
   const lenis = useLenis();
   const groups = fasilitasViews[category];
   const count = groups.reduce((total, group) => total + group.items.length, 0);
