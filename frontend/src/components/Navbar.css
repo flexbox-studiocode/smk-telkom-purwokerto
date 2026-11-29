@@ -10,3 +10,20 @@
 @media (prefers-reduced-motion: reduce) {
   .navbar-dropdown-enter { animation: none; }
 }
+
+/* Satu ukuran untuk tombol bahasa dan tombol SPMB (desktop dan menu mobile). */
+.site-navbar :is(.navbar-cta, .language-toggle) {
+  height: 2.75rem;
+  gap: .375rem;
+  padding-inline: .875rem;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .02em;
+}
+.site-navbar .navbar-cta { padding-inline: 1.25rem; }
+/* Lebar label tetap supaya pergantian ID/EN tidak menggeser elemen di sekitarnya. */
+.site-navbar .language-toggle span { min-width: 1.5em; text-align: center; }
+@media (max-width: 22.499rem) {
+  .site-navbar .language-toggle { padding-inline: .5rem; }
+}

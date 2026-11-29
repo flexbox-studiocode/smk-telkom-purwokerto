@@ -6,20 +6,15 @@
 
 .site-navbar > nav, .site-footer .footer-content, .footer-bottom-bar > div { container-type: inline-size; }
 .site-navbar .navbar-link { font-size: clamp(.8125rem, 1.04cqw, .9375rem); font-weight: 600; line-height: normal; letter-spacing: .03em; }
-.site-navbar .navbar-cta { font-size: clamp(.875rem, 1.378cqw, 1.5rem); font-weight: 600; line-height: normal; letter-spacing: var(--tracking-figma-copy); }
-.site-navbar .language-toggle { font-size: clamp(.75rem, 1.378cqw, 1.5rem); font-weight: 500; line-height: normal; letter-spacing: .01em; }
 .site-navbar .navbar-dropdown-enter a { font-family: var(--font-poppins); }
-.site-navbar #mobile-nav :is(a, button) { font-weight: 600; line-height: normal; letter-spacing: var(--tracking-figma-copy); }
+.site-navbar #mobile-nav :is(a, button):not(.navbar-cta) { font-weight: 600; line-height: normal; letter-spacing: var(--tracking-figma-copy); }
 
 /* Keep longer English labels inside the existing desktop navigation. */
 @media (min-width: 72rem) and (max-width: 89.999rem) {
   .site-navbar .navbar-link { font-size: clamp(.75rem, 1.148cqw, .8125rem); }
-  .site-navbar .navbar-cta { font-size: .875rem; }
-  .site-navbar .language-toggle { font-size: .75rem; }
 }
 @media (min-width: 72rem) and (max-width: 79.999rem) {
   .site-navbar .navbar-link { font-size: .75rem; letter-spacing: .02em; }
-  .site-navbar .navbar-cta { letter-spacing: var(--tracking-figma-label); }
 }
 
 .site-footer .footer-brand-name { font-family: var(--font-poppins); font-size: clamp(1rem, 2.172cqw, 2.25rem); font-weight: 800; line-height: normal; letter-spacing: var(--tracking-figma-heading); }

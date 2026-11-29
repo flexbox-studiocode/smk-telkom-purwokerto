@@ -97,8 +97,8 @@ const Navbar = () => {
       <nav aria-label={t('Navigasi utama')} className="mx-auto max-w-[1440px] px-6 sm:px-8">
         <div className="flex h-16 lg:h-[88px] items-center justify-between gap-3">
           {/* Brand */}
-          <Link to="/" aria-current={currentPage('/')} className="flex items-center gap-2.5 flex-shrink-0 xl:justify-self-start">
-            <img src={navbarLogo} alt="SMK Telkom Purwokerto" width={257} height={74} className="h-[2.875rem] w-40 object-contain object-left lg:h-[3.25rem] lg:w-[11.25rem]" />
+          <Link to="/" aria-current={currentPage('/')} className="flex min-w-0 items-center gap-2.5 xl:justify-self-start">
+            <img src={navbarLogo} alt="SMK Telkom Purwokerto" width={257} height={74} className="h-[2.875rem] w-40 max-w-full object-contain object-left lg:h-[3.25rem] lg:w-[11.25rem]" />
           </Link>
 
           {/* Desktop menu */}
@@ -196,11 +196,11 @@ const Navbar = () => {
           </div>
 
           {/* Desktop CTA */}
-          <div className="ml-auto flex shrink-0 items-center gap-3 min-[1152px]:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-2 min-[1152px]:ml-0">
             <LanguageToggle />
             <CtaLink
               href={ctaMasukPpdb.href}
-              className="navbar-cta hidden min-[1152px]:inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-primary px-6 py-3 text-white transition-colors hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="navbar-cta hidden min-[1152px]:inline-flex items-center whitespace-nowrap rounded-full bg-primary text-white transition-colors hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               {t(ctaMasukPpdb.label)}
               <ArrowRight className="w-4 h-4" />
@@ -212,7 +212,7 @@ const Navbar = () => {
             type="button"
             ref={mobileTriggerRef}
             onClick={() => { setIsMobileOpen((open) => !open); setOpenDropdown(null); }}
-            className="min-[1152px]:hidden flex h-11 w-11 items-center justify-center rounded-lg text-dark-600 hover:bg-dark-50"
+            className="min-[1152px]:hidden flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-dark-600 hover:bg-dark-50"
             aria-expanded={isMobileOpen}
             aria-controls="mobile-nav"
             aria-label={t(isMobileOpen ? 'Tutup menu' : 'Buka menu')}
@@ -283,7 +283,7 @@ const Navbar = () => {
               <CtaLink
                 href={ctaMasukPpdb.href}
                 onClick={() => setIsMobileOpen(false)}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="navbar-cta inline-flex items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 {t(ctaMasukPpdb.label)}
                 <ArrowRight className="w-4 h-4" />
