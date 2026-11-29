@@ -55,7 +55,7 @@ function FacilityPhotos({ item, t }) {
   const photo = photos?.[index];
   return <>
     <ContentImage variant="fasilitas" src={photo?.src || item.image} srcSet={photo?.srcSet} sizes="(min-width: 704px) 624px, calc(100vw - 5rem)" alt={t('Foto fasilitas {name}', { name: t(item.photoKey) })} width={photo?.width} height={photo?.height} decoding="async" className="aspect-[4/3] w-full rounded-xl object-cover object-center" />
-    {item.photoNote && <p className="mt-3 text-xs leading-relaxed text-dark-500">{t(item.photoNote, { name: t(item.photoKey) })}</p>}
+    {item.photoNote && <p className="mt-3 text-xs leading-relaxed text-dark-500">{t(item.photoNote, { room: t(item.name), name: t(item.photoKey) })}</p>}
     {photos && <>
       <p className="mt-3 text-xs text-dark-600" aria-live="polite">{t('Foto {current} dari {total}', { current: index + 1, total: photos.length })}</p>
       <div className="mt-2 flex gap-2 overflow-x-auto pb-2" role="group" aria-label={t('Foto fasilitas {name}', { name: t(item.name) })}>

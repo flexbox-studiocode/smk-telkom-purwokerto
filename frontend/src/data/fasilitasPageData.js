@@ -40,7 +40,7 @@ const section = (id, title, names) => ({
     return { id: `${id}-${index + 1}`, name, image: photos[0].src, photos, preview, photoKey,
       classroomGallery: Boolean(classroomPhotoCovers[photoKey]),
       // Internal QA note, not shown to visitors: the compass direction of each Parkiran photo is not verified yet.
-      photoNote: aliases[name] ? 'Foto ruangan ini belum tersedia. Foto yang ditampilkan berasal dari {name}.' : null,
+      photoNote: aliases[name] ? 'Dokumentasi khusus {room} belum tersedia. Sebagai gambaran sementara, foto yang ditampilkan adalah {name}.' : null,
     };
   }),
 });

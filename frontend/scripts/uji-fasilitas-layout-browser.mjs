@@ -62,7 +62,7 @@ try {
               assert(await thumbs.count() > 0);
               await thumbs.last().click();
               await dialog.locator('img').first().evaluate(img => img.decode());
-              if (items[index].photoNote) assert(await dialog.getByText(translate(items[index].photoNote, language, { name: translate(items[index].photoKey, language) })).count());
+              if (items[index].photoNote) assert(await dialog.getByText(translate(items[index].photoNote, language, { room: translate(items[index].name, language), name: translate(items[index].photoKey, language) })).count());
               await page.keyboard.press('Escape');
               await dialog.waitFor({ state: 'hidden' });
               assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
