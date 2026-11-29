@@ -1,4 +1,5 @@
 import WaveMarquee from '../components/WaveMarquee';
+import RibbonDivider from '../components/RibbonDivider';
 import PageHeroCarousel from '../components/PageHeroCarousel';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -170,6 +171,8 @@ export default function FasilitasPage() {
             </div>
           </div>
         </section>
+        {/* Padding atas dikurangi 1.5rem karena hero sudah menyisakan jarak itu di bawah kartu melayang. */}
+        <RibbonDivider className="pt-0 sm:pt-4" />
         <div className="campus-tour-composition"><CampusExplorer request={mapRequest} onViewFacilities={viewCampusList} /><WaveMarquee /></div>
         <section id="daftar-fasilitas" aria-labelledby="fasilitas-title" className="relative isolate scroll-mt-28 bg-white py-8 lg:py-12">
         {['right', 'left'].map(side => <div key={side} aria-hidden="true" className={`facility-chain facility-chain--${side}`} />)}

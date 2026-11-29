@@ -5,6 +5,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Quote } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Reveal from '../components/Reveal';
 import RibbonDivider from '../components/RibbonDivider';
+import WaveMarquee from '../components/WaveMarquee';
 import { kepalaSekolah, visiMisi } from '../data/dummyData';
 import { kesiswaanData, tenagaPendidikData, profilGuruTranslations } from '../data/profilGuruData';
 import MainLayout from '../layouts/MainLayout';
@@ -114,7 +115,7 @@ export function GuruGrid({ teachers = tenagaPendidikData, id = 'guru', title = '
 function GuruPage() {
   const { t } = useLanguage();
   return (
-    <MainLayout>
+    <MainLayout showOpeningMarquee={false}>
       <section className="school-hero school-hero--teachers">
         <div className="hero-container">
           <PageHeroCarousel page="guru"><div className="hero-panel hero-grid hero-panel--floating hero-panel--bleed hero-panel--teachers">
@@ -134,6 +135,8 @@ function GuruPage() {
           <HeroQuickAccess />
         </div>
       </section>
+
+      <RibbonDivider />
 
       <section aria-labelledby="kepala-sekolah-title" className="relative overflow-hidden bg-white py-8 lg:py-12">
         <SectionAccents variant="headmaster" />
@@ -164,7 +167,10 @@ function GuruPage() {
       </section>
 
       <GuruGrid teachers={kesiswaanData} id="kesiswaan" title="Bidang Kesiswaan & Karakter" />
-      <RibbonDivider />
+      {/* Kanvas wave menyisakan ruang kosong lebih besar di bawah pita; margin negatif menyeimbangkannya. */}
+      <div className="-mb-6 lg:-mb-8">
+        <WaveMarquee />
+      </div>
       <GuruGrid />
     </MainLayout>
   );
