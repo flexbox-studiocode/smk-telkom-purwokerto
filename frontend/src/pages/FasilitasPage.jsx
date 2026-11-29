@@ -157,8 +157,8 @@ export default function FasilitasPage() {
           </div></PageHeroCarousel>
           <div data-facilities-quick-access className="hero-floating hero-floating--quick overflow-hidden">
             <div className="grid grid-cols-1 divide-y divide-dark-200 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
-              {facilityQuickLinks.map((item, index) => <div key={item.title} className={`quick-access-card flex min-w-0 gap-3 px-4 py-3 ${index % 2 ? 'sm:border-l sm:border-dark-200' : ''} ${index >= 2 ? 'sm:border-t sm:border-dark-200 lg:border-t-0' : ''} ${index === 2 ? 'lg:border-l lg:border-dark-200' : ''}`}>
-                <span aria-hidden="true" className="quick-access-icon relative flex size-10 shrink-0 items-center justify-center self-start rounded-lg bg-primary">
+              {facilityQuickLinks.map((item, index) => <div key={item.title} className={`quick-access-card flex min-w-0 ${index % 2 ? 'sm:border-l sm:border-dark-200 lg:border-l-0' : ''} ${index >= 2 ? 'sm:border-t sm:border-dark-200 lg:border-t-0' : ''}`}>
+                <span aria-hidden="true" className="quick-access-icon relative flex shrink-0 items-center justify-center self-start rounded-lg bg-primary">
                   <img src={item.image} alt="" className={`h-auto max-h-[80%] object-contain ${index === 0 ? 'w-[47%]' : index === 1 ? 'w-[57%]' : index === 2 ? 'w-[69%]' : 'w-[80%]'}`} />
                 </span>
                 <div className="quick-access-content min-w-0 flex-1">
