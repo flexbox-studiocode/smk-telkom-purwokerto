@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ImageOff, Map as MapIcon, Navigation } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
-import { campusFacilities, campusHotspots } from '../../data/campusData';
+import { campusFacilities, campusHotspots, facilityText } from '../../data/campusData';
 import { campusPanoramas } from '../../data/campusPanoramas';
 
 const hotspots = Object.fromEntries(campusHotspots.map(point => [point.id, point]));
 // Names and descriptions come from the School Tour data; only places off the map carry their own.
 const placeName = id => campusPanoramas[id]?.label || hotspots[id]?.label || '';
-const placeText = id => campusPanoramas[id]?.description || campusFacilities[hotspots[id]?.facilityId]?.content.preview || '';
+const placeText = id => campusPanoramas[id]?.description || facilityText(campusFacilities[hotspots[id]?.facilityId]?.content);
 // Off-map panoramas (the gate) come first, then the map's locations.
 const places = [...Object.keys(campusPanoramas).filter(id => !hotspots[id]), ...campusHotspots.map(point => point.id)];
 const resetIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';

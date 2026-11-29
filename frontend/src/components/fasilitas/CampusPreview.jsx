@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, ImageOff, Rotate3d, X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import useSlidingPage from '../../hooks/useSlidingPage';
+import { facilityText } from '../../data/campusData';
 import { useLenis } from 'lenis/react';
 import accent from '../../assets/fasilitas/campus/detail/card-accent.svg';
 import cornerTop from '../../assets/fasilitas/campus/detail/corner-top.svg';
@@ -99,7 +100,7 @@ function FacilityContent({ facility, outgoing, initialRoomName }) {
           <p className="text-sm font-semibold text-primary">{t(location)}</p>
           <h3 id={outgoing ? undefined : 'campus-preview-title'} aria-live={outgoing ? undefined : 'polite'} aria-atomic="true" className="mt-1 font-heading text-2xl font-bold leading-tight text-dark-900 sm:text-3xl">{t(type)}<span className="sr-only"> — {t(location)} {room ? t(room.name) : ''}</span></h3>
           {room && <p className="mt-2 inline-block rounded-md bg-primary px-3 py-1 font-heading text-xl font-bold leading-tight text-white">{room.name.replace(/^Kelas /, '')}</p>}
-          <p className="mt-4 text-xs leading-relaxed text-dark-600 sm:text-sm">{t(room?.preview || item.preview || 'Deskripsi fasilitas ini sedang disiapkan.')}</p>
+          <p className="mt-4 text-xs leading-relaxed text-dark-600 sm:text-sm">{t(facilityText(item))}</p>
           {room?.photoNote && <p className="mt-3 text-xs leading-relaxed text-dark-500">{t(room.photoNote, { name: t(room.photoKey) })}</p>}
           {facility.rooms && <label className="mt-4 block text-xs font-semibold text-dark-600">
             {t('Pilih ruang kelas')}

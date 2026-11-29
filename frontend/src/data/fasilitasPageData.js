@@ -55,11 +55,11 @@ const labs = [
   ['Lab. TKJ', 'Ruang praktik untuk mempelajari jaringan komputer secara langsung.'],
   ['Lab. TJA', 'Lab tempat siswa belajar sistem dan jaringan akses telekomunikasi.'],
 ];
-// Neutral on purpose: only the name and the map side are verified, not the equipment or the programs that use the room.
-const practiceRoom = { Utara: ['RPS. Utara', 'Ruang Praktik Siswa (RPS) Utara, tempat belajar praktik bagi siswa.'], Selatan: ['RPS. Selatan', 'Siswa mengikuti kegiatan belajar praktik di Ruang Praktik Siswa (RPS) Selatan.'] };
+// Limited to the name, map side and furniture visible in the photos; equipment and the programs that use each room are not verified.
+const practiceRoom = { Utara: ['RPS. Utara', 'Ruang Praktik Siswa (RPS) Utara digunakan untuk kegiatan belajar praktik. Deretan meja panjang dan kursi menampung siswa untuk berlatih serta berdiskusi bersama, dengan mural bertema motivasi menghiasi dindingnya. Ruang ini mendukung siswa menerapkan materi secara langsung dan bekerja sama dengan teman.'], Selatan: ['RPS. Selatan', 'Di Ruang Praktik Siswa (RPS) Selatan, meja-meja bundar memudahkan siswa duduk berkelompok selama pembelajaran praktik. Mereka dapat berdiskusi, mengerjakan tugas atau proyek bersama, dan saling bertukar gagasan. Kegiatan tersebut membantu siswa melatih keterampilan secara langsung sekaligus membiasakan kerja sama dalam tim.'] };
 const library = [
   ['Rak Tas', 'Rak untuk menyimpan tas pengunjung perpustakaan dengan rapi.'],
-  ['DLG', 'Digital Literacy Garden (DLG), area literasi digital untuk mencari referensi dan mendukung riset.'],
+  ['DLG', 'Digital Literacy Garden (DLG) adalah perpustakaan luar ruangan yang memadukan area literasi dengan tempat berkegiatan siswa. Dilengkapi akses Wi-Fi dan panggung kreativitas, DLG mendukung kegiatan membaca, mencari referensi, berdiskusi, hingga menampilkan karya, sehingga literasi tidak berhenti pada aktivitas membaca.'],
   ['Tempat Baca', 'Area untuk membaca, belajar mandiri, dan berdiskusi.'],
   ['Rak Buku', 'Rak koleksi buku dan referensi belajar perpustakaan.'],
 ];
