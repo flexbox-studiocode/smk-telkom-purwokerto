@@ -2,7 +2,10 @@ import { useLanguage } from '../../context/LanguageContext';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
+// Satu karakter, tiga varian: logo asli (tombol), ajakan (pengingat), ramah (header chat).
 const maskot = '/assets/branding/nexa-mark.png';
+const ikonPengingat = '/assets/branding/nexa-popup.webp';
+const ikonHeader = '/assets/branding/nexa-chat.webp';
 
 const StelaChat = lazy(() => import('./StelaChat'));
 
@@ -10,22 +13,32 @@ const StelaChat = lazy(() => import('./StelaChat'));
 // dipasang di /stela karena di sana chat-nya sudah jadi isi halaman.
 const REMINDER_DISMISSED_KEY = 'stela-reminder-dismissed-at';
 const REMINDER_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
-const REMINDER_CYCLE_MS = 5000;
+const REMINDER_SEEN_KEY = 'stela-reminder-seen';
+const REMINDER_DELAY_MS = 1500;
+const REMINDER_VISIBLE_MS = 10000;
+
+// Pengingat tampil sekali per sesi tab; widget dipasang ulang tiap pindah halaman.
+const sudahDilihat = () => {
+  try { return window.sessionStorage.getItem(REMINDER_SEEN_KEY) === '1'; } catch { return false; }
+};
+const tandaiDilihat = () => {
+  try { window.sessionStorage.setItem(REMINDER_SEEN_KEY, '1'); } catch { /* no-op */ }
+};
 
 const StelaWidget = () => {
   const { t } = useLanguage();
   const [terbuka, setTerbuka] = useState(false);
   const [pernahDibuka, setPernahDibuka] = useState(false);
   const [reminderVisible, setReminderVisible] = useState(false);
-  const [reminderDismissed, setReminderDismissed] = useState(false);
   const triggerRef = useRef(null);
   const rootRef = useRef(null);
+  const reminderRef = useRef(null);
   const [scrolling, setScrolling] = useState(false);
   const [filterVisible, setFilterVisible] = useState(false);
   const { pathname } = useLocation();
 
   useEffect(() => {
-    if (pathname === '/stela' || pathname === '/nexa') return undefined;
+    if (pathname === '/stela' || pathname === '/nexa' || sudahDilihat()) return undefined;
     let dismissedAt = 0;
     try {
       dismissedAt = Number.parseInt(window.localStorage.getItem(REMINDER_DISMISSED_KEY) || '0', 10) || 0;
@@ -34,22 +47,21 @@ const StelaWidget = () => {
     }
     if (Date.now() - dismissedAt < REMINDER_COOLDOWN_MS) return undefined;
 
-    const typing = () => {
-      const element = document.activeElement;
-      return element?.matches('input, textarea, select, [contenteditable="true"]');
+    let timer;
+    // Ditahan selama sedang disorot atau difokus, supaya tidak hilang saat akan diklik.
+    const sembunyikan = () => {
+      if (reminderRef.current?.matches(':hover, :focus-within')) timer = window.setTimeout(sembunyikan, REMINDER_VISIBLE_MS);
+      else setReminderVisible(false);
     };
-    const cycle = window.setInterval(() => {
-      if (terbuka || reminderDismissed || typing() || document.visibilityState !== 'visible') return;
-      setReminderVisible((visible) => !visible);
-    }, REMINDER_CYCLE_MS);
-    const initialTimer = window.setTimeout(() => {
-      if (!terbuka && !reminderDismissed && !typing() && document.visibilityState === 'visible') setReminderVisible(true);
-    }, 0);
-    return () => {
-      window.clearTimeout(initialTimer);
-      window.clearInterval(cycle);
-    };
-  }, [pathname, terbuka, reminderDismissed]);
+    timer = window.setTimeout(() => {
+      const typing = document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
+      if (sudahDilihat() || typing || document.visibilityState !== 'visible') return;
+      tandaiDilihat();
+      setReminderVisible(true);
+      timer = window.setTimeout(sembunyikan, REMINDER_VISIBLE_MS);
+    }, REMINDER_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
 
   // On phones the 56px bubble sits over reading text, so it steps aside while the page scrolls.
   useEffect(() => {
@@ -76,15 +88,17 @@ const StelaWidget = () => {
   if (pathname === '/stela' || pathname === '/nexa') return null;
 
   const bukaPengingat = () => {
+    tandaiDilihat();
     setReminderVisible(false);
     setPernahDibuka(true);
     setTerbuka(true);
   };
 
-  const tutupPengingat = () => {
+  const tutupPengingat = (event) => {
     try { window.localStorage.setItem(REMINDER_DISMISSED_KEY, String(Date.now())); } catch { /* no-op */ }
     setReminderVisible(false);
-    setReminderDismissed(true);
+    // Hanya pengguna keyboard yang dikembalikan ke tombol chat; fokus setelah ketukan akan menahan tombol saat halaman digulir.
+    if (event.detail === 0) triggerRef.current?.focus();
   };
 
   return (
@@ -95,24 +109,28 @@ const StelaWidget = () => {
       triggerRef.current?.focus();
     }} className={`fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 transition-[transform,opacity] duration-200 motion-reduce:transition-none sm:bottom-6 sm:right-6 ${scrolling && !terbuka ? 'max-sm:pointer-events-none max-sm:translate-y-6 max-sm:opacity-0' : ''} ${pathname === '/ekstrakurikuler' && filterVisible && !terbuka ? 'max-sm:invisible max-sm:pointer-events-none' : ''}`}>
       {reminderVisible && !terbuka && (
-        <aside aria-label={t('Pengingat NEXA')} className="relative flex w-[min(20rem,calc(100vw-2rem))] items-center gap-3 rounded-2xl border border-primary/15 bg-white p-3 pr-10 shadow-card motion-chat-enter motion-reduce:animate-none">
-          <button type="button" onClick={tutupPengingat} aria-label={t('Tutup pengingat NEXA')} className="absolute right-2 top-2 rounded-full p-1.5 text-dark-500 hover:bg-dark-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X className="h-4 w-4" aria-hidden="true" /></button>
-          <button type="button" onClick={bukaPengingat} className="flex min-w-0 items-center gap-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={t('Buka obrolan dengan NEXA')}>
-            <img src={maskot} alt="" aria-hidden="true" className="h-12 w-12 shrink-0 rounded-xl bg-primary object-contain p-2" />
-            <span className="font-heading text-sm font-bold text-primary">{t('Tanya Nexa!')}</span>
+        <aside ref={reminderRef} aria-label={t('Pengingat NEXA')} className="motion-nexa-popup relative w-[min(18rem,calc(100vw-2rem))] motion-reduce:animate-none">
+          <button type="button" onClick={bukaPengingat} className="flex w-full items-center gap-3 rounded-2xl border border-dark-200 bg-white py-2.5 pl-3 pr-10 text-left shadow-card transition-colors hover:border-primary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
+            <img src={ikonPengingat} alt="" aria-hidden="true" width="188" height="192" className="h-12 w-12 shrink-0 object-contain" />
+            <span className="min-w-0">
+              <span className="block font-heading text-[13px] font-bold leading-snug text-dark-900">{t('Ada yang ingin kamu tanyakan?')}</span>
+              <span className="mt-1 block text-xs leading-snug text-dark-600">{t('NEXA siap membantu!')}</span>
+            </span>
           </button>
+          <button type="button" onClick={tutupPengingat} aria-label={t('Tutup pengingat NEXA')} className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-full text-dark-500 transition-colors hover:bg-dark-100 hover:text-dark-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X className="h-4 w-4" aria-hidden="true" /></button>
         </aside>
       )}
 
       {pernahDibuka && (
-        <div id="stela-widget-panel" role="region" aria-labelledby="stela-widget-title" className={`${terbuka ? 'motion-chat-enter flex' : 'hidden'} max-h-[calc(100dvh-8rem)] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl shadow-card sm:max-h-[calc(100dvh-9rem)]`}>
-          <div className="flex shrink-0 items-center gap-2.5 bg-primary px-4 py-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/15"><img src={maskot} alt="" aria-hidden="true" className="h-6 w-6 object-contain" /></span>
+        <div id="stela-widget-panel" role="region" aria-labelledby="stela-widget-title" className={`${terbuka ? 'motion-chat-enter flex' : 'hidden'} max-h-[calc(100dvh-9.5rem)] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl shadow-card sm:max-h-[calc(100dvh-10.5rem)] lg:max-h-[calc(100dvh-12rem)]`}>
+          <div className="flex shrink-0 items-center gap-2.5 bg-primary px-4 py-1.5">
+            {/* Asetnya sudah berlatar merah; bayangan putih tipis memisahkannya dari header tanpa latar tambahan. */}
+            <img src={ikonHeader} alt="" aria-hidden="true" width="192" height="192" className="h-10 w-10 shrink-0 object-contain [filter:drop-shadow(0_0_1px_rgb(255_255_255/0.9))]" />
             <span id="stela-widget-title" className="min-w-0 flex-1 font-heading text-sm font-bold text-white">NEXA AI</span>
             <button type="button" onClick={() => { setTerbuka(false); triggerRef.current?.focus(); }} aria-label={t('Tutup obrolan NEXA')} className="rounded-full p-1.5 text-white/80 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"><X className="h-4 w-4" aria-hidden="true" /></button>
           </div>
           <Suspense fallback={<div role="status" className="flex h-96 items-center justify-center bg-white text-xs text-dark-600">{t("Memuat obrolan...")}</div>}>
-            <StelaChat focusInput={terbuka} className="min-h-0 h-96 max-h-[calc(100dvh-11.5rem)] rounded-none border-0 sm:max-h-[calc(100dvh-12.5rem)]" kelasPraChat="min-h-0 max-h-[calc(100dvh-11.5rem)] rounded-none border-0 sm:max-h-[calc(100dvh-12.5rem)]" />
+            <StelaChat focusInput={terbuka} className="min-h-0 h-96 max-h-[calc(100dvh-12.75rem)] rounded-none border-0 sm:max-h-[calc(100dvh-13.75rem)] lg:max-h-[calc(100dvh-15.25rem)]" kelasPraChat="min-h-0 max-h-[calc(100dvh-12.75rem)] rounded-none border-0 sm:max-h-[calc(100dvh-13.75rem)] lg:max-h-[calc(100dvh-15.25rem)]" />
           </Suspense>
         </div>
       )}
@@ -121,6 +139,8 @@ const StelaWidget = () => {
         type="button"
         ref={triggerRef}
         onClick={() => {
+          tandaiDilihat();
+          setReminderVisible(false);
           setPernahDibuka(true);
           setTerbuka((open) => !open);
         }}
