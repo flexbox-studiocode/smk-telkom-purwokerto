@@ -241,6 +241,7 @@ body {
 
 .motion-filter-results { animation: motion-fade-up 0.2s ease-out both; }
 .motion-chat-enter { animation: motion-fade-up 0.18s ease-out both; }
+.motion-nexa-popup { animation: motion-fade-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .motion-feedback { animation: motion-fade-up 0.16s ease-out both; }
 .motion-menu-enter { animation: motion-fade-in 0.16s ease-out both; }
 .motion-dialog[open] > div { animation: motion-dialog-enter 0.18s ease-out both; }
