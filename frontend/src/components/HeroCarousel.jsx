@@ -15,10 +15,10 @@ export default function HeroCarousel({ slides, opening, page = 'beranda' }) {
     const panels = [...node.querySelectorAll('[data-hero-slide]')];
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     let current = 0, timer, animation, pending = null;
-    let moving = false, disposed = false, visible = false, interacting = false;
+    let moving = false, disposed = false, visible = false, interacting = false, userInteracted = false;
     const schedule = () => {
       window.clearTimeout(timer);
-      if (disposed || moving || interacting || preference.matches || document.hidden || !visible || node.querySelector(':focus-visible') || node.matches(':focus-visible')) return;
+      if (disposed || moving || interacting || !userInteracted || preference.matches || document.hidden || !visible || node.querySelector(':focus-visible') || node.matches(':focus-visible')) return;
       timer = window.setTimeout(() => move(1), 6200);
     };
     const move = async direction => {
@@ -60,6 +60,7 @@ export default function HeroCarousel({ slides, opening, page = 'beranda' }) {
         .to(incoming, { xPercent: 0 }, 0);
     };
     const finish = () => { pending = 0; animation?.progress(1); };
+    const beginInteraction = () => { userInteracted = true; schedule(); };
     const mediaChanged = () => { if (preference.matches) finish(); schedule(); };
     const visibilityChanged = () => { if (document.hidden) finish(); schedule(); };
     const focusChanged = () => queueMicrotask(schedule);
@@ -67,16 +68,14 @@ export default function HeroCarousel({ slides, opening, page = 'beranda' }) {
     observer.observe(node);
     node.addEventListener('focusin', focusChanged);
     node.addEventListener('focusout', focusChanged);
+    node.addEventListener('pointerdown', beginInteraction, { passive: true });
+    node.addEventListener('keydown', beginInteraction);
     document.addEventListener('visibilitychange', visibilityChanged);
     preference.addEventListener('change', mediaChanged);
     window.addEventListener('resize', finish);
     mediaChanged();
     actions.current = { move, pause: () => { interacting = true; window.clearTimeout(timer); }, resume: () => { interacting = false; schedule(); } };
-    // Load upcoming artwork after the opening image, then decode again before each transition.
-    Promise.all([...panels[0].querySelectorAll('img')].map(image => image.decode().catch(() => {}))).then(() => {
-      if (disposed) return;
-      panels.slice(1).forEach(panel => panel.querySelectorAll('img').forEach(image => { image.loading = 'eager'; image.decode().catch(() => {}); }));
-    });
+    // Keep inactive slides lazy. Load and decode only selected slide during user interaction.
     return () => {
       disposed = true;
       window.clearTimeout(timer);
@@ -84,6 +83,8 @@ export default function HeroCarousel({ slides, opening, page = 'beranda' }) {
       observer.disconnect();
       node.removeEventListener('focusin', focusChanged);
       node.removeEventListener('focusout', focusChanged);
+      node.removeEventListener('pointerdown', beginInteraction);
+      node.removeEventListener('keydown', beginInteraction);
       document.removeEventListener('visibilitychange', visibilityChanged);
       preference.removeEventListener('change', mediaChanged);
       window.removeEventListener('resize', finish);

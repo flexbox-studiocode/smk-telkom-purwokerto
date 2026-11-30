@@ -1,6 +1,8 @@
-import { Component } from 'react';
+import { Component, Suspense, lazy } from 'react';
 import { useLocation } from 'react-router-dom';
-import ErrorPage from '../pages/ErrorPage';
+// Loaded on demand so the error screen (and its full layout) never joins the
+// initial bundle on a healthy visit.
+const ErrorPage = lazy(() => import('../pages/ErrorPage'));
 
 class ErrorBoundary extends Component {
   state = { error: null };
@@ -24,7 +26,11 @@ class ErrorBoundary extends Component {
     const isChunkError = /ChunkLoadError|Loading chunk|dynamically imported module|module script|Importing a module script/i.test(`${this.state.error.name} ${this.state.error.message}`);
     const kind = !navigator.onLine ? 'offline' : isChunkError ? 'chunk' : 'application';
     // Reload also replaces React.lazy's cached rejection and stale deployment chunks.
-    return <ErrorPage kind={kind} onRetry={() => window.location.reload()} />;
+    return (
+      <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center bg-white text-sm text-dark-600">Memuat halaman...</div>}>
+        <ErrorPage kind={kind} onRetry={() => window.location.reload()} />
+      </Suspense>
+    );
   }
 }
 

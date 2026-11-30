@@ -11,13 +11,11 @@ export default defineConfig({
     assetsInlineLimit: (file) => /\.(woff2|webp|avif|png|jpe?g)$/.test(file) ? false : undefined,
     rollupOptions: {
       output: {
+        // Only the always-needed framework is pinned; pinning animation libraries
+        // caused Rolldown to merge shared runtime code into those chunks, which
+        // pulled them into the initial bundle. Let lazy routes own them instead.
         manualChunks(id) {
-          // Shared school content is cacheable data, not application bootstrap code.
-          if (id.replace(/\\/g, '/').endsWith('/src/data/dummyData.js')) return 'school-content';
-          if (id.includes('node_modules/react-dom/')) return 'react-vendor';
-          if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id.replace(/\\/g, '/'))) return 'motion-vendor';
-          if (id.includes('node_modules/gsap/')) return 'gsap-vendor';
-          if (id.includes('node_modules/lenis/')) return 'lenis-vendor';
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id.replace(/\\/g, '/'))) return 'react-vendor';
         },
       },
     },

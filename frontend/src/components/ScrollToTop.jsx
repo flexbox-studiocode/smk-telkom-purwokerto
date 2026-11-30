@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
-import { useLenis } from 'lenis/react';
+import { getScrollEngine } from '../utils/scrollEngine';
 
 const positions = new Map();
 
@@ -10,10 +10,6 @@ const ScrollToTop = () => {
   const location = useLocation();
   const navigationType = useNavigationType();
   const previousRef = useRef(null);
-  const lenis = useLenis();
-  const lenisRef = useRef(lenis);
-
-  useEffect(() => { lenisRef.current = lenis; }, [lenis]);
 
   useEffect(() => {
     const remember = () => {
@@ -60,7 +56,7 @@ const ScrollToTop = () => {
       if (typeof target !== 'number') {
         for (let node = target; node; node = node.offsetParent) top += node.offsetTop;
       }
-      const lenis = lenisRef.current;
+      const lenis = getScrollEngine();
       if (lenis) {
         lenis.resize();
         lenis.scrollTo(Math.max(0, top), { immediate: true, force: true });

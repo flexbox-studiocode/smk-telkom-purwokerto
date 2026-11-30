@@ -1,15 +1,13 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, useLocation, Outlet, Navigate, useParams } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
-import ContentSkeleton from './components/ContentSkeleton';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
-import ErrorPage from './pages/ErrorPage';
-import MainLayout from './layouts/MainLayout';
 import { canonicalAdmissionsPath, isHiddenAdmissionsPath, OFFICIAL_ADMISSIONS_URL } from './utils/admissions';
 import { useAppConfig } from './context/AppConfigContext';
 import { PAGE_META, applyPageMetadata } from './utils/seo';
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const FasilitasPage = lazy(() => import('./pages/FasilitasPage'));
+const ErrorPage = lazy(() => import('./pages/ErrorPage'));
 import { useLanguage } from './context/LanguageContext';
 const ProfileSekolahPage = lazy(() => import('./pages/TentangPage'));
 const GuruPage = lazy(() => import('./pages/GuruPage'));
@@ -105,12 +103,15 @@ const AdmissionsRedirect = () => {
 
 const RouteLoading = () => {
   const { t } = useLanguage();
-  const { pathname } = useLocation();
-  const loadingStatus = <div role="status" className="grid min-h-screen place-items-center bg-white text-sm text-dark-600">{t('Memuat halaman...')}</div>;
-  if (pathname !== '/spmb' && pathname !== '/spmb/' && /^\/(spmb|ppdb|dashboard|login|auth)(\/|$)/.test(pathname)) {
-    return loadingStatus;
-  }
-  return <Suspense fallback={loadingStatus}><MainLayout busy><section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"><p role="status" className="text-sm text-dark-600">{t('Memuat halaman...')}</p><ContentSkeleton /></section></MainLayout></Suspense>;
+  // Kept minimal so the initial navigation bundle does not pull in MainLayout
+  // (and therefore does not load navLinks, footerData, gsap, lenis, framer-motion,
+  // school-content, or any carousel preloads). The full layout is rendered once
+  // the actual page component resolves.
+  return (
+    <div role="status" className="grid min-h-screen place-items-center bg-white text-sm text-dark-600">
+      {t('Memuat halaman...')}
+    </div>
+  );
 };
 
 const OfficialAdmissionsRedirect = () => {

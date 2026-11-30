@@ -216,6 +216,12 @@ try {
       if (!asset) throw new Error(`Missing production asset: ${url}`);
       return `/${asset.file}`;
     });
+    // React 19 emits an image preload for every SSR <img>. On home this made
+    // logos and below-fold artwork compete with hero LCP. Retain only images
+    // explicitly marked high priority; all other images keep normal lazy loading.
+    html = html.replace(/<link rel="preload" as="image"[^>]*\/>/g, link => (
+      /fetchPriority="high"/i.test(link) ? link : ''
+    ));
     const directory = route === '/' ? dist : path.join(dist, route.slice(1));
     await mkdir(directory, { recursive: true });
     await writeFile(path.join(directory, 'index.html'), template.replace('</head>', `${head(metadata)}${stylesFor(route)}</head>`).replace('<div id="root"></div>', `<div id="root">${html}</div>`));
