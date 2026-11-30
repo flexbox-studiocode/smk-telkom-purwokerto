@@ -15,10 +15,16 @@ const kasus = [
 for (const [override, valid] of kasus) {
   const input = { ...dasar, ...override };
   const klien = Object.keys(validasiPrechat(input)).length === 0;
-  const server = prechatSchema.safeParse({ nama: input.nama, telepon: input.telepon, usia: /^\d+$/.test(input.usia) ? Number(input.usia) : Number.NaN, kategori: input.kategori }).success;
+  // persetujuan disuplai true agar kasus bersama hanya menguji bidang identitas.
+  const server = prechatSchema.safeParse({ nama: input.nama, telepon: input.telepon, usia: /^\d+$/.test(input.usia) ? Number(input.usia) : Number.NaN, kategori: input.kategori, persetujuan: true }).success;
   assert.equal(klien, valid, `klien: ${JSON.stringify(override)}`);
   assert.equal(server, valid, `server: ${JSON.stringify(override)}`);
 }
+// Persetujuan kebijakan privasi ditegakkan server: wajib boolean true.
+const dasarServer = { nama: 'Budi Santoso', telepon: '081234567890', usia: 16, kategori: 'sekolah' };
+assert.equal(prechatSchema.safeParse({ ...dasarServer, persetujuan: true }).success, true);
+assert.equal(prechatSchema.safeParse({ ...dasarServer, persetujuan: false }).success, false);
+assert.equal(prechatSchema.safeParse(dasarServer).success, false);
 // Category is only demanded once the age is valid (it is hidden before that).
 assert.deepEqual(Object.keys(validasiPrechat({ ...dasar, usia: '3', kategori: '' })), ['usia']);
 assert.deepEqual(Object.keys(validasiPrechat({ ...dasar, kategori: '' })), ['kategori']);

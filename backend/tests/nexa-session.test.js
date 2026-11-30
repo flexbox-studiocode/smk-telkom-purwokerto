@@ -33,19 +33,22 @@ async function request(path, { method = 'GET', body, cookies } = {}) {
   return { status: res.status, body: text ? JSON.parse(text) : null, setCookie: res.headers.getSetCookie?.() ?? [] };
 }
 
-const valid = { nama: `  ${MARK}   Satu `, telepon: '0812-3456 7890', usia: 16, kategori: 'sekolah', organisasi: 'SMP Negeri 1' };
+const valid = { nama: `  ${MARK}   Satu `, telepon: '0812-3456 7890', usia: 16, kategori: 'sekolah', organisasi: 'SMP Negeri 1', persetujuan: true };
 const bersihkan = () => prisma.nexaSession.deleteMany({ where: { fullName: { startsWith: MARK } } });
+const bersihkanProfil = () => prisma.nexaUser.deleteMany({ where: { fullName: { startsWith: MARK } } });
 
 before(async () => {
   server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
   await bersihkan();
+  await bersihkanProfil();
   await request('/api/auth/csrf');
 });
 
 after(async () => {
   await bersihkan();
+  await bersihkanProfil();
   await new Promise((r) => server.close(r));
   await closeDatabase();
 });
@@ -70,6 +73,8 @@ test('validasi server menolak data tidak valid dan tidak membuat sesi', async ()
     { ...valid, nama: '   ' }, { ...valid, nama: '12345' }, { ...valid, telepon: '123' }, { ...valid, usia: 3 },
     { ...valid, usia: 16.5 }, { ...valid, usia: '16' }, { ...valid, kategori: 'umum' }, { ...valid, kategori: undefined },
     { ...valid, nik: '3301' }, { ...valid, organisasi: 'x'.repeat(101) },
+    // Persetujuan kebijakan privasi wajib; melewatkan atau mengisi false ditolak.
+    { ...valid, persetujuan: undefined }, { ...valid, persetujuan: false }, { ...valid, persetujuan: 'ya' },
   ];
   for (const body of kasus) {
     const res = await request('/api/ai/stela/session', { method: 'POST', body: { ...body, nama: body.nama === valid.nama ? `${MARK} x` : body.nama } });
@@ -115,6 +120,8 @@ test('organisasi opsional disimpan null; sesi kedaluwarsa ditolak dan dibersihka
   assert.equal((await request('/api/ai/stela', { method: 'POST', body: { pertanyaan: 'Halo' } })).status, 401);
   await request('/api/ai/stela/session', { method: 'POST', body: valid });
   assert.equal(await prisma.nexaSession.findUnique({ where: { id: row.id } }), null, 'baris kedaluwarsa dihapus');
+  // Sesi memang dihapus, tetapi profil pengguna tidak ikut hilang.
+  assert.ok(await prisma.nexaUser.findUnique({ where: { id: row.nexaUserId } }), 'profil tetap ada setelah sesi berakhir');
 });
 
 test('prompt memuat kategori, asal, dan usia, tetapi bukan nama atau nomor HP', () => {

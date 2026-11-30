@@ -134,6 +134,9 @@ try {
   assert.ok(pageSource.includes("type={showKey ? 'text' : 'password'}"), 'input API key memakai tipe password');
   assert.ok(!pageSource.includes('dangerouslySetInnerHTML'), 'halaman tidak menyisipkan HTML mentah');
   assert.ok(!pageSource.includes('window.confirm'), 'konfirmasi memakai modal dashboard, bukan dialog native');
+  assert.ok(!pageSource.includes('<datalist'), 'model picker tidak lagi memakai datalist browser');
+  assert.ok(pageSource.includes('AiModelCombobox'), 'model picker memakai combobox aksesibel');
+  assert.ok(pageSource.includes('Check API key'), 'aksi pemeriksaan memakai label ringkas');
   // Regresi: form tidak boleh di-reset oleh efek yang bergantung pada data pengaturan.
   assert.ok(!pageSource.includes('if (editing)'), 'form tidak di-reset saat pengaturan dimuat ulang');
 

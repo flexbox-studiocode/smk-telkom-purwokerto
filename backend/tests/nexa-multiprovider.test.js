@@ -41,10 +41,11 @@ async function request(path, { method = 'GET', body } = {}) {
   return { status: res.status, body: text ? JSON.parse(text) : null };
 }
 
-const PRECHAT = { nama: NAMA, telepon: '081234567891', usia: 17, kategori: 'sekolah', organisasi: 'SMA Negeri 1' };
+const PRECHAT = { nama: NAMA, telepon: '081234567891', usia: 17, kategori: 'sekolah', organisasi: 'SMA Negeri 1', persetujuan: true };
 
 async function mulaiSesi() {
   await prisma.nexaSession.deleteMany({ where: { fullName: { startsWith: NAMA } } });
+  await prisma.nexaUser.deleteMany({ where: { fullName: { startsWith: NAMA } } });
   jar.delete('nexa_session');
   const res = await request('/api/ai/stela/session', { method: 'POST', body: PRECHAT });
   assert.equal(res.status, 201, JSON.stringify(res.body));
@@ -93,6 +94,7 @@ before(async () => {
   snapshot = await prisma.aiProviderConfig.findMany();
   await prisma.aiProviderConfig.deleteMany();
   await prisma.nexaSession.deleteMany({ where: { fullName: { startsWith: NAMA } } });
+  await prisma.nexaUser.deleteMany({ where: { fullName: { startsWith: NAMA } } });
   await request('/api/auth/csrf');
 });
 
@@ -100,6 +102,7 @@ after(async () => {
   globalThis.fetch = originalFetch;
   await prisma.aiProviderConfig.deleteMany();
   await prisma.nexaSession.deleteMany({ where: { fullName: { startsWith: NAMA } } });
+  await prisma.nexaUser.deleteMany({ where: { fullName: { startsWith: NAMA } } });
   for (const row of snapshot) { const { id, ...rest } = row; await prisma.aiProviderConfig.create({ data: rest }).catch(() => {}); }
   for (const key of ENV_KEYS) { if (savedEnv[key] === undefined) delete process.env[key]; else process.env[key] = savedEnv[key]; }
   await new Promise((resolve) => server.close(resolve));

@@ -27,7 +27,7 @@ async function request(path, options = {}) {
 }
 
 // /api/ai/stela mewajibkan sesi pra-chat; tes ini hanya memeriksa perilaku sesudah gerbang itu.
-const mulaiSesiNexa = () => request('/api/ai/stela/session', { method: 'POST', body: JSON.stringify({ nama: 'Tes Security', telepon: '081234567890', usia: 17, kategori: 'sekolah' }) });
+const mulaiSesiNexa = () => request('/api/ai/stela/session', { method: 'POST', body: JSON.stringify({ nama: 'Tes Security', telepon: '081234567890', usia: 17, kategori: 'sekolah', persetujuan: true }) });
 
 before(async () => {
   server = app.listen(0);
