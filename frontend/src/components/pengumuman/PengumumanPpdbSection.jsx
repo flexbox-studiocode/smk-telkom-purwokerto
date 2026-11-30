@@ -18,6 +18,9 @@ const PengumumanPpdbSection = ({ items = [], loading = false, error = '', now = 
   const shown = (today.length ? today : latest).slice(0, 3);
   const featured = latest[0];
   const status = loading ? t('Memuat pengumuman...') : error ? t(error) : t('Belum ada pengumuman.');
+  const heading = !loading && !error && featured ? t(featured.title) : t('Pusat Informasi & Pengumuman Resmi Sekolah');
+  // Type size tier follows the rendered (translated) title length; see the CSS.
+  const headingLength = heading.length <= 40 ? 'short' : heading.length > 90 ? 'long' : 'medium';
   return (
     <section className="announcement-feature-section bg-white py-4 lg:py-6" aria-label={t('Pengumuman Terbaru')}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -26,7 +29,7 @@ const PengumumanPpdbSection = ({ items = [], loading = false, error = '', now = 
           <div className="announcement-feature-content">
             <div className="announcement-speaker" aria-hidden="true"><img src={circle} alt="" /><img src={speaker} alt="" /></div>
             <div className="announcement-feature-copy">
-              <h2>{!loading && !error && featured ? t(featured.title) : t('Pusat Informasi & Pengumuman Resmi Sekolah')}</h2>
+              <h2 data-length={headingLength}>{heading}</h2>
               {!loading && !error && featured ? <>
                 <div className="announcement-feature-tags"><span><CalendarDays aria-hidden="true" /><time dateTime={featured.iso}>{formatPublicDate(featured.iso, { timeZone: 'Asia/Jakarta' }, locale)}</time></span></div>
                 {featured.desc && <p className="announcement-feature-description">{t(featured.desc)}</p>}
