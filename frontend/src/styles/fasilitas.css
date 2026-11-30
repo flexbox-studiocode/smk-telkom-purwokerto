@@ -118,6 +118,12 @@
 .hero-floating[data-facilities-quick-access] .quick-access-description { font-size: .75rem; line-height: 1.4; }
 /* 44px touch target without adding 44px of layout: the negative margins give back everything but the text line. */
 .hero-floating[data-facilities-quick-access] .quick-access-cta { justify-self: start; min-height: 2.75rem; margin-block: calc((1.05rem - 2.75rem) / 2); font-size: .75rem; font-weight: 600; line-height: 1.4; }
+@media (max-width: 39.999rem) {
+  .hero-floating[data-facilities-quick-access] .quick-access-card { padding: .75rem .875rem .875rem; }
+  .hero-floating[data-facilities-quick-access] .quick-access-icon { width: 2.5rem; height: 2.5rem; }
+  .hero-floating[data-facilities-quick-access] .quick-access-content { grid-template-rows: none; row-gap: .25rem; }
+  .hero-floating[data-facilities-quick-access] .quick-access-title { font-size: .9375rem; }
+}
 @media (min-width: 64rem) {
   .hero-floating[data-facilities-quick-access] { width: calc(100% - 4rem); }
   .hero-floating[data-facilities-quick-access] .quick-access-card + .quick-access-card::before { content: ''; position: absolute; left: 0; inset-block: .875rem; width: 1px; background: var(--color-dark-200); }

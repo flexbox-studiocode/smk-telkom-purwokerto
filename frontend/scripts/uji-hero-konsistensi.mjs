@@ -64,7 +64,7 @@ try {
         if (geometry.bar) {
           assert.equal(geometry.barInside, false);
           assert(geometry.cardContentFits, `${path}/${width}/${language}: card content overflow`);
-          assert.equal(Math.round(geometry.overlap), 40, `${path}: overlap`);
+          assert.equal(Math.round(geometry.overlap), width < 640 ? 24 : 40, `${path}: overlap`);
           assert(geometry.bar.bottom > geometry.panel.bottom);
           assert(geometry.centerOffset < 1, `${path}: centered cards`);
           assert(geometry.controls.every(c => c.bottom < geometry.bar.y), `${path}/${width}/${language}: CTA/card collision`);

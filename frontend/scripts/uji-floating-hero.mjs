@@ -49,7 +49,7 @@ try {
         assert.equal(geometry.inPanel, false, `${path}: cards must be outside the hero panel`);
         assert(geometry.bar.top < geometry.panel.bottom && geometry.bar.bottom > geometry.panel.bottom, `${path}: cards must straddle the hero border`);
         assert(geometry.centerOffset < 1, `${path}: cards must be centered`);
-        assert.equal(Math.round(geometry.overlap), 40);
+        assert.equal(Math.round(geometry.overlap), width < 640 ? 24 : 40);
         assert(geometry.bar.left >= 0 && geometry.bar.right <= width);
         assert(geometry.ctaBottom < geometry.bar.top, `${path}: hero CTA must remain uncovered`);
         assert(geometry.sectionBottom >= geometry.bar.bottom && geometry.nextTop >= geometry.bar.bottom, `${path}: next section must follow cards`);

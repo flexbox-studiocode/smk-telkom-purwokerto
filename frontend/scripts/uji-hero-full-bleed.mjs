@@ -75,7 +75,7 @@ try {
           assert(geometry.media.y >= geometry.copy.bottom - 1, `${path}: mobile artwork overlaps text`);
         }
         if (geometry.bar) {
-          assert(Math.abs(geometry.panel.bottom - geometry.bar.y - 40) < 1, `${path}: floating overlap`);
+          assert(Math.abs(geometry.panel.bottom - geometry.bar.y - (width < 640 ? 24 : 40)) < 1, `${path}: floating overlap`);
           assert(Math.abs(geometry.panel.x + geometry.panel.width / 2 - geometry.bar.x - geometry.bar.width / 2) < 1);
           assert(geometry.controls.every(c => c.bottom < geometry.bar.y), `${path}: card covers controls`);
         }
