@@ -1,0 +1,63 @@
+/* Touch press for the CTA baked into the banner artwork. At rest nothing here is visible; while pressed, a
+   backing hides the printed button and a crop of the same image is drawn on top so it can shrink and nudge
+   its arrow. Only rendered after a touch/pen pointer, so mouse hover on desktop is untouched. */
+.nexa-cta { -webkit-tap-highlight-color: transparent; }
+.nexa-cta[data-touch]:active { filter: none; } /* the global brightness press would darken the ring */
+
+.nexa-cta-press,
+.nexa-cta-face,
+.nexa-cta-arrow { position: absolute; display: block; }
+
+.nexa-cta-press {
+  inset: -2px; /* covers the anti-aliased edge of the printed button */
+  visibility: hidden;
+  border-radius: 3% / 24%;
+  /* Sampled from the artwork around each button. */
+  background: linear-gradient(90deg, #880202, #8e0206, #7c0307);
+  transition: visibility 0s 0.18s;
+}
+
+.nexa-cta-face {
+  inset: 2px;
+  overflow: hidden;
+  border-radius: 3.7% / 26%;
+  background: #fff var(--art) var(--m-pos) / var(--m-size) no-repeat;
+  transition: scale 0.18s ease-out;
+}
+
+/* Same tint as the desktop hover (hover:bg-primary/10). */
+.nexa-cta-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--color-primary) 10%, transparent);
+}
+
+.nexa-cta-arrow { left: var(--m-al); top: var(--m-at); width: var(--m-aw); height: var(--m-ah); overflow: hidden; background: #fff; }
+
+.nexa-cta-arrow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--art) var(--m-apos) / var(--m-asize) no-repeat;
+  transition: translate 0.18s ease-out;
+}
+
+.nexa-cta[data-pressed] .nexa-cta-press { visibility: visible; transition: visibility 0s; }
+/* A short wait before showing a resting finger, so scrolling past the button never flashes it. */
+.nexa-cta[data-pressed='hold'] :is(.nexa-cta-press, .nexa-cta-face),
+.nexa-cta[data-pressed='hold'] .nexa-cta-arrow::before { transition-delay: 0.08s; }
+
+/* Matches the artwork breakpoint of the <picture> source. */
+@media (min-width: 768px) {
+  .nexa-cta-press { background-image: linear-gradient(90deg, var(--d-from), var(--d-mid), var(--d-to)); }
+  .nexa-cta-face { background-position: var(--d-pos); background-size: var(--d-size); }
+  .nexa-cta-arrow { left: var(--d-al); top: var(--d-at); width: var(--d-aw); height: var(--d-ah); }
+  .nexa-cta-arrow::before { background-position: var(--d-apos); background-size: var(--d-asize); }
+}
+
+/* With reduced motion the tint stays as feedback, without scale or arrow movement. */
+@media (prefers-reduced-motion: no-preference) {
+  .nexa-cta[data-pressed] .nexa-cta-face { scale: 0.96; transition-duration: 0.1s; }
+  .nexa-cta[data-pressed] .nexa-cta-arrow::before { translate: 3px 0; transition-duration: 0.1s; }
+}
