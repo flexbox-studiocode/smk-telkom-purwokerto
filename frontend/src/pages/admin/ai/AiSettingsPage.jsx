@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, AlertTriangle, Bot, CheckCircle2, Eye, EyeOff, KeyRound, Layers, LoaderCircle, LockKeyhole, RefreshCw, Save, ShieldCheck, ShieldQuestion, Trash2, Wifi } from 'lucide-react';
+import AiModelCombobox from '../../../components/dashboard/AiModelCombobox';
 import FormInput from '../../../components/dashboard/FormInput';
 import Modal from '../../../components/dashboard/Modal';
 import { getAiProviders, getAiSettings, listAiModels, removeAiApiKey, saveAiSettings, setAiServiceStatus, testAiConnection, verifyAiApiKey } from '../../../services/aiSettingsService';
@@ -147,8 +148,8 @@ export function ServiceCard({ service, settings, onChanged, providers }) {
     setModels(list);
     if (data?.supported === false) return { type: 'warning', text: 'Provider ini tidak menyediakan daftar model. Isi model ID secara manual.' };
     if (!list.length) return { type: 'warning', text: 'Provider tidak mengembalikan model chat. Isi model ID secara manual.' };
-    if (form.model && !list.some((item) => item.id === form.model.trim())) return { type: 'warning', text: `Ditemukan ${list.length} model, tetapi "${form.model}" tidak ada di daftar. Pilih model lain.` };
-    return { type: 'success', text: `Ditemukan ${list.length} model. Ketik di kolom Model untuk mencari.` };
+    if (form.model && !list.some((item) => item.id === form.model.trim())) return { type: 'warning', text: `Ditemukan ${list.length} model, tetapi "${form.model}" tidak ada di daftar. Nilai tidak dihapus; ganti bila perlu.` };
+    return { type: 'success', text: `Ditemukan ${list.length} model chat. Model terdaftar di provider.` };
   });
   const save = () => run('save', async () => {
     await saveAiSettings(service.key, { ...draft(), displayName: form.displayName.trim(), enabled: form.enabled });
@@ -214,11 +215,11 @@ export function ServiceCard({ service, settings, onChanged, providers }) {
             {selectedProvider?.defaultEndpoint && <p className="mt-1.5 break-all text-xs text-dark-500">Default: {selectedProvider.defaultEndpoint}</p>}
           </div>
           <div>
-            <FormInput label="Model" value={form.model} onChange={(event) => update('model', event.target.value)} placeholder={models.length ? 'Ketik untuk mencari model' : 'Model ID, mis. gemini-2.5-flash'} wajib required autoComplete="off" spellCheck={false} list={`${service.key}-model-options`} />
-            <datalist id={`${service.key}-model-options`}>{models.map((item) => <option key={item.id} value={item.id}>{item.label !== item.id ? item.label : undefined}</option>)}</datalist>
+            <label htmlFor={`${service.key}-model`} className="mb-1.5 block text-xs font-semibold text-dark-700">Model<span className="ml-0.5 text-primary">*</span></label>
+            <AiModelCombobox id={`${service.key}-model`} value={form.model} onChange={(next) => update('model', next)} options={models} disabled={busy !== ''} required placeholder={models.length ? 'Ketik untuk mencari model' : 'Model ID, mis. gemini-2.5-flash'} />
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {selectedProvider?.supportsModelList !== false && <button type="button" disabled={busy !== '' || !hasKey} title={hasKey ? undefined : 'Masukkan API key terlebih dahulu'} onClick={loadModels} className={`${secondaryButton} min-h-9 px-3 py-1.5`}>{spin('models', Layers)}Muat daftar model</button>}
-              <span className="text-xs text-dark-500">{models.length ? `${models.length} model tersedia. Model ID asli ditampilkan.` : 'Bisa diisi manual bila daftar model tidak tersedia.'}</span>
+              <span className="text-xs text-dark-500">{models.length ? `${models.length} model chat dari provider. Model ID asli, bukan label tampilan.` : 'Bisa diisi manual bila daftar model tidak tersedia.'}</span>
             </div>
           </div>
           <div>
