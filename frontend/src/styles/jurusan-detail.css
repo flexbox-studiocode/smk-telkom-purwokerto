@@ -41,6 +41,17 @@
 .detail-jurusan-content::before { left: 0; }
 .detail-jurusan-content::after { right: 0; }
 @media (max-width: 39.999rem) { .detail-jurusan-content::before, .detail-jurusan-content::after { width: .5rem; } }
+@media (max-width: 39.999rem) {
+  .hero-panel--bleed.hero-panel--detail .hero-copy { padding: 1.25rem 1.5rem .5rem; }
+  .hero-panel--detail .hero-copy p { margin-top: .625rem; line-height: 1.6; letter-spacing: .02em; }
+  /* Icon beside its label: the four features take half the height they did stacked. */
+  .hero-panel--detail .hero-copy > .grid { margin-top: 1rem; row-gap: .625rem; }
+  .hero-panel--detail .hero-copy > .grid > div { flex-direction: row; align-items: center; letter-spacing: .02em; }
+  .hero-panel--detail .hero-copy > .grid > div > span:first-child { width: 2rem; height: 2rem; flex-shrink: 0; }
+  .hero-panel--detail .hero-copy > .grid > div svg { width: 1rem; height: 1rem; }
+  .hero-panel--detail .hero-copy > div:last-child { margin-top: 1rem; gap: .5rem; }
+  .hero-panel--detail .hero-copy > div > a { padding-inline: 1rem; letter-spacing: .02em; }
+}
 
 @media (min-width: 64rem) {
   .hero-panel--detail {

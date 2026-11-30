@@ -205,3 +205,47 @@
   .hero-panel--bleed .hero-media .hero-image { object-fit: contain; object-position: right bottom; }
   .hero-panel--bleed .hero-media { background: linear-gradient(var(--color-dark-100), var(--color-secondary)); }
 }
+
+/* Phones. Carousel slides share the tallest slide's height, so every slide keeps its copy short (tighter
+   tracking, side-by-side CTAs) and whatever height is left over is split around the copy, not piled above
+   the artwork. */
+@media (max-width: 39.999rem) {
+  .school-hero { --hero-overlap: 1.5rem; --hero-gap-sm: .5rem; --hero-gap-md: .625rem; --hero-gap-lg: 1rem; }
+  .hero-panel--bleed.hero-grid { gap: 0; }
+  .hero-panel--bleed:is(.hero-panel--background, .hero-panel--calendar) { display: flex; flex-direction: column; }
+  .hero-panel--bleed:is(.hero-panel--background, .hero-panel--calendar) .hero-copy { flex: 1 0 auto; }
+  .hero-panel--bleed:not(.hero-panel--detail) .hero-copy { align-content: center; padding: 1.25rem 1.5rem .5rem; }
+  .hero-panel--bleed:not(.hero-panel--detail) .hero-copy :is(h1, h2) { font-size: clamp(1.375rem, 6.4vw, 1.625rem); letter-spacing: .02em; }
+  .hero-panel--bleed:not(.hero-panel--detail) .hero-copy > p { font-size: .8125rem; line-height: 1.6; letter-spacing: .02em; }
+  .hero-panel--bleed .hero-copy [data-hero-badges] span { letter-spacing: .04em; }
+  .hero-panel--bleed .hero-copy > div:has(> a) { gap: .5rem; }
+  .hero-panel--bleed:not(.hero-panel--detail) .hero-copy > a,
+  .hero-panel--bleed:not(.hero-panel--detail) .hero-copy > div > a { min-height: 2.75rem; padding: .625rem 1rem; letter-spacing: .02em; }
+  .hero-panel--activities .hero-copy > .grid { margin-top: var(--hero-gap-lg); }
+  .hero-panel--school .hero-background { aspect-ratio: auto; }
+
+  .hero-floating--quick .quick-access-card { gap: .75rem; padding: .75rem .875rem .875rem; }
+  .hero-floating--quick .quick-access-icon { width: 2.5rem; }
+  .hero-floating--quick .quick-access-content { grid-template-rows: none; }
+  .hero-floating--quick .quick-access-title { font-size: .9375rem; line-height: 1.3; letter-spacing: .02em; }
+  .hero-floating--quick .quick-access-description { line-height: 1.45; letter-spacing: .01em; }
+  /* 44px touch target without 44px of layout: the negative margins give back all but the text line. */
+  .hero-floating--quick .quick-access-cta { min-height: 2.75rem; margin-block: calc((1.05rem - 2.75rem) / 2); line-height: 1.4; letter-spacing: .02em; }
+
+  .hero-floating--stats > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-floating--stats > div > div { gap: .5rem; padding: .75rem .625rem; border-bottom-width: 0; }
+  .hero-floating--stats > div > div + div { border-top: 0; }
+  .hero-floating--stats > div > div:nth-child(n+3) { border-top: 1px solid var(--color-dark-200); }
+  .hero-floating--stats > div > div:nth-child(even) { border-left: 1px solid var(--color-dark-200); }
+  .hero-floating--stats > div > div > span { width: 2rem; height: 2rem; }
+  .hero-floating--stats > div > div > span > svg { width: 1rem; height: 1rem; }
+  .hero-floating--stats > div > div > div > p:first-child { font-size: 1.125rem; line-height: 1.3; letter-spacing: .02em; }
+  .hero-floating--stats > div > div > div > p:last-child { font-size: .6875rem; line-height: 1.4; letter-spacing: .01em; }
+}
+@media (max-width: 22.499rem) {
+  /* Too narrow for icon + text columns: the label takes the full cell, so words never break mid-way. */
+  .hero-floating--stats > div > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; row-gap: .25rem; }
+  .hero-floating--stats > div > div > div { display: contents; }
+  .hero-floating--stats > div > div > div > p:first-child { align-self: center; }
+  .hero-floating--stats > div > div > div > p:last-child { grid-column: 1 / -1; }
+}
