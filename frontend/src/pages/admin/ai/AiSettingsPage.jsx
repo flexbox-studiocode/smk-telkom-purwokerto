@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, Bot, CheckCircle2, Eye, EyeOff, KeyRound, Layers, LoaderCircle, RefreshCw, Save, ShieldCheck, ShieldQuestion, Trash2, Wifi } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Bot, CheckCircle2, Eye, EyeOff, KeyRound, Layers, LoaderCircle, LockKeyhole, RefreshCw, Save, ShieldCheck, ShieldQuestion, Trash2, Wifi } from 'lucide-react';
 import FormInput from '../../../components/dashboard/FormInput';
 import Modal from '../../../components/dashboard/Modal';
 import { getAiProviders, getAiSettings, listAiModels, removeAiApiKey, saveAiSettings, setAiServiceStatus, testAiConnection, verifyAiApiKey } from '../../../services/aiSettingsService';
@@ -224,7 +224,13 @@ export function ServiceCard({ service, settings, onChanged, providers }) {
           <div>
             <label htmlFor={`${service.key}-api-key`} className="mb-1.5 block text-xs font-semibold text-dark-700">API key{config?.configured ? ' (kosongkan jika tidak diganti)' : <span className="ml-0.5 text-primary">*</span>}</label>
             <div className="relative"><input id={`${service.key}-api-key`} type={showKey ? 'text' : 'password'} autoComplete="new-password" spellCheck={false} value={form.apiKey} onChange={(event) => update('apiKey', event.target.value)} placeholder={config?.configured ? 'Masukkan key baru untuk mengganti' : 'Masukkan API key'} required={!config?.configured} className="w-full rounded-lg border border-dark-200 bg-white px-3 py-2.5 pr-12 text-sm text-dark-900 outline-none transition-colors placeholder:text-dark-400 focus:border-primary" /><button type="button" onClick={() => setShowKey((value) => !value)} disabled={!form.apiKey} aria-pressed={showKey} aria-label={showKey ? 'Sembunyikan API key yang diketik' : 'Tampilkan API key yang diketik'} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-dark-500 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40">{showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>
-            <p className="mt-1.5 text-xs text-dark-500">{config?.configured ? 'API key tersimpan dipakai untuk uji dan verifikasi bila kolom ini kosong. Nilainya tidak pernah ditampilkan.' : 'API key disimpan terenkripsi di server dan tidak ditampilkan kembali.'}</p>
+            {config?.configured && (
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-green-50 px-2.5 py-1.5 text-xs font-semibold text-green-800">
+                <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
+                {form.apiKey.trim() ? 'Key baru akan menggantikan key tersimpan saat disimpan.' : 'Key tersimpan aktif. Biarkan kosong untuk mempertahankannya.'}
+              </p>
+            )}
+            <p className="mt-1.5 text-xs text-dark-500">{config?.configured ? 'API key tersimpan dipakai untuk uji dan pemeriksaan bila kolom ini kosong. Nilainya tidak pernah ditampilkan.' : 'API key disimpan terenkripsi di server dan tidak ditampilkan kembali.'}</p>
           </div>
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-dark-100 p-3"><input type="checkbox" checked={form.enabled} onChange={(event) => update('enabled', event.target.checked)} className="mt-0.5 h-4 w-4 accent-primary" /><span><span className="block text-sm font-bold text-dark-800">Aktifkan layanan</span><span className="mt-0.5 block text-xs leading-relaxed text-dark-500">{service.enabledHint}</span></span></label>
           <div className="mt-auto flex flex-col gap-3 border-t border-dark-100 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
