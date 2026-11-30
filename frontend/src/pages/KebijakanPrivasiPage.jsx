@@ -14,7 +14,7 @@ const privacySections = {
         },
         {
           subtitle: 'Penggunaan Asisten AI (NEXA & NextTel)',
-          text: 'Pertanyaan yang diajukan kepada sistem AI diproses untuk menghasilkan respons informasi sekolah. Riwayat percakapan tidak disimpan secara permanen dan hanya digunakan selama sesi aktif berlangsung. Sebelum memakai NEXA, pengguna mengisi nama, nomor HP, usia, kategori (sekolah atau instansi), dan nama sekolah/instansi bila ingin. Data ini hanya dipakai untuk mengenali kategori pengguna dan menyesuaikan jawaban, tidak dipakai untuk pemasaran, dan dihapus otomatis setelah sesi berakhir (maksimal 24 jam).',
+          text: 'Pertanyaan yang diajukan kepada sistem AI diproses untuk menghasilkan respons informasi sekolah. Riwayat percakapan tidak disimpan secara permanen dan hanya digunakan selama sesi aktif berlangsung. Sebelum memakai NEXA, pengguna mengisi nama, nomor HP, usia, kategori (sekolah atau instansi), dan nama sekolah/instansi bila ingin. Data ini hanya dipakai untuk mengenali kategori pengguna dan menyesuaikan jawaban, tidak dipakai untuk pemasaran, dan tersedia bagi admin berwenang sesuai kebijakan retensi sekolah.',
         },
         {
           subtitle: 'Data Log & Analitik (Otomatis)',
@@ -55,7 +55,7 @@ const privacySections = {
       title: '5. Retensi Data',
       intro: 'Kami menyimpan data hanya selama diperlukan untuk tujuan pengumpulannya, lalu menghapusnya secara otomatis:',
       bullets: [
-        'Data profil sesi NEXA (nama, nomor telepon, usia, kategori, dan nama sekolah/instansi bila diisi) disimpan paling lama 24 jam sejak sesi dimulai, lalu dihapus otomatis oleh sistem.',
+        'Data profil NEXA (nama, nomor telepon, usia, kategori, dan nama sekolah/instansi bila diisi) tersedia bagi admin berwenang dan disimpan sesuai kebijakan retensi sekolah. Sesi chat berakhir terpisah dari masa retensi profil.',
         'Isi percakapan NEXA diproses selama sesi berlangsung dan tidak disimpan server sebagai riwayat permanen.',
         'Data pendaftaran SPMB/PPDB serta data akun disimpan selama diperlukan untuk proses layanan dan kewajiban administratif sekolah.',
         'Cadangan (backup) basis data terenkripsi disimpan bergilir sesuai jadwal retensi sistem, lalu dihapus otomatis.',

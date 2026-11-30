@@ -437,8 +437,39 @@ model SiteVisitor {
   @@map("site_visitors")
 }
 
+// Profil pengguna NEXA adalah data yang diisi pada form pra-chat. Profil
+// terpisah dari sesi chat: sesi boleh kedaluwarsa/dihapus kapan saja, profil
+// tetap tersedia untuk admin sampai masa retensi berakhir atau dihapus manual.
+// Tidak ada token sesi maupun API key yang disimpan di sini.
+model NexaUser {
+  id             String       @id @default(uuid()) @db.Char(36)
+  // Kunci idempotensi dari klien. Mencegah profil ganda saat pengguna menekan
+  // submit berulang atau request diulang karena jaringan putus.
+  requestKey     String?      @unique @map("request_key") @db.VarChar(64)
+  fullName       String       @map("full_name") @db.VarChar(100)
+  phone          String       @db.VarChar(20)
+  age            Int          @db.UnsignedTinyInt
+  category       NexaCategory
+  organization   String?      @db.VarChar(100)
+  consentAt      DateTime     @map("consent_at")
+  consentVersion String       @map("consent_version") @db.VarChar(40)
+  retentionUntil DateTime     @map("retention_until")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  sessions       NexaSession[]
+  @@index([createdAt])
+  @@index([category, createdAt])
+  @@index([retentionUntil])
+  @@map("nexa_users")
+}
+
+// Sesi chat tamu NEXA. Baris sesi memang hanya hidup selama sesi berlaku;
+// profil pengguna di nexa_users TIDAK ikut dihapus saat sesi berakhir.
 model NexaSession {
   id           String       @id @default(uuid()) @db.Char(36)
+  // Profil pemilik sesi. Nullable agar baris lama tetap valid bila profilnya
+  // sudah dihapus sesuai kebijakan retensi.
+  nexaUserId   String?      @map("nexa_user_id") @db.Char(36)
   tokenHash    String       @unique @map("token_hash") @db.Char(64)
   fullName     String       @map("full_name") @db.VarChar(100)
   phone        String       @db.VarChar(20)
@@ -447,6 +478,8 @@ model NexaSession {
   organization String?      @db.VarChar(100)
   expiresAt    DateTime     @map("expires_at")
   createdAt    DateTime     @default(now()) @map("created_at")
+  user         NexaUser?    @relation(fields: [nexaUserId], references: [id], onDelete: SetNull)
   @@index([expiresAt])
+  @@index([nexaUserId])
   @@map("nexa_sessions")
 }

@@ -42,6 +42,138 @@ const aiTestLimit = aiLimit(10, 'Terlalu banyak uji koneksi. Coba lagi nanti.');
 const aiDiscoveryLimit = aiLimit(10, 'Terlalu banyak permintaan daftar model. Coba lagi nanti.');
 const aiVerifyLimit = aiLimit(10, 'Terlalu banyak verifikasi API key. Coba lagi nanti.');
 
+const nexaUserQuerySchema = z.object({
+  page: z.string().optional(),
+  limit: z.string().optional(),
+  search: z.string().trim().max(100).optional(),
+  category: z.enum(['sekolah', 'instansi']).optional(),
+}).strict();
+const nexaUserPublic = (row, { detail = false } = {}) => ({
+  id: row.id,
+  fullName: row.fullName,
+  organization: row.organization,
+  category: row.category,
+  age: row.age,
+  createdAt: row.createdAt,
+  retentionUntil: row.retentionUntil,
+  retentionStatus: row.retentionUntil > new Date() ? 'active' : 'expired',
+  ...(detail ? { phone: row.phone, consentAt: row.consentAt, consentVersion: row.consentVersion, updatedAt: row.updatedAt } : {}),
+});
+
+adminRouter.get('/nexa-users', asyncHandler(async (req, res) => {
+  const query = nexaUserQuerySchema.parse(req.query);
+  const { page, limit, skip } = parsePagination(query);
+  const where = {
+    ...(query.category ? { category: query.category } : {}),
+    ...(query.search ? { fullName: { contains: query.search } } : {}),
+  };
+  const [rows, total] = await prisma.$transaction([
+    prisma.nexaUser.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take: limit }),
+    prisma.nexaUser.count({ where }),
+  ]);
+  res.json({ data: rows.map((row) => nexaUserPublic(row)), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+}));
+
+adminRouter.get('/nexa-users/:id', asyncHandler(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const row = await prisma.nexaUser.findUnique({ where: { id } });
+  if (!row) throw new HttpError(404, 'Data pengguna NEXA tidak ditemukan.', 'not_found');
+  res.json({ data: nexaUserPublic(row, { detail: true }) });
+}));
+
+// Bentuk publik: tidak pernah memuat API key atau ciphertext-nya.
+const aiPublic = (row) => row ? {
+  service: row.feature,
+  displayName: row.displayName,
+  provider: row.provider,
+  endpoint: row.endpoint,
+  model: row.model,
+  enabled: row.enabled,
+  configured: Boolean(row.encryptedApiKey),
+  encryptionVersion: row.encryptionVersion,
+  lastCheckCode: row.lastCheckCode,
+  lastCheckedAt: row.lastCheckedAt,
+  updatedAt: row.updatedAt,
+} : null;
+// Layanan yang belum dikonfigurasi tetap mengembalikan objek (bukan null).
+const aiPublicEmpty = (service) => ({ service, displayName: null, provider: null, endpoint: null, model: null, enabled: false, configured: false, lastCheckCode: null, lastCheckedAt: null, updatedAt: null });
+
+adminRouter.get('/ai-settings', asyncHandler(async (_req, res) => {
+  const rows = await prisma.aiProviderConfig.findMany({ orderBy: { feature: 'asc' } });
+  res.json({ data: ['stela', 'nexttel'].map((service) => aiPublic(rows.find((row) => row.feature === service) || null) ?? aiPublicEmpty(service)) });
+}));
+
+// Metadata provider untuk UI. Tidak memuat endpoint/key/model tersimpan.
+adminRouter.get('/ai-settings/providers', asyncHandler(async (_req, res) => {
+  res.json({ data: listAiProviders() });
+}));
+
+const credentialMissing = (message) => new HttpError(400, message, AI_ERROR_CODES.CREDENTIAL_MISSING);
+const decryptStored = (row) => {
+  try { return decryptAiApiKey(row.encryptedApiKey); } catch { throw new HttpError(400, adminMessageForCode(AI_ERROR_CODES.DECRYPTION_FAILED), AI_ERROR_CODES.DECRYPTION_FAILED); }
+};
+
+/**
+ * Menyiapkan konfigurasi draft untuk uji/verifikasi/daftar model tanpa
+ * menyimpan apa pun. Key yang sedang diketik dipakai bila ada; bila kosong,
+ * key tersimpan didekripsi di server (tidak pernah dikirim ke browser).
+ * `matchesStored` true bila draft identik dengan konfigurasi tersimpan,
+ * sehingga hasilnya boleh direkam sebagai status layanan.
+ */
+async function prepareDraft(service, body, requiredMessage) {
+  let normalized;
+  try { normalized = validateProviderConfig({ provider: body.provider, endpoint: body.endpoint, model: body.model || 'placeholder' }); } catch (error) { throw badRequest(error.message); }
+  const existing = await prisma.aiProviderConfig.findUnique({ where: { feature: service } });
+  let apiKey = body.apiKey || null;
+  if (!apiKey && existing?.encryptedApiKey) apiKey = decryptStored(existing);
+  if (!apiKey && !existing) apiKey = (await resolveAiConfig(service))?.apiKey || null;
+  if (!apiKey) throw credentialMissing(requiredMessage);
+  const matchesStored = !body.apiKey && Boolean(existing?.encryptedApiKey)
+    && normalizeProvider(existing.provider) === normalized.provider
+    && existing.endpoint === normalized.endpoint
+    && existing.model === normalized.model;
+  return { normalized, apiKey, matchesStored };
+}
+
+function sendProviderFailure(res, event, normalized, error) {
+  const code = error instanceof AiProviderError ? error.code : AI_ERROR_CODES.PROVIDER_UNAVAILABLE;
+  logProviderEvent('warn', event, { provider: normalized.provider, model: normalized.model, code, status: error?.status || 0, requestId: error?.requestId, detail: error?.detail });
+  // `detail` = pesan provider yang sudah disensor, membantu admin mendiagnosis.
+  res.status(httpStatusForCode(code)).json({ error: adminMessageForCode(code), code, detail: error?.detail ?? null });
+}
+
+// Muat daftar model: non-destruktif, hanya membaca dari provider.
+adminRouter.post('/ai-settings/:service/models', aiDiscoveryLimit, asyncHandler(async (req, res) => {
+  const service = aiServiceSchema.parse(req.params.service);
+  const body = aiDraftSchema.parse(req.body);
+  const adapter = requireAiProvider(body.provider);
+  if (!adapter.supportsModelList) return res.json({ data: { service, provider: adapter.id, supported: false, models: [] } });
+  const { normalized, apiKey } = await prepareDraft(service, body, 'Masukkan API key untuk memuat daftar model.');
+  try {
+    const result = await listAiProviderModels({ ...normalized, apiKey }, { timeoutMs: 12000 });
+    res.json({ data: { service, provider: adapter.id, supported: result.supported, models: result.models } });
+  } catch (error) {
+    sendProviderFailure(res, 'ai_models_failed', normalized, error);
+  }
+}));
+
+// Uji koneksi: endpoint provider dapat dijangkau. Non-destruktif.
+adminRouter.post('/ai-settings/:service/test', aiTestLimit, asyncHandler(async (req, res) => {
+  const service = aiServiceSchema.parse(req.params.service);
+  const body = aiDraftSchema.parse(req.body);
+  const { normalized, apiKey } = await prepareDraft(service, body, 'Masukkan API key untuk menguji koneksi.');
+  try {
+    const result = await testAiProviderConnection({ ...normalized, apiKey }, { timeoutMs: 10000 });
+    const message = result.accepted
+      ? 'Endpoint provider terjangkau dan merespons.'
+      : `Endpoint terjangkau, tetapi provider menolak permintaan: ${adminMessageForCode(result.code)}`;
+    res.json({ data: { service, reachable: true, accepted: result.accepted, code: result.code ?? null, message, detail: result.detail ?? null } });
+  } catch (error) {
+    sendProviderFailure(res, 'ai_test_failed', normalized, error);
+  }
+}));
+
+
 // Bentuk publik: tidak pernah memuat API key atau ciphertext-nya.
 const aiPublic = (row) => row ? {
   service: row.feature,

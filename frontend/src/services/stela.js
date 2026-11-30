@@ -81,10 +81,18 @@ export const cekSesiNexa = async ({ signal } = {}) => {
   return data?.data?.active === true;
 };
 
-export const mulaiSesiNexa = ({ nama, telepon, usia, kategori, organisasi }, { signal } = {}) => apiRequest('/api/ai/stela/session', {
+export const mulaiSesiNexa = ({ nama, telepon, usia, kategori, organisasi, persetujuan, idempotencyKey }, { signal } = {}) => apiRequest('/api/ai/stela/session', {
   method: 'POST',
   signal,
-  body: { nama: nama.trim(), telepon, usia: Number(usia), kategori, ...(organisasi?.trim() ? { organisasi: organisasi.trim() } : {}) },
+  body: {
+    nama: nama.trim(),
+    telepon,
+    usia: Number(usia),
+    kategori,
+    persetujuan: persetujuan === true,
+    ...(organisasi?.trim() ? { organisasi: organisasi.trim() } : {}),
+    ...(idempotencyKey ? { idempotencyKey } : {}),
+  },
 });
 
 export const tanyaStela = async (pesan, { signal, language = 'id' } = {}) => {

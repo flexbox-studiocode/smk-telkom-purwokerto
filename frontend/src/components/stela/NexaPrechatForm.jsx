@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Baby, BookOpen, Briefcase, Check, GraduationCap, Loader2 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
@@ -64,6 +64,9 @@ const NexaPrechatForm = ({ onSelesai }) => {
   const [galatUmum, setGalatUmum] = useState('');
   const [mengirim, setMengirim] = useState(false);
   const [terkonfirmasi, setTerkonfirmasi] = useState(false);
+  // Tetap sama untuk retry pada isian yang sama. Server memakai nilai ini agar
+  // request berulang karena jaringan tidak membuat profil pengguna ganda.
+  const idempotencyKey = useRef(`prechat-${uid.replace(/[^A-Za-z0-9_-]/g, '')}`).current;
   const id = (nama) => `${uid}-${nama}`;
   const kategoriTampil = usiaValid(nilai.usia);
 
@@ -102,7 +105,12 @@ const NexaPrechatForm = ({ onSelesai }) => {
     setGalatUmum('');
     setMengirim(true);
     try {
-      await mulaiSesiNexa({ ...nilai, telepon: bersihkanTelepon(nilai.telepon) });
+      await mulaiSesiNexa({
+        ...nilai,
+        telepon: bersihkanTelepon(nilai.telepon),
+        persetujuan: setuju,
+        idempotencyKey,
+      });
       setTerkonfirmasi(true);
     } catch (error) {
       // Isian dibiarkan utuh agar pengguna cukup menekan tombol lagi.
@@ -194,7 +202,7 @@ const NexaPrechatForm = ({ onSelesai }) => {
         <label className="flex cursor-pointer items-start gap-2.5 text-[11px] leading-relaxed text-dark-600">
           <input type="checkbox" checked={setuju} onChange={(event) => { setSetuju(event.target.checked); setGalatUmum(''); }} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
           <span className="min-w-0">
-            {t('Saya setuju nama, nomor HP, dan usia saya dipakai untuk menyesuaikan jawaban NEXA. Data tidak dipakai untuk pemasaran, tidak dibagikan ke pihak lain, dan dihapus otomatis setelah sesi berakhir.')}{' '}
+            {t('Saya setuju nama, nomor HP, dan usia saya dipakai untuk menyesuaikan jawaban NEXA. Data tidak dipakai untuk pemasaran, tidak dibagikan ke pihak lain, dan disimpan sesuai kebijakan retensi sekolah untuk ditinjau staf yang berwenang.')}{' '}
             <Link to="/kebijakan-privasi" className="font-semibold text-primary underline">{t('Kebijakan Privasi')}</Link>
           </span>
         </label>

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { asyncHandler, badRequest, HttpError } from '../utils/http.js';
 import { hashToken, randomToken } from '../utils/crypto.js';
-import { prechatSchema } from '../modules/stela/prechat.mjs';
+import { prechatSchema, PRIVACY_POLICY_VERSION, PROFILE_RETENTION_DAYS } from '../modules/stela/prechat.mjs';
 import { hitungHasilNextTel } from '../modules/nexttel/scoring.mjs';
 import { KONTEN_SEKOLAH } from '../modules/stela/konten-sekolah.mjs';
 import { noteRuntimeResult, resolveAiConfig } from '../services/aiRuntimeConfig.js';
@@ -118,13 +118,70 @@ aiRouter.get('/stela/session', asyncHandler(async (req, res) => {
   res.json({ data: { active: Boolean(await cariSesiNexa(req)) } });
 }));
 
+/**
+ * Menyimpan profil pengguna NEXA secara idempoten.
+ *
+ * `idempotencyKey` dari klien mencegah profil ganda bila pengguna menekan
+ * submit berulang atau request diulang setelah respons hilang. Nomor HP tidak
+ * pernah dipakai sebagai identitas unik. Bila key sudah pernah dipakai, profil
+ * lama dipakai kembali dan sesi chat baru tetap dapat dibuat.
+ */
+async function simpanAtauAmbilProfil(data, now) {
+  const requestKey = data.idempotencyKey || null;
+  if (requestKey) {
+    const lama = await prisma.nexaUser.findUnique({ where: { requestKey } });
+    if (lama) return lama;
+  }
+  const retentionUntil = new Date(now.getTime() + Math.max(1, PROFILE_RETENTION_DAYS) * 24 * 60 * 60 * 1000);
+  try {
+    return await prisma.nexaUser.create({
+      data: {
+        requestKey,
+        fullName: data.nama,
+        phone: data.telepon,
+        age: data.usia,
+        category: data.kategori,
+        organization: data.organisasi,
+        consentAt: now,
+        consentVersion: PRIVACY_POLICY_VERSION,
+        retentionUntil,
+      },
+    });
+  } catch (error) {
+    // Balapan dua request dengan key yang sama: unique constraint menang, lalu
+    // profil pemenang dipakai ulang (tetap satu profil, bukan dua).
+    if (requestKey && error?.code === 'P2002') {
+      const pemenang = await prisma.nexaUser.findUnique({ where: { requestKey } });
+      if (pemenang) return pemenang;
+    }
+    throw error;
+  }
+}
+
 aiRouter.post('/stela/session', nexaSessionLimit, asyncHandler(async (req, res) => {
   const data = prechatSchema.parse(req.body);
   const lama = req.cookies?.[NEXA_COOKIE];
   const token = randomToken();
+  const now = new Date();
+
+  // Profil disimpan lebih dulu (idempoten), lalu pembuatan sesi berjalan dalam
+  // satu transaksi bersama pembersihan sesi lama. Bila pembuatan sesi gagal,
+  // profil tidak hilang dan retry dengan key sama tidak membuat profil baru.
+  const profil = await simpanAtauAmbilProfil(data, now);
   await prisma.$transaction([
-    prisma.nexaSession.deleteMany({ where: { OR: [{ expiresAt: { lt: new Date() } }, ...(typeof lama === 'string' && lama ? [{ tokenHash: hashToken(lama) }] : [])] } }),
-    prisma.nexaSession.create({ data: { tokenHash: hashToken(token), fullName: data.nama, phone: data.telepon, age: data.usia, category: data.kategori, organization: data.organisasi, expiresAt: new Date(Date.now() + NEXA_SESSION_TTL_MS) } }),
+    prisma.nexaSession.deleteMany({ where: { OR: [{ expiresAt: { lt: now } }, ...(typeof lama === 'string' && lama ? [{ tokenHash: hashToken(lama) }] : [])] } }),
+    prisma.nexaSession.create({
+      data: {
+        nexaUserId: profil.id,
+        tokenHash: hashToken(token),
+        fullName: data.nama,
+        phone: data.telepon,
+        age: data.usia,
+        category: data.kategori,
+        organization: data.organisasi,
+        expiresAt: new Date(now.getTime() + NEXA_SESSION_TTL_MS),
+      },
+    }),
   ]);
   res.cookie(NEXA_COOKIE, token, { ...cookieOpts, maxAge: NEXA_SESSION_TTL_MS });
   res.status(201).json({ data: { active: true } });
