@@ -14,7 +14,8 @@ const BkkAlumniSection = () => {
       <div className="rounded-2xl border border-dark-100 bg-white p-5 shadow-card">
         <h2 className="font-heading text-[22.18px] font-extrabold leading-[normal] tracking-[.05em] text-dark-900">{t(kisahAlumni.title)}</h2>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {/* Columns follow the card's own width: the section sits in a narrow column, so viewport breakpoints squeezed names like "Wahyuningrum," out of the card. */}
+        <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4">
           {kisahAlumni.items.map((alum) => (
             <figure
               key={alum.name}

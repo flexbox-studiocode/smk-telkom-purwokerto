@@ -30,7 +30,7 @@ export default function JurusanDetailHero({ item, design }) {
               <HeroBadges />
             </Reveal>
             <Reveal className="delay-100">
-              <h1 id="jurusan-detail-title" className="detail-hero-title mt-3 max-w-[26rem] font-heading text-2xl font-extrabold leading-[normal] tracking-figma-heading text-dark-900 sm:text-3xl">
+              <h1 id="jurusan-detail-title" className="detail-hero-title mt-3 max-w-[26rem] font-heading text-[clamp(1.125rem,6vw,1.5rem)] font-extrabold leading-[normal] tracking-figma-heading text-dark-900 sm:text-3xl">
                 {lastSpace > 0 ? (
                   <>
                     {name.slice(0, lastSpace)}{' '}
@@ -46,9 +46,10 @@ export default function JurusanDetailHero({ item, design }) {
               </h1>
               <p className="mt-4 max-w-md text-xs font-medium leading-[normal] tracking-figma-copy text-dark-500 sm:text-sm lg:text-xs">{t(design.description)}</p>
             </Reveal>
-            <Reveal className="mt-5 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 delay-200">
+            {/* The copy column is only 40% wide from lg; four columns there squeeze "Certification" past its cell until xl. */}
+            <Reveal className="mt-5 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 delay-200">
               {features.map(([Icon, label], index) => (
-                <div key={label} className={`flex min-w-0 flex-col gap-2 text-[11px] font-medium leading-[normal] tracking-figma-copy text-dark-600 ${index < features.length - 1 ? 'sm:border-r sm:border-dark-200 sm:pr-2' : ''}`}>
+                <div key={label} className={`flex min-w-0 flex-col gap-2 text-[11px] font-medium leading-[normal] tracking-figma-copy text-dark-600 ${index < features.length - 1 ? 'sm:border-r sm:border-dark-200 sm:pr-2 lg:border-r-0 lg:pr-0 xl:border-r xl:pr-2' : ''}`}>
                   <span className="flex size-10 items-center justify-center rounded-full bg-primary/10">
                     <Icon aria-hidden="true" className="size-5 text-primary" />
                   </span>

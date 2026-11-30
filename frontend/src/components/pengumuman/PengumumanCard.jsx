@@ -44,10 +44,10 @@ const PengumumanCard = ({ item }) => {
 
       <div className="mt-2.5 flex flex-1 flex-col items-start justify-between gap-3 sm:flex-row">
         <div className="min-w-0 flex-1">
-          <h2 className="[overflow-wrap:anywhere] text-smfont-extrabold leading-[normal] tracking-[0.05em] text-white sm:text-[clamp(14px,2.25cqw,24px)]">
+          <h2 className="[overflow-wrap:anywhere] text-sm font-extrabold leading-[normal] tracking-[0.05em] text-white sm:text-[clamp(14px,2.25cqw,24px)]">
             {t(item.title)}
           </h2>
-          <p className="mt-1 [overflow-wrap:anywhere] text-[11px]font-extrabold leading-[normal] tracking-[0.05em] text-white sm:text-[clamp(11px,1.88cqw,20px)]">
+          <p className="mt-1 [overflow-wrap:anywhere] text-[11px] font-extrabold leading-[normal] tracking-[0.05em] text-white sm:text-[clamp(11px,1.88cqw,20px)]">
             {t(item.desc)}
           </p>
         </div>

@@ -40,7 +40,7 @@ const PengumumanPopulerCard = ({ items = [], tampilkanLihatSemua = true }) => {
               {i + 1}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block [overflow-wrap:anywhere] text-[16.63px]font-extrabold leading-[normal] tracking-[.05em] text-dark-900">
+              <span className="block [overflow-wrap:anywhere] text-[16.63px] font-extrabold leading-[normal] tracking-[.05em] text-dark-900">
                 {t(item.title)}
               </span>
               <span className="mt-1 flex flex-wrap items-center gap-2 text-[16.63px] font-extrabold leading-[normal] tracking-[.05em] text-dark-600">
