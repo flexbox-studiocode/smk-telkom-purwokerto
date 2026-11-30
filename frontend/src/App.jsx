@@ -59,6 +59,7 @@ const WordPressAuditPage = lazy(() => import('./pages/admin/wordpress/WordPressA
 const AdminBkkPage = lazy(() => import('./pages/admin/bkk/BkkPage'));
 const KalenderAdminPage = lazy(() => import('./pages/admin/kalender/KalenderAdminPage'));
 const AiSettingsPage = lazy(() => import('./pages/admin/ai/AiSettingsPage'));
+const NexaUsersPage = lazy(() => import('./pages/admin/nexa/NexaUsersPage'));
 const SpmbInformationPage = lazy(() => import('./pages/admin/spmb/SpmbInformationPage'));
 const AdminPpdbPage = lazy(() => import('./pages/admin/ppdb/PPDBPage'));
 const SpmbInternalGate = lazy(() => import('./pages/dashboard/SpmbInternalGate'));
@@ -248,6 +249,7 @@ const App = () => {
               <Route path="bkk" element={<AdminBkkPage />} />
               <Route path="kalender" element={<KalenderAdminPage />} />
               <Route path="pengaturan-ai" element={<AiSettingsPage />} />
+              <Route path="data-pengguna-nexa" element={<NexaUsersPage />} />
               {/* Menu Pengaturan dihapus dari dashboard; bookmark lama diarahkan ke beranda dashboard. */}
               <Route path="pengaturan" element={<Navigate to="/dashboard" replace />} />
             </Route>

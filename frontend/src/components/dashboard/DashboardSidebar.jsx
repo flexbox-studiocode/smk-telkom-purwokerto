@@ -15,6 +15,7 @@ import {
   Newspaper,
   Trophy,
   Bot,
+  Users,
 } from 'lucide-react';
 import Logo from '../Logo';
 import { adminMenu, adminSekolah } from '../../data/dummyData';
@@ -38,6 +39,7 @@ const ikon = {
   wordpressLibrary: Library,
   wordpressAudit: ClipboardCheck,
   pengaturanAi: Bot,
+  dataPenggunaNexa: Users,
 };
 
 // Status aktif grup menu dihitung dari satu hook useLocation, sehingga tidak ada
