@@ -108,8 +108,8 @@
 }
 @media (max-width: 900px) {
   .announcement-feature { grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 0; padding: 30px 24px 24px; }
-  .announcement-white-end, .announcement-right-ornaments, .announcement-top-ornaments { display: none; }
-  .announcement-accents > svg { height: auto; min-height: 240px; }
+  /* The ornaments are drawn for the wide card and read as stray blobs when stacked; the gradient is enough. */
+  .announcement-accents { display: none; }
   .announcement-feature-content { padding: 16px 8px 24px; gap: 20px; }
   .announcement-speaker { flex-basis: 72px; }
   .announcement-info-card { margin: 0 0 0 8%; padding: 24px; }
