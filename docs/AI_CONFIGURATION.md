@@ -93,14 +93,20 @@ Semua endpoint memakai session admin dan CSRF. `service` hanya `stela` atau `nex
 - `POST /api/admin/ai-settings/:service/models`
 - `POST /api/admin/ai-settings/:service/verify`
 
-### Discovery model dan verifikasi API key
+### Discovery model dan Check API key
 
 Browser **tidak pernah** memanggil provider langsung. UI mengirim form ke backend; backend mengambil key sementara dari input atau ciphertext tersimpan, lalu menambahkan header autentikasi vendor. API key tidak dimasukkan ke URL, query parameter, respons, atau log.
 
 - **Muat daftar model** memakai endpoint daftar model provider, menyaring model non-chat (embedding, gambar, suara, moderasi), dan membatasi respons maksimal 200 entri unik. Model ID asli ditampilkan; model tetap dapat diisi manual.
 - **Uji koneksi** memastikan endpoint provider terjangkau. Respons HTTP apa pun berarti jaringan berfungsi; bila provider menolak key, hasilnya "terjangkau, tetapi ditolak" beserta alasannya.
-- **Verifikasi API key** mengirim satu prompt kecil ke model terpilih: membuktikan key valid DAN model dapat dipakai. Bila yang diverifikasi adalah konfigurasi tersimpan, hasilnya direkam di `last_check_code`/`last_checked_at`.
-- Discovery, verifikasi, dan uji koneksi masing-masing dibatasi 10 request/menit.
+- **Check API key** adalah satu tombol non-destruktif. Tanpa model, backend memanggil discovery untuk membuktikan kredensial diterima (`modelAccess: not_checked`). Dengan model, backend mengirim satu prompt minimal untuk membuktikan key valid DAN akses model (`modelAccess: verified`). Check tidak menyimpan provider/model/key dan tidak mengaktifkan layanan. Bila yang diperiksa adalah konfigurasi tersimpan, status pemeriksaan boleh direkam di `last_check_code`/`last_checked_at` sebagai metadata.
+- Input model memakai combobox yang dapat dicari (bukan `<datalist>`): daftar putih, dukungan panah/Enter/Escape/klik luar, serta input manual tetap boleh. Model yang dipilih tetapi tidak ada di hasil discovery ditampilkan sebagai peringatan tanpa menghapus nilainya.
+- Status discovery jujur dan tidak mengklaim lebih dari bukti: *terdaftar di provider* (belum diuji akses), *akses diuji* (Check API key dengan model berhasil), *belum diverifikasi*, *tidak ada di daftar discovery*, dan *provider tidak mendukung discovery*. Tidak ada label "Direkomendasikan" atau "Kompatibel" tanpa pengujian.
+- Discovery, Check API key, dan uji koneksi masing-masing dibatasi 10 request/menit.
+
+### Mempertahankan API key tersimpan
+
+Membuka form konfigurasi tidak pernah menghapus atau mengubah key tersimpan. Field key selalu kosong saat dibuka dan menampilkan penanda "Key tersimpan aktif". Menyimpan dengan field kosong mempertahankan key lama; hanya aksi **Hapus API key** terpisah (dengan konfirmasi modal) yang menghapusnya. Tombol Batal membuang draft tanpa menyentuh konfigurasi aktif. Key tersimpan tidak pernah dikirim ke browser atau ditampilkan kembali.
 
 ### Status layanan
 
@@ -155,7 +161,7 @@ Setelah `AI_CONFIG_ENCRYPTION_KEY` diubah, **restart backend**.
 2. Pilih provider. Isi endpoint untuk `custom-openai`; endpoint default boleh dikosongkan pada provider lain.
 3. Masukkan API key baru, atau kosongkan field untuk memakai key tersimpan.
 4. Klik **Muat daftar model**, lalu ketik untuk mencari dan pilih model (atau isi manual).
-5. Klik **Uji koneksi** (endpoint terjangkau) lalu **Verifikasi API key** (key + model).
+5. Klik **Uji koneksi** (endpoint terjangkau) lalu **Check API key** (key, dan akses model bila model diisi).
 6. Simpan konfigurasi, kemudian aktifkan layanan bila siap.
 7. Jika provider gagal, NEXA mengembalikan error aman. NextTel mengembalikan narasi fallback; rekomendasi lokal tetap tersedia.
 

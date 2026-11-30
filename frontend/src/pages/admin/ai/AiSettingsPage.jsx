@@ -76,6 +76,10 @@ export function ServiceCard({ service, settings, onChanged, providers }) {
   const [message, setMessage] = useState(null);
   const [form, setForm] = useState(DEFAULT_FORM);
   const [models, setModels] = useState([]);
+  // Status discovery terpisah dari daftar model agar UI jujur: "terdaftar di
+  // provider" bukan berarti "akses sudah diuji".
+  const [discovery, setDiscovery] = useState(null);
+  const [checkResult, setCheckResult] = useState(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   const title = config?.displayName || service.name;
@@ -101,6 +105,8 @@ export function ServiceCard({ service, settings, onChanged, providers }) {
     });
     setShowKey(false);
     setModels([]);
+    setDiscovery(null);
+    setCheckResult(null);
     setMessage(null);
     setEditing(true);
   };
@@ -132,13 +138,26 @@ export function ServiceCard({ service, settings, onChanged, providers }) {
     if (data?.accepted) return { type: 'success', text: data.message || 'Endpoint provider terjangkau.' };
     return { type: 'warning', text: `${data?.message || 'Endpoint terjangkau, tetapi provider menolak permintaan.'}${data?.detail ? ` Detail provider: ${data.detail}` : ''}` };
   });
+  // Check API key: non-destruktif. Bila model diisi, akses model ikut diuji;
+  // bila kosong, hanya kredensial yang diperiksa. Tidak menyimpan/mengaktifkan.
   const verifyKey = () => run('verify', async () => {
     try {
       const data = await verifyAiApiKey(service.key, draft());
-      return { type: 'success', text: `API key valid dan model ${data?.model || form.model} dapat digunakan.${data?.recorded ? '' : ' Simpan konfigurasi agar perubahan dipakai layanan.'}` };
+      const adaModel = Boolean(data?.model);
+      setCheckResult({
+        credentialsValid: data?.credentialsValid !== false,
+        modelAccess: data?.modelAccess || (adaModel ? 'verified' : 'not_checked'),
+        model: data?.model || null,
+      });
+      const inti = data?.message || 'API key valid.';
+      const catatan = adaModel
+        ? (data?.recorded ? '' : ' Simpan konfigurasi agar perubahan dipakai layanan.')
+        : ' Akses model belum diuji karena model belum dipilih.';
+      return { type: 'success', text: `${inti}${catatan}` };
     } finally {
-      // Verifikasi dengan key tersimpan merekam status di server (berhasil
-      // maupun gagal); muat ulang agar kartu menampilkannya. Form tidak di-reset.
+      // Pemeriksaan dengan key tersimpan merekam metadata status di server
+      // (berhasil maupun gagal); muat ulang agar kartu menampilkannya.
+      // Form tidak di-reset, jadi key yang sedang diketik tetap utuh.
       if (!form.apiKey.trim()) await onChanged();
     }
   });
@@ -146,16 +165,17 @@ export function ServiceCard({ service, settings, onChanged, providers }) {
     const data = await listAiModels(service.key, draft());
     const list = Array.isArray(data?.models) ? data.models : [];
     setModels(list);
+    setDiscovery({ supported: data?.supported !== false, count: list.length });
     if (data?.supported === false) return { type: 'warning', text: 'Provider ini tidak menyediakan daftar model. Isi model ID secara manual.' };
     if (!list.length) return { type: 'warning', text: 'Provider tidak mengembalikan model chat. Isi model ID secara manual.' };
     if (form.model && !list.some((item) => item.id === form.model.trim())) return { type: 'warning', text: `Ditemukan ${list.length} model, tetapi "${form.model}" tidak ada di daftar. Nilai tidak dihapus; ganti bila perlu.` };
-    return { type: 'success', text: `Ditemukan ${list.length} model chat. Model terdaftar di provider.` };
+    return { type: 'success', text: `Ditemukan ${list.length} model chat. Model terdaftar di provider; akses belum diuji sampai Check API key dijalankan.` };
   });
   const save = () => run('save', async () => {
     await saveAiSettings(service.key, { ...draft(), displayName: form.displayName.trim(), enabled: form.enabled });
     setEditing(false);
     await onChanged();
-    return { type: 'success', text: 'Konfigurasi disimpan. Jalankan Verifikasi API key untuk memastikan layanan AI benar-benar terhubung.' };
+    return { type: 'success', text: 'Konfigurasi disimpan. Jalankan Check API key untuk memastikan kredensial dan akses model benar-benar berfungsi.' };
   });
   const toggle = () => run('toggle', async () => {
     await setAiServiceStatus(service.key, !config?.enabled);
@@ -221,6 +241,17 @@ export function ServiceCard({ service, settings, onChanged, providers }) {
               {selectedProvider?.supportsModelList !== false && <button type="button" disabled={busy !== '' || !hasKey} title={hasKey ? undefined : 'Masukkan API key terlebih dahulu'} onClick={loadModels} className={`${secondaryButton} min-h-9 px-3 py-1.5`}>{spin('models', Layers)}Muat daftar model</button>}
               <span className="text-xs text-dark-500">{models.length ? `${models.length} model chat dari provider. Model ID asli, bukan label tampilan.` : 'Bisa diisi manual bila daftar model tidak tersedia.'}</span>
             </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-dark-500">
+              {checkResult?.model && checkResult.modelAccess === 'verified'
+                ? `Akses model ${checkResult.model} sudah diuji dan dapat digunakan.`
+                : discovery?.supported === false
+                  ? 'Provider tidak mendukung discovery model. Status akses belum dapat diverifikasi otomatis.'
+                  : form.model.trim() && models.length && !models.some((item) => item.id === form.model.trim())
+                    ? 'Model tidak ada di daftar discovery provider. Nilai tetap disimpan; periksa kembali ID-nya.'
+                    : models.length
+                      ? 'Model terdaftar di provider. Akses baru terbukti setelah Check API key berhasil.'
+                      : 'Status akses model belum diverifikasi. Muat daftar model lalu jalankan Check API key.'}
+            </p>
           </div>
           <div>
             <label htmlFor={`${service.key}-api-key`} className="mb-1.5 block text-xs font-semibold text-dark-700">API key{config?.configured ? ' (kosongkan jika tidak diganti)' : <span className="ml-0.5 text-primary">*</span>}</label>
@@ -237,7 +268,7 @@ export function ServiceCard({ service, settings, onChanged, providers }) {
           <div className="mt-auto flex flex-col gap-3 border-t border-dark-100 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={busy !== '' || !hasKey} title={hasKey ? undefined : 'Masukkan API key untuk menguji koneksi'} onClick={testConnection} className={secondaryButton}>{spin('test', Wifi)}Uji koneksi</button>
-              <button type="button" disabled={busy !== '' || !hasKey || !form.model.trim()} title={hasKey ? undefined : 'Masukkan API key untuk verifikasi'} onClick={verifyKey} className={secondaryButton}>{spin('verify', ShieldQuestion)}Verifikasi API key</button>
+              <button type="button" disabled={busy !== '' || !hasKey} title={hasKey ? undefined : 'Masukkan API key untuk memeriksa'} onClick={verifyKey} className={secondaryButton}>{spin('verify', ShieldQuestion)}Check API key</button>
             </div>
             <div className="flex gap-2">
               <button type="button" disabled={busy !== ''} onClick={() => { setEditing(false); setMessage(null); }} className={secondaryButton}>Batal</button>
@@ -288,7 +319,7 @@ export default function AiSettingsPage() {
   return (
     <section className="mx-auto max-w-6xl">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Panel Admin</p><h1 className="mt-2 font-heading text-2xl font-extrabold text-dark-900 sm:text-3xl">Pengaturan AI</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-dark-500">Kelola provider dan akses layanan AI sekolah. Pilih penyedia, muat daftar model, lalu verifikasi API key. Seluruh API key tersimpan terenkripsi di server.</p></div>
+        <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Panel Admin</p><h1 className="mt-2 font-heading text-2xl font-extrabold text-dark-900 sm:text-3xl">Pengaturan AI</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-dark-500">Kelola provider dan akses layanan AI sekolah. Pilih penyedia, muat daftar model, lalu Check API key. Seluruh API key tersimpan terenkripsi di server.</p></div>
         <button type="button" onClick={() => { setLoading(true); void load(); }} disabled={loading} className={secondaryButton}><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />Muat ulang</button>
       </div>
       {error && <div role="alert" className="mt-5 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}

@@ -173,110 +173,51 @@ adminRouter.post('/ai-settings/:service/test', aiTestLimit, asyncHandler(async (
   }
 }));
 
-
-// Bentuk publik: tidak pernah memuat API key atau ciphertext-nya.
-const aiPublic = (row) => row ? {
-  service: row.feature,
-  displayName: row.displayName,
-  provider: row.provider,
-  endpoint: row.endpoint,
-  model: row.model,
-  enabled: row.enabled,
-  configured: Boolean(row.encryptedApiKey),
-  encryptionVersion: row.encryptionVersion,
-  lastCheckCode: row.lastCheckCode,
-  lastCheckedAt: row.lastCheckedAt,
-  updatedAt: row.updatedAt,
-} : null;
-// Layanan yang belum dikonfigurasi tetap mengembalikan objek (bukan null).
-const aiPublicEmpty = (service) => ({ service, displayName: null, provider: null, endpoint: null, model: null, enabled: false, configured: false, lastCheckCode: null, lastCheckedAt: null, updatedAt: null });
-
-adminRouter.get('/ai-settings', asyncHandler(async (_req, res) => {
-  const rows = await prisma.aiProviderConfig.findMany({ orderBy: { feature: 'asc' } });
-  res.json({ data: ['stela', 'nexttel'].map((service) => aiPublic(rows.find((row) => row.feature === service) || null) ?? aiPublicEmpty(service)) });
-}));
-
-// Metadata provider untuk UI. Tidak memuat endpoint/key/model tersimpan.
-adminRouter.get('/ai-settings/providers', asyncHandler(async (_req, res) => {
-  res.json({ data: listAiProviders() });
-}));
-
-const credentialMissing = (message) => new HttpError(400, message, AI_ERROR_CODES.CREDENTIAL_MISSING);
-const decryptStored = (row) => {
-  try { return decryptAiApiKey(row.encryptedApiKey); } catch { throw new HttpError(400, adminMessageForCode(AI_ERROR_CODES.DECRYPTION_FAILED), AI_ERROR_CODES.DECRYPTION_FAILED); }
-};
-
-/**
- * Menyiapkan konfigurasi draft untuk uji/verifikasi/daftar model tanpa
- * menyimpan apa pun. Key yang sedang diketik dipakai bila ada; bila kosong,
- * key tersimpan didekripsi di server (tidak pernah dikirim ke browser).
- * `matchesStored` true bila draft identik dengan konfigurasi tersimpan,
- * sehingga hasilnya boleh direkam sebagai status layanan.
- */
-async function prepareDraft(service, body, requiredMessage) {
-  let normalized;
-  try { normalized = validateProviderConfig({ provider: body.provider, endpoint: body.endpoint, model: body.model || 'placeholder' }); } catch (error) { throw badRequest(error.message); }
-  const existing = await prisma.aiProviderConfig.findUnique({ where: { feature: service } });
-  let apiKey = body.apiKey || null;
-  if (!apiKey && existing?.encryptedApiKey) apiKey = decryptStored(existing);
-  if (!apiKey && !existing) apiKey = (await resolveAiConfig(service))?.apiKey || null;
-  if (!apiKey) throw credentialMissing(requiredMessage);
-  const matchesStored = !body.apiKey && Boolean(existing?.encryptedApiKey)
-    && normalizeProvider(existing.provider) === normalized.provider
-    && existing.endpoint === normalized.endpoint
-    && existing.model === normalized.model;
-  return { normalized, apiKey, matchesStored };
-}
-
-function sendProviderFailure(res, event, normalized, error) {
-  const code = error instanceof AiProviderError ? error.code : AI_ERROR_CODES.PROVIDER_UNAVAILABLE;
-  logProviderEvent('warn', event, { provider: normalized.provider, model: normalized.model, code, status: error?.status || 0, requestId: error?.requestId, detail: error?.detail });
-  // `detail` = pesan provider yang sudah disensor, membantu admin mendiagnosis.
-  res.status(httpStatusForCode(code)).json({ error: adminMessageForCode(code), code, detail: error?.detail ?? null });
-}
-
-// Muat daftar model: non-destruktif, hanya membaca dari provider.
-adminRouter.post('/ai-settings/:service/models', aiDiscoveryLimit, asyncHandler(async (req, res) => {
-  const service = aiServiceSchema.parse(req.params.service);
-  const body = aiDraftSchema.parse(req.body);
-  const adapter = requireAiProvider(body.provider);
-  if (!adapter.supportsModelList) return res.json({ data: { service, provider: adapter.id, supported: false, models: [] } });
-  const { normalized, apiKey } = await prepareDraft(service, body, 'Masukkan API key untuk memuat daftar model.');
-  try {
-    const result = await listAiProviderModels({ ...normalized, apiKey }, { timeoutMs: 12000 });
-    res.json({ data: { service, provider: adapter.id, supported: result.supported, models: result.models } });
-  } catch (error) {
-    sendProviderFailure(res, 'ai_models_failed', normalized, error);
-  }
-}));
-
-// Uji koneksi: endpoint provider dapat dijangkau. Non-destruktif.
-adminRouter.post('/ai-settings/:service/test', aiTestLimit, asyncHandler(async (req, res) => {
-  const service = aiServiceSchema.parse(req.params.service);
-  const body = aiDraftSchema.parse(req.body);
-  const { normalized, apiKey } = await prepareDraft(service, body, 'Masukkan API key untuk menguji koneksi.');
-  try {
-    const result = await testAiProviderConnection({ ...normalized, apiKey }, { timeoutMs: 10000 });
-    const message = result.accepted
-      ? 'Endpoint provider terjangkau dan merespons.'
-      : `Endpoint terjangkau, tetapi provider menolak permintaan: ${adminMessageForCode(result.code)}`;
-    res.json({ data: { service, reachable: true, accepted: result.accepted, code: result.code ?? null, message, detail: result.detail ?? null } });
-  } catch (error) {
-    sendProviderFailure(res, 'ai_test_failed', normalized, error);
-  }
-}));
-
-// Verifikasi API key: kredensial + akses ke model terpilih. Non-destruktif;
-// hanya merekam status bila yang diuji adalah konfigurasi tersimpan.
+// Check API Key: satu tombol untuk memeriksa kredensial dan, bila model diisi,
+// akses ke model tersebut. Non-destruktif: provider/model/key/enabled tidak
+// berubah. Status pemeriksaan konfigurasi tersimpan boleh direkam sebagai
+// metadata (bukan perubahan konfigurasi) agar kartu layanan menampilkan hasil
+// terakhir yang jujur.
 adminRouter.post('/ai-settings/:service/verify', aiVerifyLimit, asyncHandler(async (req, res) => {
   const service = aiServiceSchema.parse(req.params.service);
   const body = aiDraftSchema.parse(req.body);
-  if (!body.model) throw badRequest('Model wajib diisi untuk verifikasi.');
-  const { normalized, apiKey, matchesStored } = await prepareDraft(service, body, 'Masukkan API key untuk verifikasi.');
+  const { normalized, apiKey, matchesStored } = await prepareDraft(service, body, 'Masukkan API key untuk pemeriksaan.');
+  const model = normalized.model === 'placeholder' ? null : normalized.model;
   try {
+    // Tanpa model: cukup buktikan kredensial diterima dengan discovery model.
+    // Dengan model: lakukan satu inference minimal untuk membuktikan akses.
+    if (!model) {
+      const result = await listAiProviderModels({ ...normalized, apiKey }, { timeoutMs: 15000 });
+      if (matchesStored) await recordAiCheck(service, 'OK');
+      return res.json({
+        data: {
+          service,
+          provider: normalized.provider,
+          model: null,
+          verified: true,
+          credentialsValid: true,
+          modelAccess: 'not_checked',
+          modelCount: Array.isArray(result.models) ? result.models.length : 0,
+          supported: result.supported !== false,
+          recorded: matchesStored,
+          message: 'API key valid. Akses model belum diuji karena model belum dipilih.',
+        },
+      });
+    }
     await verifyAiProviderApiKey({ ...normalized, apiKey }, { timeoutMs: 20000 });
     if (matchesStored) await recordAiCheck(service, 'OK');
-    res.json({ data: { service, provider: normalized.provider, model: normalized.model, verified: true, recorded: matchesStored } });
+    res.json({
+      data: {
+        service,
+        provider: normalized.provider,
+        model,
+        verified: true,
+        credentialsValid: true,
+        modelAccess: 'verified',
+        recorded: matchesStored,
+        message: 'API key valid dan model dapat digunakan.',
+      },
+    });
   } catch (error) {
     if (matchesStored && error instanceof AiProviderError) await recordAiCheck(service, error.code);
     sendProviderFailure(res, 'ai_verify_failed', normalized, error);
