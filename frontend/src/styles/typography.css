@@ -2,6 +2,8 @@
   --font-sans: var(--font-poppins);
   --font-heading: var(--font-poppins);
   font-family: var(--font-poppins);
+  /* Inherited: CMS titles with unbroken tokens (file names, URLs) wrap instead of spilling out of cards. */
+  overflow-wrap: break-word;
 }
 
 .site-navbar > nav, .site-footer .footer-content, .footer-bottom-bar > div { container-type: inline-size; }
@@ -35,6 +37,7 @@
 .home-department-card p { font-size: clamp(.75rem, 4.11cqw, .9375rem); font-weight: 500; line-height: normal; }
 .home-department-card a { font-size: clamp(.75rem, 3.562cqw, .8125rem); font-weight: 500; line-height: normal; letter-spacing: .08em; }
 [data-home-statistics] dd { font-size: clamp(1.875rem, 4.156cqw, 4rem); font-weight: 600; line-height: normal; }
-[data-home-statistics] dt { font-size: clamp(.875rem, 2.208cqw, 2.125rem); font-weight: 600; line-height: normal; }
+/* Floor dips below .875rem only under ~375px so "Achievements"/"Laboratorium" fit the half-width card. */
+[data-home-statistics] dt { font-size: clamp(max(.75rem, min(.875rem, 4.3cqw)), 2.208cqw, 2.125rem); font-weight: 600; line-height: normal; }
 .home-achievements-content h2 { font-size: clamp(1.5rem, 2.067cqw, 2.25rem); font-weight: 800; line-height: normal; letter-spacing: .05em; }
 .home-achievements-content h2 + p { font-size: clamp(.875rem, 1.148cqw, 1.25rem); font-weight: 800; line-height: normal; letter-spacing: .05em; }

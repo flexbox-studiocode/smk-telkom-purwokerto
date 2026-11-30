@@ -93,7 +93,8 @@
     position: relative;
     left: calc(50% - min(50vw, 923.5px) + min(6.497022vw, 120px));
     width: min(78.93882vw, 1458px);
-    grid-template-columns: minmax(0, 187fr) minmax(0, 224fr) minmax(0, 177fr) minmax(0, 224fr) minmax(0, 142fr) minmax(0, 142fr) minmax(0, 224fr);
+    grid-template-columns: minmax(min-content, 187fr) minmax(min-content, 224fr) minmax(min-content, 177fr) minmax(min-content, 224fr) minmax(min-content, 142fr) minmax(min-content, 142fr) minmax(min-content, 224fr);
+    /* min-content floor: Figma sized the tracks for ID labels; longer EN labels ("Classrooms") widen their own track. */
     gap: min(1.245262vw, 23px);
     margin-top: min(2.165674vw, 40px);
   }
@@ -103,7 +104,7 @@
   }
   /* The design leaves 29px after Kelas, rather than the usual 23px. */
   .facility-filters > button:nth-child(3) {
-    width: calc(100% - min(.324851vw, 6px));
+    margin-inline-end: min(.324851vw, 6px); /* margin, not a % width, so the track still sizes to the label */
   }
 }
 

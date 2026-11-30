@@ -20,7 +20,9 @@
 .spmb-timeline::before { content: ''; position: absolute; left: 1.75rem; top: 1.75rem; bottom: 2rem; width: 2px; background: var(--color-primary); transform-origin: top; transform: scaleY(0); transition: transform .6s ease-out; }
 .reveal.visible .spmb-timeline::before, .reveal:focus-within .spmb-timeline::before { transform: scaleY(1); }
 .spmb-timeline-link { position: relative; display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); column-gap: 1rem; align-items: center; }
-.spmb-step-icon { display: grid; grid-row: span 2; place-items: center; height: 3.5rem; width: 3.5rem; border-radius: 50%; background: var(--color-primary); box-shadow: 0 0 0 4px white; transition: transform .2s ease-out; }
+/* Title, description and date stay in the text column; auto-placement put the date under the timeline line. */
+.spmb-timeline-link > :not(.spmb-step-icon) { grid-column: 2; }
+.spmb-step-icon { display: grid; grid-row: span 3;place-items: center; height: 3.5rem; width: 3.5rem; border-radius: 50%; background: var(--color-primary); box-shadow: 0 0 0 4px white; transition: transform .2s ease-out; }
 .spmb-step-icon img { width: 1.75rem; height: 1.75rem; object-fit: contain; }
 .spmb-timeline-link h3 { font-size: .8125rem; font-weight: 700; color: var(--color-primary); }
 .spmb-timeline-link p { font-size: .6875rem; line-height: 1.5; color: var(--color-dark-500); }
@@ -65,6 +67,8 @@
 .spmb-ornament-diamond span { display: block; width: 70%; aspect-ratio: 1; transform: rotate(45deg); border: 1rem solid white; background: var(--color-primary); }
 .spmb-ornament-grey { display: grid; grid-template-columns: repeat(2, 1fr); margin-top: .5rem; }
 .spmb-ornament-grey span { aspect-ratio: 1; width: 70%; transform: rotate(45deg); background: var(--color-dark-300); }
+/* The band runs behind a row of cards; with one stacked column it only peeks out beside the first card. */
+@media (max-width: 39.999rem) { .spmb-information-bar { display: none; } }
 @media (min-width: 40rem) { .spmb-container { padding-inline: 1.5rem; } }
 @media (min-width: 64rem) {
   .spmb-container { padding-inline: 2rem; }

@@ -37,7 +37,7 @@ const PartnersSection = ({ items = mitraIndustri, animated = true, variant = 'de
           decoding="async"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 h-full w-auto select-none"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 h-full w-auto max-w-none select-none"
         />
         <img
           src={decoRight}
@@ -47,7 +47,7 @@ const PartnersSection = ({ items = mitraIndustri, animated = true, variant = 'de
           decoding="async"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 h-full w-auto select-none"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 h-full w-auto max-w-none select-none"
         />
 
         <div className={marquee ? 'absolute inset-y-0 left-20 right-20 flex items-center overflow-hidden sm:left-24 sm:right-24 lg:left-28 lg:right-28' : 'absolute inset-y-0 left-8 right-8 grid items-center sm:left-12 sm:right-12 lg:left-24 lg:right-24'}>
