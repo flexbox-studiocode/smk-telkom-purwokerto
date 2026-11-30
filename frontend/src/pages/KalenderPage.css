@@ -13,7 +13,7 @@
 }
 [data-event-legend] li > span {
   line-height: normal;
-  letter-spacing: .12em;
+  letter-spacing: var(--tracking-figma-copy);
 }
 .hero-calendar-art { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
 .calendar-hero-building { position: absolute; inset-block: 0; right: 0; width: 100%; opacity: .2; overflow: hidden; mask-image: linear-gradient(to right, transparent, black 30%); }

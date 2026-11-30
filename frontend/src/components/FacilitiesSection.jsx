@@ -204,7 +204,7 @@ export default function FacilitiesSection({ variant = 'default' }) {
 
   return (
     <section ref={root} id="fasilitas" aria-label={t('Fasilitas Sekolah')} className="overflow-hidden bg-white">
-      <div ref={carousel} className="relative isolate bg-white py-10 sm:py-12 lg:py-14 [overflow-anchor:none]">
+      <div ref={carousel} className="relative isolate bg-white pt-10 pb-2 sm:py-12 lg:py-14 [overflow-anchor:none]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           <img src={backgroundRight} alt="" className="facilities-background absolute left-[16.3%] top-0 aspect-[1592/1129.08] w-[86.19%] sm:-top-[24%]" />
           <div className="facilities-motif absolute right-[-8.75%] top-4 aspect-[493.607/179] w-[26.72%] rotate-180 sm:top-10" />
@@ -237,7 +237,7 @@ export default function FacilitiesSection({ variant = 'default' }) {
           <p aria-live="off" className="sr-only">{String(active + 1).padStart(2, '0')} — {t(slides[active].name)}</p>
         </div>
       </div>
-      <div className="mx-auto max-w-[1240px] overflow-x-auto px-6 py-9" data-lenis-prevent-horizontal>
+      <div className="mx-auto max-w-[1240px] overflow-x-auto px-6 pt-3 pb-5 sm:py-9" data-lenis-prevent-horizontal>
         <ol ref={indicators} style={{ '--facility-count': slides.length }} className="facilities-indicators relative flex min-w-[620px] justify-between gap-3 before:absolute before:left-12 before:right-12 before:top-6 before:h-px before:bg-dark-300">
           {defaultSlides.map(({ name, Icon }, position) => {
             const index = slides.findIndex(slide => slide.name === name);

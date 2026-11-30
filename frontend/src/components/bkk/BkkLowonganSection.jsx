@@ -58,7 +58,7 @@ const BkkLowonganSection = ({ items = [] }) => {
                   {job.badges.map((b) => (
                     <span
                       key={b}
-                      className="rounded border border-dark-200 px-2 py-1 text-[13.86px] font-semibold leading-[normal] tracking-[.12em] text-dark-600"
+                      className="rounded border border-dark-200 px-2 py-1 text-[13.86px] font-semibold leading-[normal] tracking-figma-copy text-dark-600"
                     >
                       {t(b)}
                     </span>
@@ -71,7 +71,7 @@ const BkkLowonganSection = ({ items = [] }) => {
                   href={job.link_pendaftaran}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-full border border-dark-200 px-3 py-2 text-[10.4px] font-extrabold leading-[normal] tracking-[.12em] text-dark-600 transition-colors hover:border-primary hover:text-primary"
+                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-full border border-dark-200 px-3 py-2 text-[10.4px] font-extrabold leading-[normal] tracking-figma-copy text-dark-600 transition-colors hover:border-primary hover:text-primary"
                 >
                   {t(lowonganPopuler.ctaText)}
                   <ArrowRight className="h-2.5 w-2.5" />

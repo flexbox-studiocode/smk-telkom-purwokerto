@@ -241,7 +241,7 @@ const KebijakanPrivasiPage = () => {
           <dl className="mt-8 grid gap-x-8 gap-y-5 border-t border-dark-200 pt-6 sm:grid-cols-3">
             {hero.meta.map(([label, value]) => (
               <div key={label}>
-                <dt className="text-[0.8125rem] font-semibold uppercase tracking-[0.12em] text-dark-400">{label}</dt>
+                <dt className="text-[0.8125rem] font-semibold uppercase tracking-figma-copy text-dark-400">{label}</dt>
                 <dd className="mt-1 text-sm font-semibold text-dark-800">{value}</dd>
               </div>
             ))}

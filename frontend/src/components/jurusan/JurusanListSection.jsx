@@ -43,7 +43,7 @@ const JurusanListSection = () => {
                     {jurusanTags.map((tag) => (
                       <span
                         key={tag}
-                        className="rounded bg-dark-50 px-2 py-1 text-[clamp(.5625rem,3.529cqw,.9375rem)] font-extrabold tracking-[.12em] text-dark-600"
+                        className="rounded bg-dark-50 px-2 py-1 text-[clamp(.5625rem,3.529cqw,.9375rem)] font-extrabold tracking-figma-copy text-dark-600"
                       >
                         {t(tag)}
                       </span>

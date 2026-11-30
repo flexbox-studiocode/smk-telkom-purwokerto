@@ -70,7 +70,7 @@ const BkkSearchPanel = ({ talent = false, items, filters, onChange, onSubmit, re
       <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1" role="group" aria-label={t('Kategori')}>
         {['', ...categories].map((category) => (
           <button key={category} type="button" aria-pressed={filters.kategori === category} aria-controls={resultsId} onClick={() => onChange({ ...filters, kategori: category })} className="group min-h-11 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            <span className={`block rounded-full border px-3 py-1.5 leading-[normal] font-semibold tracking-[.12em] ${category ? 'text-[13.86px]' : 'text-[16.63px]'} transition-colors ${filters.kategori === category ? 'border-primary bg-primary text-white' : 'border-dark-300 bg-white text-dark-600 group-hover:border-primary group-hover:text-primary'}`}>
+            <span className={`block rounded-full border px-3 py-1.5 leading-[normal] font-semibold tracking-figma-copy ${category ? 'text-[13.86px]' : 'text-[16.63px]'} transition-colors ${filters.kategori === category ? 'border-primary bg-primary text-white' : 'border-dark-300 bg-white text-dark-600 group-hover:border-primary group-hover:text-primary'}`}>
               {t(category || 'Semua')}
             </span>
           </button>

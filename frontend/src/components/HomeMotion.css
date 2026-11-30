@@ -9,6 +9,11 @@
   fill: white;
 }
 .home-wave:not([data-ready='true']) .home-wave-canvas { visibility: hidden; }
+/* The canvas never drops below 900px wide, so on phones it is a fixed 166px band with ~80px of empty sky; trim it. */
+@media (max-width: 39.999rem) {
+  .home-wave { padding-block: 0; }
+  .home-wave-canvas { margin-block: -.75rem -2.25rem; }
+}
 
 .home-innovation { padding-block: clamp(1.5rem, 4vw, 4rem) clamp(3rem, 6vw, 6rem); }
 .home-innovation > div { container-type: inline-size; }

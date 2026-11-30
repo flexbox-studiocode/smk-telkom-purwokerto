@@ -58,6 +58,11 @@
   --animate-naik-halus: naik-halus 0.5s ease-out both;
 }
 
+/* Figma's .12em copy tracking is a desktop display value; below the desktop layout it makes paragraphs hard to read. */
+@media (max-width: 63.999rem) {
+  :root { --tracking-figma-copy: .03em; }
+}
+
 html {
   scroll-behavior: smooth;
 }

@@ -107,11 +107,11 @@ const StelaWidget = () => {
       event.preventDefault();
       setTerbuka(false);
       triggerRef.current?.focus();
-    }} className={`fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 transition-[transform,opacity] duration-200 motion-reduce:transition-none sm:bottom-6 sm:right-6 ${scrolling && !terbuka ? 'max-sm:pointer-events-none max-sm:translate-y-6 max-sm:opacity-0' : ''} ${pathname === '/ekstrakurikuler' && filterVisible && !terbuka ? 'max-sm:invisible max-sm:pointer-events-none' : ''}`}>
+    }} className={`fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 transition-[transform,opacity] duration-200 motion-reduce:transition-none sm:bottom-6 sm:right-6 ${reminderVisible && !terbuka ? 'max-sm:flex-row max-sm:items-center' : ''} ${scrolling && !terbuka ? 'max-sm:pointer-events-none max-sm:translate-y-6 max-sm:opacity-0' : ''} ${pathname === '/ekstrakurikuler' && filterVisible && !terbuka ? 'max-sm:invisible max-sm:pointer-events-none' : ''}`}>
       {reminderVisible && !terbuka && (
-        <aside ref={reminderRef} aria-label={t('Pengingat NEXA')} className="motion-nexa-popup relative w-[min(18rem,calc(100vw-2rem))] motion-reduce:animate-none">
+        <aside ref={reminderRef} aria-label={t('Pengingat NEXA')} className="motion-nexa-popup relative w-[min(18rem,calc(100vw-5.75rem))] sm:w-[min(18rem,calc(100vw-2rem))] motion-reduce:animate-none">
           <button type="button" onClick={bukaPengingat} className="flex w-full items-center gap-3 rounded-2xl border border-dark-200 bg-white py-2.5 pl-3 pr-10 text-left shadow-card transition-colors hover:border-primary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
-            <img src={ikonPengingat} alt="" aria-hidden="true" width="188" height="192" className="h-12 w-12 shrink-0 object-contain" />
+            <img src={ikonPengingat} alt="" aria-hidden="true" width="188" height="192" className="h-10 w-10 shrink-0 sm:h-12 sm:w-12 object-contain" />
             <span className="min-w-0">
               <span className="block font-heading text-[13px] font-bold leading-snug text-dark-900">{t('Ada yang ingin kamu tanyakan?')}</span>
               <span className="mt-1 block text-xs leading-snug text-dark-600">{t('NEXA siap membantu!')}</span>

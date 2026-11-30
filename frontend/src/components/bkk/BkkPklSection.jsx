@@ -29,7 +29,7 @@ const BkkPklSection = () => {
               <p className="mt-0.5 text-[13.86px] leading-[normal] tracking-[.05em] text-primary">{t(pkl.kota)}</p>
               <Link
                 to={`/bkk/pkl/${slugify(`${pkl.role} ${pkl.company}`)}`}
-                className="mt-3.5 inline-flex items-center justify-center gap-1.5 rounded-full border border-dark-200 px-2.5 py-1.5 text-[10.4px] font-normal leading-[normal] tracking-[.12em] text-dark-500 transition-colors hover:border-primary hover:text-primary"
+                className="mt-3.5 inline-flex items-center justify-center gap-1.5 rounded-full border border-dark-200 px-2.5 py-1.5 text-[10.4px] font-normal leading-[normal] tracking-figma-copy text-dark-500 transition-colors hover:border-primary hover:text-primary"
               >
                 {t(pklData.ctaText)}
                 <ArrowRight className="h-2 w-2" />
