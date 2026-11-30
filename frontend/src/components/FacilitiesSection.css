@@ -102,12 +102,12 @@
 }
 
 .facilities-heading { container-type: inline-size; }
-.facilities-heading > p:first-child { font-size: clamp(1rem, 1.837cqw, 2rem); font-weight: 500; line-height: normal; letter-spacing: .12em; }
+.facilities-heading > p:first-child { font-size: clamp(1rem, 1.837cqw, 2rem); font-weight: 500; line-height: normal; letter-spacing: var(--tracking-figma-copy); }
 .facilities-heading h2 { font-size: clamp(1.5rem, 3.674cqw, 4rem); font-weight: 800; line-height: normal; letter-spacing: .12em; }
-.facilities-heading > p:last-child { font-size: clamp(.875rem, .918cqw, 1rem); font-weight: 600; line-height: normal; letter-spacing: .12em; }
+.facilities-heading > p:last-child { font-size: clamp(.875rem, .918cqw, 1rem); font-weight: 600; line-height: normal; letter-spacing: var(--tracking-figma-copy); }
 .facility-slide { container-type: inline-size; }
 .facility-slide [data-slide-panel] > span:first-child, .facility-slide [data-slide-preview] { font-size: clamp(.875rem, 5.892cqw, 2.25rem); font-weight: 600; line-height: normal; }
-.facility-slide [data-slide-panel] > span:last-child { font-size: clamp(.75rem, 2.619cqw, 1rem); font-weight: 500; line-height: normal; letter-spacing: .12em; }
+.facility-slide [data-slide-panel] > span:last-child { font-size: clamp(.75rem, 2.619cqw, 1rem); font-weight: 500; line-height: normal; letter-spacing: var(--tracking-figma-copy); }
 .facilities-indicators button { font-size: clamp(.75rem, 1.299vw, 1.5rem); font-weight: 700; line-height: normal; }
 
 .facility-slide [data-slide-preview][data-classroom] { font-weight: 800; }

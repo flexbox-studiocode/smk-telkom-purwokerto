@@ -51,7 +51,7 @@ const JurusanQuizSection = () => {
               <button
                 type="button"
                 onClick={() => setStarted(true)}
-                className="mt-5 inline-flex min-h-11 items-center justify-center gap-3 rounded-xl bg-primary px-6 py-3 text-[clamp(.75rem,1.378cqw,1.5rem)] font-semibold tracking-[.12em] text-white transition-colors hover:bg-primary-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="mt-5 inline-flex min-h-11 items-center justify-center gap-3 rounded-xl bg-primary px-6 py-3 text-[clamp(.75rem,1.378cqw,1.5rem)] font-semibold tracking-figma-copy text-white transition-colors hover:bg-primary-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t(jurusanQuiz.ctaText)}
                 <ArrowRight className="h-3.5 w-3.5" />

@@ -128,7 +128,7 @@ const DashboardSidebar = ({ onPilihMenu }) => {
       </div>
     </Link>
 
-    <p className="px-6 pb-3 text-[11.38px] font-extrabold leading-[normal] uppercase tracking-[0.12em] text-dark-400">
+    <p className="px-6 pb-3 text-[11.38px] font-extrabold leading-[normal] uppercase tracking-figma-copy text-dark-400">
       Menu Utama
     </p>
 

@@ -35,7 +35,7 @@ const PrestasiUnggulanSection = ({ items = [] }) => {
           <article data-featured-slug={featured.slug} className="grid min-w-0 items-start gap-5 md:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]">
             <ContentImage variant="prestasi" src={featured.image} alt={t(featured.title)} loading="lazy" decoding="async" className="aspect-[535/393] w-full rounded-xl bg-dark-50 object-contain" />
             <div className="min-w-0">
-            <span className="inline-block rounded bg-primary-50 px-2.5 py-1 text-[clamp(.5625rem,.746cqw,.8125rem)] font-extrabold tracking-[.12em] text-primary">
+            <span className="inline-block rounded bg-primary-50 px-2.5 py-1 text-[clamp(.5625rem,.746cqw,.8125rem)] font-extrabold tracking-figma-copy text-primary">
               {t(featured.level)}
             </span>
             <h3 className="mt-3 max-w-xl font-heading text-[clamp(1.25rem,2.296cqw,2.5rem)] font-extrabold tracking-[.05em] leading-snug text-dark-900">
@@ -48,7 +48,7 @@ const PrestasiUnggulanSection = ({ items = [] }) => {
             )}
             <Link
               to={`/prestasi/${featured.slug}`}
-              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/40 px-4 py-2 text-[clamp(.75rem,.861cqw,.9375rem)] font-extrabold tracking-[.12em] text-primary transition-colors hover:bg-primary hover:text-white focus-visible:outline-2 focus-visible:outline-primary"
+              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/40 px-4 py-2 text-[clamp(.75rem,.861cqw,.9375rem)] font-extrabold tracking-figma-copy text-primary transition-colors hover:bg-primary hover:text-white focus-visible:outline-2 focus-visible:outline-primary"
             >
               {t(prestasiUnggulan.ctaText)}
               <ArrowRight className="h-3 w-3" />
@@ -65,7 +65,7 @@ const PrestasiUnggulanSection = ({ items = [] }) => {
                 onClick={() => setActive(i)}
                 className="flex h-full min-w-0 w-full flex-col items-start rounded-xl border border-dark-100 bg-white px-4 py-3 text-left shadow-card transition-[transform,border-color] hover:-translate-y-0.5 hover:border-primary"
               >
-                <span className="inline-block rounded bg-primary-50 px-2 py-0.5 text-[clamp(.5rem,.746cqw,.8125rem)] font-extrabold tracking-[.12em] text-primary">
+                <span className="inline-block rounded bg-primary-50 px-2 py-0.5 text-[clamp(.5rem,.746cqw,.8125rem)] font-extrabold tracking-figma-copy text-primary">
                   {t(item.level)}
                 </span>
                 <p className="mt-1.5 font-heading text-[clamp(.875rem,1.148cqw,1.25rem)] font-extrabold tracking-[.05em] leading-normal text-dark-900">

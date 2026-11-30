@@ -45,7 +45,7 @@ const PrestasiGaleriSection = ({ items = [], tampilkanLihatSemua = true }) => {
               type="button"
               onClick={() => setFilter(f)}
               aria-pressed={filter === f}
-              className={`rounded-full border px-4 py-1.5 text-[clamp(.6875rem,1.378cqw,1.5rem)] font-semibold tracking-[.12em] transition-colors ${
+              className={`rounded-full border px-4 py-1.5 text-[clamp(.6875rem,1.378cqw,1.5rem)] font-semibold tracking-figma-copy transition-colors ${
                 filter === f
                   ? 'border-primary bg-primary text-white'
                   : 'border-dark-200 bg-white text-dark-600 hover:border-primary hover:text-primary'
@@ -112,7 +112,7 @@ const PrestasiGaleriSection = ({ items = [], tampilkanLihatSemua = true }) => {
           <div className="mt-7 flex justify-center">
             <Link
               to="/prestasi/galeri"
-              className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-white px-5 py-2 text-[clamp(.6875rem,.861cqw,.9375rem)] font-extrabold tracking-[.12em] text-primary transition-colors hover:bg-primary hover:text-white"
+              className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-white px-5 py-2 text-[clamp(.6875rem,.861cqw,.9375rem)] font-extrabold tracking-figma-copy text-primary transition-colors hover:bg-primary hover:text-white"
             >
               {t(galeriPrestasi.ctaText)}
               <ArrowRight className="h-3 w-3" />
