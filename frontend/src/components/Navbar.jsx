@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import navbarLogo from '../assets/landing/beranda-navbar-logo.png';
 import CtaLink from './CtaLink';
 import LanguageToggle from './LanguageToggle';
+import SchoolLockup from './SchoolLockup';
 import { useLanguage } from '../context/LanguageContext';
 import { ctaMasukPpdb, navLinks } from '../data/dummyData';
 import { isSectionRoute } from '../utils/navigation';
@@ -98,7 +98,7 @@ const Navbar = () => {
         <div className="flex h-16 lg:h-[88px] items-center justify-between gap-3">
           {/* Brand */}
           <Link to="/" aria-current={currentPage('/')} className="flex min-w-0 items-center gap-2.5 xl:justify-self-start">
-            <img src={navbarLogo} alt="SMK Telkom Purwokerto" width={257} height={74} className="h-[2.875rem] w-40 max-w-full object-contain object-left lg:h-[3.25rem] lg:w-[11.25rem]" />
+            <SchoolLockup className="w-40 max-w-full lg:w-[11.25rem]" />
           </Link>
 
           {/* Desktop menu */}
