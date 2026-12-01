@@ -136,7 +136,9 @@ const StelaWidget = () => {
             {/* Asetnya sudah berlatar merah; bayangan putih tipis memisahkannya dari header tanpa latar tambahan. */}
             <img src={ikonHeader} alt="" aria-hidden="true" width="192" height="192" className="h-10 w-10 shrink-0 object-contain [filter:drop-shadow(0_0_1px_rgb(255_255_255/0.9))]" />
             <span id="stela-widget-title" className="min-w-0 flex-1 font-heading text-sm font-bold text-white">NEXA AI</span>
-            <button type="button" onClick={() => { setTerbuka(false); triggerRef.current?.focus(); }} aria-label={t('Tutup obrolan NEXA')} className="rounded-full p-1.5 text-white/80 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"><X className="h-4 w-4" aria-hidden="true" /></button>
+            {/* mousedown tidak memindahkan fokus: blur kolom formulir memunculkan pesan galat, panel memanjang ke atas,
+                dan tombol ini bergeser sebelum klik selesai sehingga ketukan pertama gagal menutup. */}
+            <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { setTerbuka(false); triggerRef.current?.focus(); }} aria-label={t('Tutup obrolan NEXA')} className="rounded-full p-1.5 text-white/80 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"><X className="h-4 w-4" aria-hidden="true" /></button>
           </div>
           <Suspense fallback={<div role="status" className="flex h-96 items-center justify-center bg-white text-xs text-dark-600">{t("Memuat obrolan...")}</div>}>
             <StelaChat focusInput={terbuka} className="min-h-0 h-96 max-h-[calc(100dvh-12.75rem)] rounded-none border-0 sm:max-h-[calc(100dvh-13.75rem)] lg:max-h-[calc(100dvh-15.25rem)]" kelasPraChat="min-h-0 max-h-[calc(100dvh-12.75rem)] rounded-none border-0 sm:max-h-[calc(100dvh-13.75rem)] lg:max-h-[calc(100dvh-15.25rem)]" />

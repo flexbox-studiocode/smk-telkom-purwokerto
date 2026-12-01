@@ -48,8 +48,8 @@ const BkkLowonganSection = ({ items = [] }) => {
                   className="h-8 w-auto max-w-[7rem] self-start object-contain"
                 />}
                 <h3 className="mt-4 font-heading text-[19.4px] font-bold leading-[normal] tracking-[.05em] text-dark-900">{t(job.role)}</h3>
-                <p className="mt-1 text-[12.47px] font-semibold leading-[normal] tracking-[.08em] text-dark-500">{job.company}</p>
-                <p className="mt-1.5 flex items-center gap-1 text-[12.47px] font-semibold leading-[normal] tracking-[.08em] text-dark-500">
+                <p className="mt-1 text-[12.47px] font-semibold leading-[normal] tracking-figma-label text-dark-500">{job.company}</p>
+                <p className="mt-1.5 flex items-center gap-1 text-[12.47px] font-semibold leading-[normal] tracking-figma-label text-dark-500">
                   <MapPin className="h-3 w-3 flex-shrink-0" />
                   {t(job.lokasi ? job.location : 'Lokasi belum tersedia')}
                 </p>

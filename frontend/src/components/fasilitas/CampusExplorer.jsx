@@ -24,6 +24,10 @@ import accent from '../../assets/fasilitas/campus/tour-accent-left.svg';
 import './CampusExplorer.css';
 
 const versions = [['3d', 'Versi 3D'], ['360', 'Versi 360°']];
+// Pins higher on the map paint above lower ones: each 44px tap box reaches up from its anchor, so on the
+// fixed 960px phone stage a lower pin's box would otherwise cover the pin art just above it (RPS Utara over
+// RPS Selatan, Parkiran over GOR). DOM and tab order stay as they are.
+const hotspotLayer = Object.fromEntries([...campusHotspots].sort((a, b) => b.y - a.y).map((point, index) => [point.id, 20 + index]));
 
 function CampusDecorations() {
   return <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -104,7 +108,7 @@ export default function CampusExplorer({ request, onViewFacilities }) {
             {!failed && <><img key={retry} src={map} alt={t('Peta isometrik sekolah dengan bangunan beratap merah')} width="2164" height="727" loading="lazy" decoding="async" draggable="false" className="campus-map pointer-events-none relative z-10 block h-full w-full select-none" onLoad={() => setReady(true)} onError={() => { setFailed(true); setReady(false); }} />
               {ready && campusHotspots.map(point => {
                 const annotation = campusAnnotations[point.id];
-                return <button key={point.id} type="button" data-campus-hotspot={point.id} data-located={located === point.id} data-active={active?.id === point.id && !closing} aria-label={t('Lihat fasilitas {name}', { name: t(point.label) })} aria-controls={active ? 'campus-preview' : undefined} aria-expanded={active?.id === point.id && !closing} onFocus={event => { if (!restoringFocus.current && event.currentTarget.matches(':focus-visible')) pan.reveal(point.x); }} onClick={event => select(point, event.currentTarget)} className={`campus-hotspot group absolute z-20 grid size-11 -translate-x-1/2 -translate-y-full items-end justify-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${point.position} ${annotation.classes}`}>
+                return <button key={point.id} type="button" data-campus-hotspot={point.id} data-located={located === point.id} data-active={active?.id === point.id && !closing} aria-label={t('Lihat fasilitas {name}', { name: t(point.label) })} aria-controls={active ? 'campus-preview' : undefined} aria-expanded={active?.id === point.id && !closing} onFocus={event => { if (!restoringFocus.current && event.currentTarget.matches(':focus-visible')) pan.reveal(point.x); }} onClick={event => select(point, event.currentTarget)} style={{ zIndex: hotspotLayer[point.id] }} className={`campus-hotspot group absolute z-20 grid size-11 -translate-x-1/2 -translate-y-full items-end justify-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${point.position} ${annotation.classes}`}>
                   <span className="campus-pin-art pointer-events-none absolute"><img src={pin} alt="" className="max-w-none" /></span>
                   <span className="campus-leader pointer-events-none absolute"><img src={annotation.line} alt="" className="max-w-none" /></span>
                   {annotation.diagonal && <span className="campus-diagonal pointer-events-none absolute"><img src={annotation.diagonal} alt="" className="max-w-none" /></span>}

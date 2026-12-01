@@ -45,7 +45,7 @@ const TentangStatsSection = () => {
                     <p className="font-heading text-[clamp(1.25rem,2.296cqw,2.5rem)] font-extrabold tracking-[.05em] text-dark-900">
                       <CountUp value={stat.value} run={visible} duration={900} />
                     </p>
-                    <p className="text-[clamp(.625rem,1.148cqw,1.25rem)] font-medium tracking-[.08em] leading-normal text-dark-500">{t(stat.label)}</p>
+                    <p className="text-[clamp(.625rem,1.148cqw,1.25rem)] font-medium tracking-figma-label leading-normal text-dark-500">{t(stat.label)}</p>
                   </div>
                 </div>
               );

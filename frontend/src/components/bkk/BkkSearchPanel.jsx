@@ -6,7 +6,7 @@ import companyOutline from '../../assets/bkk/search/company-outline.png';
 import talentImage from '../../assets/bkk/search/talent.png';
 import talentPhoto from '../../assets/bkk/search/talent-photo.png';
 
-const controlClass = 'h-11 w-full min-w-0 rounded-md border border-dark-400 bg-white px-3 text-[12.47px] font-semibold leading-[normal] tracking-[.08em] text-dark-700 outline-none placeholder:text-dark-600 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 lg:h-12';
+const controlClass = 'h-11 w-full min-w-0 rounded-md border border-dark-400 bg-white px-3 text-[12.47px] font-semibold leading-[normal] tracking-figma-label text-dark-700 outline-none placeholder:text-dark-600 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 lg:h-12';
 
 const BkkSearchPanel = ({ talent = false, items, filters, onChange, onSubmit, resultsId }) => {
   const { t } = useLanguage();
@@ -62,7 +62,7 @@ const BkkSearchPanel = ({ talent = false, items, filters, onChange, onSubmit, re
         {select('lokasi', 'Lokasi', lokasiOptions)}
         {select('kategori', 'Kategori', categories)}
         {select('tipe', 'Tipe Pekerjaan', tipeOptions)}
-        <button type="submit" aria-controls={resultsId} className="min-h-11 rounded-md bg-primary px-4 py-3 text-[16.63px] font-semibold leading-[normal] tracking-[.08em] text-white transition-colors hover:bg-primary-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-h-12">
+        <button type="submit" aria-controls={resultsId} className="min-h-11 rounded-md bg-primary px-4 py-3 text-[16.63px] font-semibold leading-[normal] tracking-figma-label text-white transition-colors hover:bg-primary-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-h-12">
           {t(talent ? 'Cari Talenta' : 'Cari Lowongan')}
         </button>
       </form>

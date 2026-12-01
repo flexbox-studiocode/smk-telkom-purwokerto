@@ -47,7 +47,8 @@ const PengumumanCard = ({ item }) => {
           <h2 className="[overflow-wrap:anywhere] text-sm font-extrabold leading-[normal] tracking-[0.05em] text-white sm:text-[clamp(14px,2.25cqw,24px)]">
             {t(item.title)}
           </h2>
-          <p className="mt-1 [overflow-wrap:anywhere] text-[11px] font-extrabold leading-[normal] tracking-[0.05em] text-white sm:text-[clamp(11px,1.88cqw,20px)]">
+          {/* Phones: a lighter, clamped summary under the extra-bold title; the full text is on the detail page. */}
+          <p data-announcement-summary className="mt-1 line-clamp-3 [overflow-wrap:anywhere] text-xs font-medium leading-relaxed text-white sm:line-clamp-none sm:text-[clamp(11px,1.88cqw,20px)] sm:font-extrabold sm:leading-[normal] sm:tracking-[0.05em]">
             {t(item.desc)}
           </p>
         </div>

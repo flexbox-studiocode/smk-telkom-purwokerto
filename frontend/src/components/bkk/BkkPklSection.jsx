@@ -23,8 +23,8 @@ const BkkPklSection = () => {
                 className="h-7 w-auto max-w-[6rem] self-start object-contain"
               />
               <h3 className={`mt-3.5 font-heading ${pkl.role === 'PKL Software Engineer' ? 'text-[16.63px]' : 'text-[19.4px]'} font-normal leading-[normal] tracking-[.05em] text-dark-900`}>{t(pkl.role)}</h3>
-              <p className="mt-1 text-[12.47px] leading-[normal] tracking-[.08em] text-dark-500">{pkl.company}</p>
-              <p className="text-[12.47px] leading-[normal] tracking-[.08em] text-dark-500">{t(pkl.location)}</p>
+              <p className="mt-1 text-[12.47px] leading-[normal] tracking-figma-label text-dark-500">{pkl.company}</p>
+              <p className="text-[12.47px] leading-[normal] tracking-figma-label text-dark-500">{t(pkl.location)}</p>
               <p className="mt-3 text-[13.86px] font-bold leading-[normal] tracking-[.05em] text-primary">{t(pkl.kuota)}</p>
               <p className="mt-0.5 text-[13.86px] leading-[normal] tracking-[.05em] text-primary">{t(pkl.kota)}</p>
               <Link

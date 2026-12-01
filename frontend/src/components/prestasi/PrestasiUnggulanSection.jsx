@@ -42,7 +42,7 @@ const PrestasiUnggulanSection = ({ items = [] }) => {
               {t(featured.title)}
             </h3>
             {featuredSummary && (
-              <p className="mt-3 max-w-xl text-[clamp(.75rem,.918cqw,1rem)] font-medium tracking-[.08em] leading-relaxed text-dark-600">
+              <p className="mt-3 max-w-xl text-[clamp(.75rem,.918cqw,1rem)] font-medium tracking-figma-label leading-relaxed text-dark-600">
                 {t(featuredSummary)}
               </p>
             )}
