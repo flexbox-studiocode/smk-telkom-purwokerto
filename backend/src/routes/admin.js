@@ -9,7 +9,7 @@ import { listAiProviderModels, normalizeProvider, testAiProviderConnection, vali
 import { listAiProviders, requireAiProvider } from '../services/aiProviderRegistry.js';
 import { AiProviderError, AI_ERROR_CODES, adminMessageForCode, httpStatusForCode, logProviderEvent } from '../services/aiErrors.js';
 import { invalidateAiConfigCache, recordAiCheck, resolveAiConfig } from '../services/aiRuntimeConfig.js';
-import { getLoginHistory, listLoginHistory, loginHistoryStats } from '../services/adminLoginHistoryService.js';
+import { getLoginHistory, listLoginHistory, loginHistoryStats, revokeLoginHistory } from '../services/adminLoginHistoryService.js';
 
 export const adminRouter = express.Router();
 adminRouter.use(requireAuth, requireAdmin);
@@ -331,6 +331,8 @@ const loginHistoryQuerySchema = z.object({
   sort: z.enum(['newest', 'oldest']).optional(),
 }).strict().refine((query) => !query.startDate || !query.endDate || query.startDate <= query.endDate, { message: 'Rentang tanggal tidak valid.', path: ['startDate'] });
 const loginHistoryParamsSchema = z.object({ id: z.string().uuid() });
+// Batas percobaan cabut sesi per admin untuk mencegah penyalahgunaan endpoint.
+const revokeLimit = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Terlalu banyak permintaan pencabutan sesi.', code: 'rate_limited' } });
 
 adminRouter.get('/login-history/stats', asyncHandler(async (_req, res) => {
   res.json({ data: await loginHistoryStats() });
@@ -345,6 +347,12 @@ adminRouter.get('/login-history', asyncHandler(async (req, res) => {
 adminRouter.get('/login-history/:id', asyncHandler(async (req, res) => {
   const { id } = loginHistoryParamsSchema.parse(req.params);
   res.json({ data: await getLoginHistory(id) });
+}));
+
+adminRouter.post('/login-history/:id/revoke', revokeLimit, asyncHandler(async (req, res) => {
+  const { id } = loginHistoryParamsSchema.parse(req.params);
+  const { self } = await revokeLoginHistory(id, req.user.id);
+  res.json({ data: { id, revoked: true, self }, message: self ? 'Sesi Anda pada perangkat ini telah dicabut. Silakan login kembali.' : 'Sesi berhasil dicabut.' });
 }));
 
 

@@ -1,5 +1,5 @@
 import { prisma } from '../db.js';
-import { notFound } from '../utils/http.js';
+import { HttpError, notFound } from '../utils/http.js';
 import { jakartaToday } from '../utils/date.js';
 
 // Aktivitas terakhir adalah perkiraan: update hanya ditulis bila nilai
@@ -156,6 +156,26 @@ export async function loginHistoryStats(now = new Date()) {
     adminOptions: admins.map((admin) => ({ id: admin.id, name: admin.admin?.nama ?? null, email: admin.email })),
     generatedAt: now,
   };
+}
+
+export async function revokeLoginHistory(id, actorUserId, now = new Date()) {
+  const history = await prisma.adminLoginHistory.findUnique({ where: { id } });
+  if (!history) throw notFound('Riwayat login tidak ditemukan.');
+  if (effectiveStatus(history, now) !== 'active') {
+    throw new HttpError(409, 'Sesi ini sudah tidak aktif sehingga tidak dapat dicabut.', 'session_not_active');
+  }
+  const session = await prisma.session.findUnique({ where: { id: history.sessionId } });
+  // Hanya sesi yang tertaut ke baris riwayat ini yang dihapus; ID lain tidak
+  // pernah disentuh walaupun ada kecocokan parsial.
+  const self = Boolean(session && history.userId && session.userId === actorUserId);
+  await prisma.$transaction(async (tx) => {
+    await tx.adminLoginHistory.update({
+      where: { id },
+      data: { status: 'revoked', endReason: 'revoked', revokedAt: now, revokedBy: actorUserId, lastActivityAt: now },
+    });
+    if (session) await tx.session.deleteMany({ where: { id: session.id } });
+  });
+  return { id, self };
 }
 
 
