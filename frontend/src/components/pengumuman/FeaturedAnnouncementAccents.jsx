@@ -24,6 +24,7 @@ import v69 from '../../assets/pengumuman/featured/Vector69.svg';
 const top = [[v81, 642, 2, 62, 48, -90], [v77, 656, 40, 59, 44, 90], [v76, 683, 6, 58, 45, -90], [v71, 694, 40, 62, 48, 90], [e194, 742, 2, 48, 52, 180], [e193, 742, 51, 51, 48, 90], [e195, 790, 2, 52, 52, -90], [e192, 790, 51, 52, 51, 0], [e188, 842, 2, 100, 52, 90], [e187, 894, 2, 100, 48, -90]];
 const corners = [[v60, 1221, 49, 45, 41, 90, true], [v61, 1221, 4, 45, 41, -90], [v62, 1266, 0, 49, 48, -90, true], [v63, 1266, 49, 48, 45, 90], [v64, 1349, 21, 44, 45, -90]];
 const bottom = [[v65, 1477, 452, 45, 41, -90, true], [v66, 1477, 497, 42, 33, 90], [v67, 1425, 497, 49, 48, 90, true], [v68, 1425, 452, 48, 45, -90], [v69, 1346, 480, 44, 45, 90]];
+const mobile = [[v81, 0, 1, 62, 48, -90], [v71, 48, 1, 62, 48, 90]];
 function Pieces({ pieces }) {
   return pieces.map(([src, x, y, width, height, rotation, flip], index) => {
     const turned = Math.abs(rotation) === 90;
@@ -42,12 +43,13 @@ function Diamonds({ x, y }) {
 }
 export default function FeaturedAnnouncementAccents() {
   return <div className="announcement-accents" aria-hidden="true">
-    <svg viewBox="0 0 1514 548" preserveAspectRatio="none" focusable="false">
+    <svg className="announcement-wide-ornaments" viewBox="0 0 1514 548" preserveAspectRatio="none" focusable="false">
       <image href={mask} width="1521" height="548" />
       <path className="announcement-white-end" d="M942 0H1514V548H942Z" fill="white" />
       <g className="announcement-right-ornaments"><Diamonds x={1418} y={2} /><Pieces pieces={corners} /><Diamonds x={1225} y={452} /><Pieces pieces={bottom} /></g>
     </svg>
     {/* Own SVG so the top ornaments scale with width only: a taller card must not grow them into the title. */}
     <svg className="announcement-top-ornaments" viewBox="0 0 1514 102" focusable="false"><Pieces pieces={top} /></svg>
+    <svg className="announcement-mobile-ornaments" viewBox="0 0 96 64" focusable="false"><Pieces pieces={mobile} /></svg>
   </div>;
 }
