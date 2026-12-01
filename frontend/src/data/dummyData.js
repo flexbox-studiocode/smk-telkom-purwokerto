@@ -2357,6 +2357,7 @@ export const adminSekolah = {
 // tetap bebas dari impor komponen.
 export const adminMenu = [
   { label: 'Dashboard', to: '/dashboard', icon: 'dashboard', end: true },
+  { label: 'Riwayat Login', to: '/dashboard/riwayat-login', icon: 'riwayatLogin' },
   {
     label: 'Muat Konten',
     icon: 'wordpressFolder',

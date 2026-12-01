@@ -8,6 +8,7 @@ import {
   FolderOpen,
   ClipboardCheck,
   GraduationCap,
+  History,
   Info,
   LayoutDashboard,
   Library,
@@ -27,6 +28,7 @@ const SPMB_INTERNAL_MENU = new Set(['/dashboard/spmb', '/dashboard/informasi-spm
 // pola yang sudah dipakai HeroStatsBar.
 const ikon = {
   dashboard: LayoutDashboard,
+  riwayatLogin: History,
   ppdb: GraduationCap,
   informasiSpmb: Info,
   prestasi: Trophy,

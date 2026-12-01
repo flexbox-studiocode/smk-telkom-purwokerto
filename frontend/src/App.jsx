@@ -60,6 +60,7 @@ const AdminBkkPage = lazy(() => import('./pages/admin/bkk/BkkPage'));
 const KalenderAdminPage = lazy(() => import('./pages/admin/kalender/KalenderAdminPage'));
 const AiSettingsPage = lazy(() => import('./pages/admin/ai/AiSettingsPage'));
 const NexaUsersPage = lazy(() => import('./pages/admin/nexa/NexaUsersPage'));
+const RiwayatLoginPage = lazy(() => import('./pages/admin/login-history/RiwayatLoginPage'));
 const SpmbInformationPage = lazy(() => import('./pages/admin/spmb/SpmbInformationPage'));
 const AdminPpdbPage = lazy(() => import('./pages/admin/ppdb/PPDBPage'));
 const SpmbInternalGate = lazy(() => import('./pages/dashboard/SpmbInternalGate'));
@@ -234,6 +235,7 @@ const App = () => {
               }
             >
               <Route index element={<DashboardHomePage />} />
+              <Route path="riwayat-login" element={<RiwayatLoginPage />} />
               <Route path="informasi-spmb" element={<SpmbInternalGate><SpmbInformationPage /></SpmbInternalGate>} />
               {/* Tambah/edit berita dan detail PPDB kini memakai modal di dalam
                   halamannya masing-masing, jadi tidak ada rute terpisah lagi. */}
