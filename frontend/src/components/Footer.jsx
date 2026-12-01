@@ -117,16 +117,18 @@ const Footer = () => {
 
           </div>
 
-          <div className="min-w-0">
+          {/* Below lg the counter gets its own full-width row after both link columns,
+              instead of wrapping every label inside the narrow Menu column. */}
+          <div className="contents min-w-0 lg:block">
             <LinkColumn title="Menu" links={footerData.menu} />
-            <div className="mt-6">
+            <div className="order-1 col-span-2 max-w-xs lg:order-none lg:col-span-1 lg:mt-6">
               <VisitorCounter />
             </div>
           </div>
           <LinkColumn title="Informasi" links={footerData.informasi} />
 
           {/* Kontak */}
-          <div className="footer-contact col-span-2 min-w-0 [overflow-wrap:anywhere] lg:col-span-1">
+          <div className="footer-contact order-2 col-span-2 min-w-0 [overflow-wrap:anywhere] lg:order-none lg:col-span-1">
             <h2 className="footer-link-heading text-dark-900">{t('Kontak')}</h2>
             <ul className="footer-contact-list mt-3 space-y-2 text-dark-500">
               <li className="flex items-start gap-2">

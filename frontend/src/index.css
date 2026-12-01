@@ -58,9 +58,10 @@
   --animate-naik-halus: naik-halus 0.5s ease-out both;
 }
 
-/* Figma's .12em copy tracking is a desktop display value; below the desktop layout it makes paragraphs hard to read. */
+/* Figma's .12em copy and .08em label tracking are desktop display values; below the desktop layout they
+   make paragraphs, company names and form controls hard to read. */
 @media (max-width: 63.999rem) {
-  :root { --tracking-figma-copy: .03em; }
+  :root { --tracking-figma-copy: .03em; --tracking-figma-label: .03em; }
 }
 
 html {

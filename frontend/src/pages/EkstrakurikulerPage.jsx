@@ -61,7 +61,7 @@ const ActivityCard = ({ item, onOpen }) => {
       <button
         type="button"
         onClick={(event) => onOpen(item, event.currentTarget)}
-        className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-3 text-[clamp(.75rem,3.25cqw,.8125rem)] font-medium tracking-[.08em] text-primary transition-colors hover:text-primary-800"
+        className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-3 text-[clamp(.75rem,3.25cqw,.8125rem)] font-medium tracking-figma-label text-primary transition-colors hover:text-primary-800"
       >{t("Selengkapnya")} <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-1" />
       </button>
     </div>

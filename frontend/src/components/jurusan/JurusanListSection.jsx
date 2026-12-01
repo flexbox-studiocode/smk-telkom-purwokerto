@@ -52,7 +52,7 @@ const JurusanListSection = () => {
 
                   <Link
                     to={`/jurusan/${item.slug}`}
-                    className="mt-4 inline-flex items-center gap-1.5 text-[clamp(.625rem,3.059cqw,.8125rem)] font-medium tracking-[.08em] text-primary hover:underline"
+                    className="mt-4 inline-flex items-center gap-1.5 text-[clamp(.625rem,3.059cqw,.8125rem)] font-medium tracking-figma-label text-primary hover:underline"
                   >{t("Selengkapnya")} <ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
