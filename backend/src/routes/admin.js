@@ -9,7 +9,7 @@ import { listAiProviderModels, normalizeProvider, testAiProviderConnection, vali
 import { listAiProviders, requireAiProvider } from '../services/aiProviderRegistry.js';
 import { AiProviderError, AI_ERROR_CODES, adminMessageForCode, httpStatusForCode, logProviderEvent } from '../services/aiErrors.js';
 import { invalidateAiConfigCache, recordAiCheck, resolveAiConfig } from '../services/aiRuntimeConfig.js';
-import { getLoginHistory, listLoginHistory, loginHistoryStats, revokeLoginHistory } from '../services/adminLoginHistoryService.js';
+import { bulkDeleteLoginHistory, deleteLoginHistory, getLoginHistory, listLoginHistory, loginHistoryStats, revokeLoginHistory } from '../services/adminLoginHistoryService.js';
 
 export const adminRouter = express.Router();
 adminRouter.use(requireAuth, requireAdmin);
@@ -333,6 +333,11 @@ const loginHistoryQuerySchema = z.object({
 const loginHistoryParamsSchema = z.object({ id: z.string().uuid() });
 // Batas percobaan cabut sesi per admin untuk mencegah penyalahgunaan endpoint.
 const revokeLimit = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Terlalu banyak permintaan pencabutan sesi.', code: 'rate_limited' } });
+const historyDeleteLimit = rateLimit({ windowMs: 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Terlalu banyak permintaan penghapusan riwayat.', code: 'rate_limited' } });
+const bulkDeleteSchema = z.object({
+  scope: z.enum(['inactive', 'all']),
+  confirmation: z.literal(true),
+}).strict();
 
 adminRouter.get('/login-history/stats', asyncHandler(async (_req, res) => {
   res.json({ data: await loginHistoryStats() });
@@ -347,6 +352,20 @@ adminRouter.get('/login-history', asyncHandler(async (req, res) => {
 adminRouter.get('/login-history/:id', asyncHandler(async (req, res) => {
   const { id } = loginHistoryParamsSchema.parse(req.params);
   res.json({ data: await getLoginHistory(id) });
+}));
+
+// Menghapus record audit tidak menyentuh tabel session. Sesi aktif tetap berlaku.
+adminRouter.delete('/login-history/:id', historyDeleteLimit, asyncHandler(async (req, res) => {
+  const { id } = loginHistoryParamsSchema.parse(req.params);
+  res.json({ data: await deleteLoginHistory(id, req.user.id) });
+}));
+
+// `confirmation: true` wajib untuk kedua scope; frontend default memilih inactive.
+// Scope all tetap eksplisit agar penghapusan seluruh history tidak terjadi karena
+// body kosong atau nilai default tersembunyi.
+adminRouter.post('/login-history/bulk-delete', historyDeleteLimit, asyncHandler(async (req, res) => {
+  const input = bulkDeleteSchema.parse(req.body);
+  res.json({ data: await bulkDeleteLoginHistory(input.scope, req.user.id) });
 }));
 
 adminRouter.post('/login-history/:id/revoke', revokeLimit, asyncHandler(async (req, res) => {

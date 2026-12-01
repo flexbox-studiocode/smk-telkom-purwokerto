@@ -41,3 +41,13 @@ export async function revokeLoginHistory(id) {
   const response = await api.post(`/api/admin/login-history/${encodeURIComponent(id)}/revoke`);
   return response?.data ?? null;
 }
+
+export async function deleteLoginHistory(id) {
+  const response = await api.delete(`/api/admin/login-history/${encodeURIComponent(id)}`);
+  return response?.data ?? null;
+}
+
+export async function bulkDeleteLoginHistory(scope) {
+  const response = await api.post('/api/admin/login-history/bulk-delete', { scope, confirmation: true });
+  return response?.data ?? null;
+}

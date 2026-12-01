@@ -68,3 +68,11 @@ export function osLabel(row) {
   if (!row?.operatingSystem) return '—';
   return row.osVersion ? `${row.operatingSystem} ${row.osVersion}` : row.operatingSystem;
 }
+
+// IP loopback ditampilkan jelas; nilai lain apa adanya. Backend sudah
+// menormalkan IPv4-mapped IPv6, jadi tidak ada lagi "::ffff:127.0.0.1".
+export function formatIpAddress(ip) {
+  if (!ip) return 'Tidak diketahui';
+  if (ip === '127.0.0.1' || ip === '::1') return 'Localhost (127.0.0.1)';
+  return ip;
+}

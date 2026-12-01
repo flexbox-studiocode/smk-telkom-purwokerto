@@ -167,6 +167,20 @@ model AdminLoginHistory {
   @@map("admin_login_history")
 }
 
+// Audit minimal untuk penghapusan riwayat login. Hanya menyimpan jumlah dan
+// lingkup, bukan email/IP/User-Agent baris yang dihapus, sehingga tidak bisa
+// dipakai untuk memulihkan data pribadi yang sudah dihapus.
+model AdminLoginHistoryDeletion {
+  id                 String   @id @default(uuid()) @db.Char(36)
+  actorUserId        String?  @map("actor_user_id") @db.Char(36)
+  scope              String   @db.VarChar(20)
+  deletedCount       Int      @map("deleted_count")
+  deletedActiveCount Int      @default(0) @map("deleted_active_count")
+  createdAt          DateTime @default(now()) @map("created_at")
+  @@index([createdAt])
+  @@map("admin_login_history_deletions")
+}
+
 model Berita {
   id        String        @id @default(uuid()) @db.Char(36)
   judul     String        @db.VarChar(255)

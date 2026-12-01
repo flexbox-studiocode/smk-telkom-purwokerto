@@ -132,9 +132,12 @@ export async function loginHistoryStats(now = new Date()) {
   // jakartaToday() mengembalikan tanggal bisnis Asia/Jakarta sebagai tengah malam
   // UTC. Instan Jakarta 00:00:00+07:00 = nilai itu dikurangi 7 jam.
   const startToday = new Date(jakartaToday(now).getTime() - 7 * 60 * 60 * 1000);
-  const [loginsToday, activeSessions, adminGroups, deviceGroups] = await prisma.$transaction([
+  const [loginsToday, activeSessions, totalRecords, inactiveRecords, adminGroups, deviceGroups] = await prisma.$transaction([
     prisma.adminLoginHistory.count({ where: { loginAt: { gte: startToday } } }),
     prisma.adminLoginHistory.count({ where: { status: 'active', expiresAt: { gt: now } } }),
+    prisma.adminLoginHistory.count(),
+    // Inactive = semua yang bukan sesi aktif efektif (termasuk `active` yang sudah kedaluwarsa).
+    prisma.adminLoginHistory.count({ where: { OR: [{ status: { in: ['logged_out', 'expired', 'revoked'] } }, { status: 'active', expiresAt: { lte: now } }] } }),
     prisma.adminLoginHistory.groupBy({ by: ['userId'], where: { userId: { not: null } } }),
     prisma.adminLoginHistory.groupBy({ by: ['deviceName', 'browser', 'operatingSystem'] }),
   ]);
@@ -151,11 +154,45 @@ export async function loginHistoryStats(now = new Date()) {
   return {
     loginsToday,
     activeSessions,
+    totalRecords,
+    inactiveRecords,
     devices: deviceGroups.length,
     admins: adminGroups.length,
     adminOptions: admins.map((admin) => ({ id: admin.id, name: admin.admin?.nama ?? null, email: admin.email })),
     generatedAt: now,
   };
+}
+
+export async function deleteLoginHistory(id, actorUserId, now = new Date()) {
+  const history = await prisma.adminLoginHistory.findUnique({ where: { id } });
+  if (!history) throw notFound('Riwayat login tidak ditemukan.');
+  const activeSession = effectiveStatus(history, now) === 'active';
+  await prisma.$transaction(async (tx) => {
+    // Sesi autentikasi sengaja TIDAK disentuh: menghapus audit bukan logout.
+    await tx.adminLoginHistory.delete({ where: { id } });
+    await tx.adminLoginHistoryDeletion.create({
+      data: { actorUserId: actorUserId ?? null, scope: 'single', deletedCount: 1, deletedActiveCount: activeSession ? 1 : 0, createdAt: now },
+    });
+  });
+  return { id, activeSession };
+}
+
+export async function bulkDeleteLoginHistory(scope, actorUserId, now = new Date()) {
+  const where = scope === 'inactive'
+    ? { NOT: { status: 'active', expiresAt: { gt: now } } }
+    : {};
+  const result = await prisma.$transaction(async (tx) => {
+    const rows = await tx.adminLoginHistory.findMany({ where, select: { status: true, expiresAt: true } });
+    const activeCount = rows.filter((row) => effectiveStatus(row, now) === 'active').length;
+    const deleted = await tx.adminLoginHistory.deleteMany({ where });
+    if (deleted.count > 0) {
+      await tx.adminLoginHistoryDeletion.create({
+        data: { actorUserId: actorUserId ?? null, scope, deletedCount: deleted.count, deletedActiveCount: activeCount, createdAt: now },
+      });
+    }
+    return { deletedCount: deleted.count, activeCount };
+  });
+  return { scope, deletedCount: result.deletedCount, deletedActiveCount: result.activeCount };
 }
 
 export async function revokeLoginHistory(id, actorUserId, now = new Date()) {

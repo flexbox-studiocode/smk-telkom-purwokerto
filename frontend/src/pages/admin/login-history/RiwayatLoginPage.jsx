@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Smartphone,
   Tablet,
+  Trash2,
   Users,
 } from 'lucide-react';
 import Modal from '../../../components/dashboard/Modal';
@@ -24,6 +25,8 @@ import {
   getLoginHistoryDetail,
   getLoginHistoryStats,
   listLoginHistory,
+  bulkDeleteLoginHistory,
+  deleteLoginHistory,
   revokeLoginHistory,
 } from '../../../services/adminLoginHistoryService';
 import { apiErrorMessage } from '../../../utils/apiError';
@@ -32,6 +35,7 @@ import {
   END_REASON_LABEL,
   browserLabel,
   deviceSummary,
+  formatIpAddress,
   formatJakartaDateTime,
   osLabel,
   statusMeta,
@@ -153,7 +157,7 @@ export const FilterBar = ({
   </div>
 );
 
-export const ListBody = ({ items = [], loading, adaFilter, onDetail, onRevoke }) => (
+export const ListBody = ({ items = [], loading, adaFilter, onDetail, onRevoke, onDelete }) => (
   <div className="mt-5 overflow-hidden rounded-2xl border border-dark-100 bg-white shadow-card">
     {loading && !items.length ? (
       <div role="status" className="p-10 text-center text-sm text-dark-500">
@@ -205,6 +209,9 @@ export const ListBody = ({ items = [], loading, adaFilter, onDetail, onRevoke })
                           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />Cabut
                         </button>
                       )}
+                      <button type="button" onClick={() => onDelete?.(row)} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-dark-600 transition hover:bg-red-50 hover:text-primary">
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />Hapus
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -238,6 +245,9 @@ export const ListBody = ({ items = [], loading, adaFilter, onDetail, onRevoke })
                     <LogOut className="h-4 w-4" aria-hidden="true" />Cabut sesi
                   </button>
                 )}
+                <button type="button" onClick={() => onDelete?.(row)} className={`${secondaryButton} flex-1 py-2 text-dark-600`}>
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />Hapus
+                </button>
               </div>
             </li>
           ))}
@@ -269,7 +279,7 @@ export const DetailBody = ({ detail, detailLoading, detailError }) => {
         <DetailRow label="Nama perangkat" value={detail.deviceName} />
         <DetailRow label="Sistem operasi" value={osLabel(detail)} />
         <DetailRow label="Browser" value={browserLabel(detail)} />
-        <DetailRow label="IP Address" value={detail.ipAddress || '—'} mono />
+        <DetailRow label="IP Address" value={formatIpAddress(detail.ipAddress)} mono />
         <DetailRow label="User-Agent" value={detail.userAgent || '—'} mono />
         <DetailRow label="Waktu login" value={formatJakartaDateTime(detail.loginAt)} />
         <DetailRow label="Aktivitas terakhir" value={formatJakartaDateTime(detail.lastActivityAt)} />
@@ -300,6 +310,77 @@ export const RevokeConfirmBody = ({ revokeTarget, revokeError, currentUserId }) 
         </div>
       )}
       {revokeError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">{revokeError}</p>}
+    </div>
+  );
+};
+
+// Penghapusan record audit dan pencabutan sesi adalah dua operasi berbeda.
+// Modal ini menjelaskan hal itu secara eksplisit sebelum admin menghapus.
+export const DeleteConfirmBody = ({ deleteTarget, deleteError }) => {
+  if (!deleteTarget) return null;
+  return (
+    <div className="space-y-3 text-sm text-dark-700">
+      <dl className="rounded-xl border border-dark-100 bg-dark-50/60 p-3">
+        <DetailRow label="Email admin" value={deleteTarget.email} />
+        <DetailRow label="Perangkat" value={deleteTarget.deviceName || deviceSummary(deleteTarget)} />
+        <DetailRow label="Waktu login" value={formatJakartaDateTime(deleteTarget.loginAt)} />
+      </dl>
+      <p>
+        Tindakan ini menghapus <strong className="font-semibold text-dark-900">record audit</strong> riwayat login di atas secara permanen. Record yang sudah dihapus tidak dapat dipulihkan atau dilihat kembali.
+      </p>
+      {deleteTarget.status === 'active' ? (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          Sesi pada perangkat ini masih <strong className="font-semibold">aktif</strong>. Menghapus riwayat <strong className="font-semibold">tidak mencabut sesi</strong>; perangkat tersebut tetap dapat memakai akun sampai logout atau kedaluwarsa. Gunakan Cabut Sesi bila ingin mengakhirinya lebih dulu.
+        </div>
+      ) : (
+        <p className="rounded-xl border border-dark-100 bg-dark-50 p-3 text-xs text-dark-600">
+          Sesi ini sudah tidak aktif. Penghapusan hanya memengaruhi catatan audit, bukan perangkat.
+        </p>
+      )}
+      {deleteError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">{deleteError}</p>}
+    </div>
+  );
+};
+
+export const BulkDeleteConfirmBody = ({ scope, setScope, stats, bulkError, confirming, setConfirming }) => {
+  const inactiveCount = stats?.inactiveRecords ?? null;
+  const allCount = stats?.totalRecords ?? null;
+  const jumlah = scope === 'all' ? allCount : inactiveCount;
+  return (
+    <div className="space-y-3 text-sm text-dark-700">
+      <fieldset className="space-y-2">
+        <legend className="text-xs font-bold uppercase tracking-[0.08em] text-dark-500">Lingkup penghapusan</legend>
+        <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-xs transition ${scope === 'inactive' ? 'border-primary bg-primary-50 text-primary-800' : 'border-dark-200 bg-white text-dark-700'}`}>
+          <input type="radio" name="bulk-scope" value="inactive" checked={scope === 'inactive'} onChange={() => setScope('inactive')} className="mt-0.5 accent-primary" />
+          <span>
+            <span className="block font-semibold">Hapus riwayat nonaktif (disarankan)</span>
+            <span className="mt-0.5 block text-dark-500">Hanya record berstatus logout, kedaluwarsa, dan dicabut{inactiveCount === null ? '' : ` — ${inactiveCount} record`}. Sesi aktif tetap utuh di daftar dan tetap berjalan.</span>
+          </span>
+        </label>
+        <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-xs transition ${scope === 'all' ? 'border-primary bg-primary-50 text-primary-800' : 'border-dark-200 bg-white text-dark-700'}`}>
+          <input type="radio" name="bulk-scope" value="all" checked={scope === 'all'} onChange={() => setScope('all')} className="mt-0.5 accent-primary" />
+          <span>
+            <span className="block font-semibold">Hapus seluruh riwayat, termasuk sesi aktif</span>
+            <span className="mt-0.5 block text-dark-500">Menghapus {allCount === null ? 'semua' : `${allCount}`} record audit. Sesi autentikasi yang sedang aktif <strong className="font-semibold">tetap berjalan</strong> meski riwayatnya hilang dari daftar.</span>
+          </span>
+        </label>
+      </fieldset>
+      <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        Data yang dihapus bersifat permanen dan tidak dapat dipulihkan. Menghapus riwayat <strong className="font-semibold">bukan</strong> logout perangkat dan tidak mencabut sesi apa pun.
+      </p>
+      <p className="text-xs text-dark-600">Perkiraan jumlah record yang akan dihapus saat ini: <strong className="font-semibold text-dark-900">{jumlah === null ? '—' : jumlah}</strong>.</p>
+      {scope === 'all' && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+          <p className="font-semibold">Konfirmasi kedua diperlukan.</p>
+          <label className="mt-2 flex items-start gap-2">
+            <input type="checkbox" checked={confirming} onChange={(event) => setConfirming?.(event.target.checked)} className="mt-0.5 accent-primary" />
+            <span>Saya memahami seluruh riwayat login admin, termasuk sesi yang masih aktif, akan dihapus permanen.</span>
+          </label>
+        </div>
+      )}
+      {bulkError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">{bulkError}</p>}
     </div>
   );
 };
@@ -336,6 +417,18 @@ export default function RiwayatLoginPage() {
   const [revokeTarget, setRevokeTarget] = useState(null);
   const [revoking, setRevoking] = useState(false);
   const [revokeError, setRevokeError] = useState('');
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleteNotice, setDeleteNotice] = useState('');
+
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkScope, setBulkScope] = useState('inactive');
+  const [bulkConfirming, setBulkConfirming] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkError, setBulkError] = useState('');
+  const [bulkNotice, setBulkNotice] = useState('');
 
   // Pencarian diberi jeda singkat agar setiap ketikan tidak memicu request.
   useEffect(() => {
@@ -384,6 +477,13 @@ export default function RiwayatLoginPage() {
     await Promise.all([load(), loadStats()]);
     setRefreshing(false);
   };
+
+  // Notifikasi penghapusan hilang otomatis supaya tidak menumpuk.
+  useEffect(() => {
+    if (!deleteNotice && !bulkNotice) return undefined;
+    const timer = window.setTimeout(() => { setDeleteNotice(''); setBulkNotice(''); }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [deleteNotice, bulkNotice]);
 
   const bukaDetail = async (id) => {
     const requestId = ++detailRequest.current;
@@ -443,6 +543,77 @@ export default function RiwayatLoginPage() {
     }
   };
 
+  const mintaHapus = (row) => {
+    setDeleteError('');
+    setDeleteTarget(row);
+  };
+
+  const tutupHapus = () => {
+    if (deleting) return;
+    setDeleteTarget(null);
+    setDeleteError('');
+  };
+
+  const konfirmasiHapus = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await deleteLoginHistory(deleteTarget.id);
+      const aktif = deleteTarget.status === 'active';
+      setDeleteNotice(aktif
+        ? 'Riwayat login dihapus. Sesi perangkat ini tetap aktif; gunakan Cabut Sesi bila ingin mengakhirinya.'
+        : 'Riwayat login dihapus.');
+      setDeleteTarget(null);
+      await muatUlang();
+    } catch (err) {
+      setDeleteError(apiErrorMessage(err, 'Gagal menghapus riwayat login.'));
+      await muatUlang();
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const bukaBulk = () => {
+    setBulkScope('inactive');
+    setBulkConfirming(false);
+    setBulkError('');
+    setBulkOpen(true);
+  };
+
+  const tutupBulk = () => {
+    if (bulkBusy) return;
+    setBulkOpen(false);
+    setBulkConfirming(false);
+    setBulkError('');
+  };
+
+  const statsForBulk = useMemo(() => {
+    const inactive = stats
+      ? (stats?.inactiveRecords ?? null)
+      : items.filter((r) => r.status !== 'active').length;
+    const total = stats?.totalRecords ?? items.length;
+    return { inactiveRecords: inactive, totalRecords: total };
+  }, [stats, items]);
+
+  const konfirmasiBulkHapus = async () => {
+    if (bulkScope === 'all' && !bulkConfirming) return;
+    setBulkBusy(true);
+    setBulkError('');
+    try {
+      const result = await bulkDeleteLoginHistory(bulkScope);
+      const count = result?.deletedCount ?? 0;
+      setBulkNotice(`Berhasil menghapus ${count} record riwayat login${bulkScope === 'all' ? ', termasuk sesi aktif yang kini tidak muncul di daftar.' : '.'}`);
+      setBulkOpen(false);
+      setBulkConfirming(false);
+      await muatUlang();
+    } catch (err) {
+      setBulkError(apiErrorMessage(err, 'Gagal menghapus riwayat login.'));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const adminOptions = useMemo(() => stats?.adminOptions ?? [], [stats]);
   const totalPages = pagination?.pages ?? 0;
   const total = pagination?.total ?? 0;
@@ -476,9 +647,14 @@ export default function RiwayatLoginPage() {
             Pantau siapa yang login, perangkat yang dipakai, dan status sesinya. Waktu ditampilkan dalam WIB sampai detik. Data hanya dapat dilihat admin berwenang.
           </p>
         </div>
-        <button type="button" onClick={() => void muatUlang()} disabled={refreshing} className={secondaryButton}>
-          <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />Muat ulang
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={bukaBulk} className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-primary transition hover:bg-red-50">
+            <Trash2 className="h-4 w-4" aria-hidden="true" />Hapus Semua Riwayat
+          </button>
+          <button type="button" onClick={() => void muatUlang()} disabled={refreshing} className={secondaryButton}>
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />Muat ulang
+          </button>
+        </div>
       </div>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -502,7 +678,14 @@ export default function RiwayatLoginPage() {
 
       {error && <div role="alert" className="mt-5 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{error}</div>}
 
-      <ListBody items={items} loading={loading} adaFilter={adaFilter} onDetail={bukaDetail} onRevoke={mintaCabut} />
+      {(deleteNotice || bulkNotice) && (
+        <div role="status" className="mt-5 flex items-start gap-2 rounded-xl border border-green-200 bg-green-50 p-3 text-xs text-green-800">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1">{deleteNotice || bulkNotice}</span>
+        </div>
+      )}
+
+      <ListBody items={items} loading={loading} adaFilter={adaFilter} onDetail={bukaDetail} onRevoke={mintaCabut} onDelete={mintaHapus} />
 
       <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
         <p className="text-xs text-dark-500">{ringkasHalaman}</p>
@@ -526,6 +709,11 @@ export default function RiwayatLoginPage() {
         <DetailBody detail={detail} detailLoading={detailLoading} detailError={detailError} />
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <button type="button" onClick={tutupDetail} className={secondaryButton}>Tutup</button>
+          {detail && (
+            <button type="button" onClick={() => { tutupDetail(); mintaHapus(detail); }} className={`${secondaryButton} border-red-200 text-primary hover:bg-red-50`}>
+              <Trash2 className="h-4 w-4" aria-hidden="true" />Hapus Riwayat
+            </button>
+          )}
           {detail?.status === 'active' && (
             <button type="button" onClick={() => { tutupDetail(); mintaCabut(detail); }} className={dangerButton}>
               <LogOut className="h-4 w-4" aria-hidden="true" />Cabut Sesi
@@ -541,6 +729,28 @@ export default function RiwayatLoginPage() {
           <button type="button" onClick={() => void konfirmasiCabut()} disabled={revoking} className={dangerButton}>
             {revoking ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
             {revoking ? 'Mencabut...' : 'Ya, cabut sesi'}
+          </button>
+        </div>
+      </Modal>
+
+      <Modal terbuka={Boolean(deleteTarget)} onTutup={tutupHapus} judul="Hapus riwayat login ini?" deskripsi={deleteTarget ? `${deleteTarget.adminName || deleteTarget.email} · ${deviceSummary(deleteTarget)}` : ''} busy={deleting} lebar="max-w-md" labelTutup="Tutup konfirmasi hapus riwayat">
+        <DeleteConfirmBody deleteTarget={deleteTarget} deleteError={deleteError} />
+        <div className="mt-6 flex flex-wrap justify-end gap-3">
+          <button type="button" onClick={tutupHapus} disabled={deleting} className={secondaryButton}>Batal</button>
+          <button type="button" onClick={() => void konfirmasiHapus()} disabled={deleting} className={dangerButton}>
+            {deleting ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
+            {deleting ? 'Menghapus...' : 'Hapus Riwayat'}
+          </button>
+        </div>
+      </Modal>
+
+      <Modal terbuka={bulkOpen} onTutup={tutupBulk} judul="Hapus semua riwayat login?" deskripsi="Pilih lingkup penghapusan. Sesi autentikasi tidak ikut dicabut." busy={bulkBusy} lebar="max-w-lg" labelTutup="Tutup konfirmasi hapus semua riwayat">
+        <BulkDeleteConfirmBody scope={bulkScope} setScope={setBulkScope} stats={statsForBulk} bulkError={bulkError} confirming={bulkConfirming} setConfirming={setBulkConfirming} />
+        <div className="mt-6 flex flex-wrap justify-end gap-3">
+          <button type="button" onClick={tutupBulk} disabled={bulkBusy} className={secondaryButton}>Batal</button>
+          <button type="button" onClick={() => void konfirmasiBulkHapus()} disabled={bulkBusy || (bulkScope === 'all' && !bulkConfirming)} className={dangerButton}>
+            {bulkBusy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
+            {bulkBusy ? 'Menghapus...' : bulkScope === 'all' ? 'Hapus Seluruh Riwayat' : 'Hapus Riwayat Nonaktif'}
           </button>
         </div>
       </Modal>

@@ -2357,7 +2357,6 @@ export const adminSekolah = {
 // tetap bebas dari impor komponen.
 export const adminMenu = [
   { label: 'Dashboard', to: '/dashboard', icon: 'dashboard', end: true },
-  { label: 'Riwayat Login', to: '/dashboard/riwayat-login', icon: 'riwayatLogin' },
   {
     label: 'Muat Konten',
     icon: 'wordpressFolder',
@@ -2376,6 +2375,8 @@ export const adminMenu = [
   { label: 'Calendar of Events', to: '/dashboard/kalender', icon: 'kalender' },
   { label: 'Data Pengguna NEXA', to: '/dashboard/data-pengguna-nexa', icon: 'dataPenggunaNexa' },
   { label: 'Pengaturan AI', to: '/dashboard/pengaturan-ai', icon: 'pengaturanAi' },
+  // Riwayat Login sengaja diletakkan paling bawah: item audit, bukan navigasi harian.
+  { label: 'Riwayat Login', to: '/dashboard/riwayat-login', icon: 'riwayatLogin' },
 ];
 
 /* ── Manajemen Berita ── */

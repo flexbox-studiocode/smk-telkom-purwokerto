@@ -106,12 +106,17 @@ function historyRow(overrides = {}) {
   };
 }
 
+let testStartedAt;
+
 async function cleanup() {
   await prisma.user.deleteMany({ where: { email: { startsWith: PREFIX } } });
   await prisma.adminLoginHistory.deleteMany({ where: { emailSnapshot: { startsWith: PREFIX } } });
+  // Hanya baris audit yang dibuat selama suite ini dihapus, bukan seluruh tabel.
+  if (testStartedAt) await prisma.adminLoginHistoryDeletion.deleteMany({ where: { createdAt: { gte: testStartedAt } } });
 }
 
 before(async () => {
+  testStartedAt = new Date();
   server = app.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -316,6 +321,70 @@ test('detail menolak ID tidak valid dan tidak ditemukan', async () => {
   await login(admin);
   assert.equal((await admin.request('/api/admin/login-history/bukan-uuid')).status, 400);
   assert.equal((await admin.request('/api/admin/login-history/00000000-0000-4000-8000-000000000000')).status, 404);
+});
+
+test('hapus satu riwayat tidak mencabut sesi aktif dan membuat audit minimal', async () => {
+  const victim = makeClient();
+  await login(victim, SECOND_ADMIN_EMAIL);
+  const token = victim.cookie('session_token');
+  const session = await prisma.session.findUnique({ where: { tokenHash: hashToken(token) } });
+  const history = await prisma.adminLoginHistory.findUnique({ where: { sessionId: session.id } });
+  const admin = makeClient();
+  await login(admin);
+
+  const deleted = await admin.request(`/api/admin/login-history/${history.id}`, { method: 'DELETE' });
+  assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+  assert.equal(deleted.body.data.activeSession, true);
+  assert.equal(await prisma.adminLoginHistory.findUnique({ where: { id: history.id } }), null);
+  assert.ok(await prisma.session.findUnique({ where: { id: session.id } }), 'hapus history tidak menghapus sesi');
+  assert.equal((await victim.request('/api/auth/me')).status, 200, 'sesi aktif masih dapat dipakai');
+
+  const audit = await prisma.adminLoginHistoryDeletion.findFirst({ where: { scope: 'single' }, orderBy: { createdAt: 'desc' } });
+  assert.equal(audit.deletedCount, 1);
+  assert.equal(audit.deletedActiveCount, 1);
+  assert.equal(audit.actorUserId, adminUser.id);
+  assert.deepEqual(Object.keys(audit).sort(), ['actorUserId', 'createdAt', 'deletedActiveCount', 'deletedCount', 'id', 'scope'].sort());
+});
+
+test('bulk delete inactive hanya menghapus riwayat nonaktif; scope all butuh konfirmasi', async () => {
+  const now = new Date();
+  const inactive = await prisma.adminLoginHistory.create({ data: historyRow({ status: 'logged_out', logoutAt: now }) });
+  const expired = await prisma.adminLoginHistory.create({ data: historyRow({ expiresAt: new Date(now.getTime() - 60_000) }) });
+  const active = await prisma.adminLoginHistory.create({ data: historyRow({ sessionId: randomUUID(), expiresAt: new Date(now.getTime() + 86_400_000) }) });
+  const admin = makeClient();
+  await login(admin);
+
+  assert.equal((await admin.request('/api/admin/login-history/bulk-delete', { method: 'POST', body: JSON.stringify({ scope: 'all' }) })).status, 400);
+  const result = await admin.request('/api/admin/login-history/bulk-delete', { method: 'POST', body: JSON.stringify({ scope: 'inactive', confirmation: true }) });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.ok(result.body.data.deletedCount >= 2);
+  assert.equal(await prisma.adminLoginHistory.findUnique({ where: { id: inactive.id } }), null);
+  assert.equal(await prisma.adminLoginHistory.findUnique({ where: { id: expired.id } }), null);
+  assert.ok(await prisma.adminLoginHistory.findUnique({ where: { id: active.id } }), 'record aktif dipertahankan');
+
+  const all = await admin.request('/api/admin/login-history/bulk-delete', { method: 'POST', body: JSON.stringify({ scope: 'all', confirmation: true }) });
+  assert.equal(all.status, 200, JSON.stringify(all.body));
+  assert.equal(await prisma.adminLoginHistory.findUnique({ where: { id: active.id } }), null);
+});
+
+test('endpoint hapus history menolak tamu, non-admin, dan CSRF tidak valid', async () => {
+  const row = await prisma.adminLoginHistory.create({ data: historyRow({ status: 'logged_out' }) });
+  const guest = makeClient();
+  // Tamu tanpa token CSRF ditolak lebih dulu oleh middleware global (400).
+  assert.equal((await guest.request(`/api/admin/login-history/${row.id}`, { method: 'DELETE' })).status, 400);
+  await guest.request('/api/auth/csrf');
+  assert.equal((await guest.request(`/api/admin/login-history/${row.id}`, { method: 'DELETE' })).status, 401, 'tamu dengan CSRF tetap ditolak karena tidak punya sesi');
+
+  const applicant = makeClient();
+  await login(applicant, APPLICANT_EMAIL);
+  assert.equal((await applicant.request(`/api/admin/login-history/${row.id}`, { method: 'DELETE' })).status, 403);
+
+  const admin = makeClient();
+  await login(admin);
+  // Bypass helper client supaya header CSRF tidak ikut dikirim.
+  const noCsrf = await fetch(`${baseUrl}/api/admin/login-history/${row.id}`, { method: 'DELETE', headers: { cookie: `session_token=${admin.cookie('session_token')}` } });
+  assert.equal(noCsrf.status, 400);
+  assert.ok(await prisma.adminLoginHistory.findUnique({ where: { id: row.id } }));
 });
 
 test('revoke sesi lain mencabut sesi, menandai revoked, dan cookie lama ditolak', async () => {
