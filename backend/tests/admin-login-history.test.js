@@ -174,6 +174,7 @@ test('User-Agent Chrome desktop, Android, dan iOS terdeteksi', async () => {
   const androidRow = await prisma.adminLoginHistory.findUnique({ where: { sessionId: androidSession.id } });
   assert.equal(androidRow.deviceType, 'mobile');
   assert.equal(androidRow.operatingSystem, 'Android');
+  assert.equal(androidRow.deviceName, 'Samsung Mobile');
 
   const iphone = makeClient();
   await login(iphone, ADMIN_EMAIL, { ua: UA_IPHONE });
