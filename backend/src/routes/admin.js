@@ -9,6 +9,7 @@ import { listAiProviderModels, normalizeProvider, testAiProviderConnection, vali
 import { listAiProviders, requireAiProvider } from '../services/aiProviderRegistry.js';
 import { AiProviderError, AI_ERROR_CODES, adminMessageForCode, httpStatusForCode, logProviderEvent } from '../services/aiErrors.js';
 import { invalidateAiConfigCache, recordAiCheck, resolveAiConfig } from '../services/aiRuntimeConfig.js';
+import { getLoginHistory, listLoginHistory, loginHistoryStats } from '../services/adminLoginHistoryService.js';
 
 export const adminRouter = express.Router();
 adminRouter.use(requireAuth, requireAdmin);
@@ -312,3 +313,38 @@ adminRouter.patch('/ppdb/:id/status', asyncHandler(async (req, res) => {
   const data = await prisma.ppdb.update({ where: { id: req.params.id }, data: { status, catatanAdmin: catatanAdmin ?? undefined } });
   res.json({ data });
 }));
+
+// ── Riwayat login admin ──
+// Semua route di bawah sudah berada di belakang requireAuth + requireAdmin
+// (adminRouter.use di atas). `/stats` didaftarkan sebelum `/:id` supaya tidak
+// dianggap sebagai parameter ID.
+const isoDate = z.string().trim().refine((value) => !Number.isNaN(Date.parse(value)), 'Tanggal tidak valid.').transform((value) => new Date(value));
+const loginHistoryQuerySchema = z.object({
+  page: z.string().optional(),
+  limit: z.string().optional(),
+  search: z.string().trim().max(100).optional(),
+  status: z.enum(['active', 'logged_out', 'expired', 'revoked']).optional(),
+  deviceType: z.enum(['desktop', 'mobile', 'tablet', 'unknown']).optional(),
+  userId: z.string().uuid().optional(),
+  startDate: isoDate.optional(),
+  endDate: isoDate.optional(),
+  sort: z.enum(['newest', 'oldest']).optional(),
+}).strict().refine((query) => !query.startDate || !query.endDate || query.startDate <= query.endDate, { message: 'Rentang tanggal tidak valid.', path: ['startDate'] });
+const loginHistoryParamsSchema = z.object({ id: z.string().uuid() });
+
+adminRouter.get('/login-history/stats', asyncHandler(async (_req, res) => {
+  res.json({ data: await loginHistoryStats() });
+}));
+
+adminRouter.get('/login-history', asyncHandler(async (req, res) => {
+  const query = loginHistoryQuerySchema.parse(req.query);
+  const { page, limit, skip } = parsePagination(query, { maxLimit: 100 });
+  res.json(await listLoginHistory(query, { page, limit, skip }));
+}));
+
+adminRouter.get('/login-history/:id', asyncHandler(async (req, res) => {
+  const { id } = loginHistoryParamsSchema.parse(req.params);
+  res.json({ data: await getLoginHistory(id) });
+}));
+
+
