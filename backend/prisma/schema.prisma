@@ -57,6 +57,22 @@ enum AuthTokenPurpose {
   verify_email
   password_reset
 }
+// Status riwayat login admin. Nilai `active` belum tentu benar-benar aktif:
+// keaktifan sesungguhnya dihitung dari `expiresAt` dan keberadaan baris sesi.
+enum AdminLoginStatus {
+  active
+  logged_out
+  expired
+  revoked
+}
+// Alasan sesi berakhir, untuk audit. `password_reset` menandai sesi yang
+// diputus paksa saat sandi admin diubah.
+enum AdminLoginEndReason {
+  logout
+  expired
+  revoked
+  password_reset
+}
 
 model Admin {
   id        String   @id @default(uuid()) @db.Char(36)
@@ -80,6 +96,7 @@ model User {
   draft         PpdbDraft?
   sessions      Session[]
   authTokens    AuthToken[]
+  loginHistory  AdminLoginHistory[]
   @@map("users")
 }
 
@@ -106,6 +123,48 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+// Jejak audit login admin. Terpisah dari tabel `sessions` supaya riwayat tetap
+// ada walau baris sesi (tempat autentikasi aktif) sudah dihapus saat logout,
+// kedaluwarsa, atau dicabut. TIDAK menyimpan password, token plaintext, hash
+// token, cookie, atau header authorization apa pun.
+//
+// `session_id` sengaja berupa kolom biasa (bukan foreign key ke `sessions`)
+// dengan unique constraint: ia tetap menunjuk ke sesi asal walau sesi itu sudah
+// dihapus, dan unique-nya mencegah satu sesi punya dua baris riwayat.
+model AdminLoginHistory {
+  id              String              @id @default(uuid()) @db.Char(36)
+  // Nullable + SetNull: menghapus user tidak menghapus jejak auditnya. Email
+  // disimpan sebagai snapshot supaya identitas tetap terbaca setelah user hilang.
+  userId          String?             @map("user_id") @db.Char(36)
+  sessionId       String              @unique @map("session_id") @db.Char(36)
+  emailSnapshot   String              @map("email_snapshot") @db.VarChar(254)
+  deviceType      String              @default("unknown") @map("device_type") @db.VarChar(20)
+  deviceName      String              @map("device_name") @db.VarChar(120)
+  browser         String              @map("browser") @db.VarChar(80)
+  browserVersion  String?             @map("browser_version") @db.VarChar(40)
+  operatingSystem String              @map("operating_system") @db.VarChar(80)
+  osVersion       String?             @map("os_version") @db.VarChar(40)
+  // Metadata request; dibatasi aksesnya ke admin dan tidak dipakai sebagai
+  // faktor autentikasi.
+  userAgent       String?             @map("user_agent") @db.VarChar(512)
+  ipAddress       String?             @map("ip_address") @db.VarChar(45)
+  loginAt         DateTime            @map("login_at")
+  lastActivityAt  DateTime?           @map("last_activity_at")
+  logoutAt        DateTime?           @map("logout_at")
+  expiresAt       DateTime            @map("expires_at")
+  revokedAt       DateTime?           @map("revoked_at")
+  revokedBy       String?             @map("revoked_by") @db.Char(36)
+  status          AdminLoginStatus    @default(active)
+  endReason       AdminLoginEndReason? @map("end_reason")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+  user            User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  @@index([userId, loginAt])
+  @@index([status, loginAt])
+  @@index([loginAt])
+  @@map("admin_login_history")
 }
 
 model Berita {
