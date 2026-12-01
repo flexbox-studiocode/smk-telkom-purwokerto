@@ -7,6 +7,11 @@ import decoRight from '../assets/landing/partners-deco-right.png';
 import { mitraIndustri } from '../data/dummyData';
 import { useLanguage } from '../context/LanguageContext';
 
+const accents = [
+  { src: decoLeft, width: 1505, height: 251, edge: 'left-0', inset: 'max-sm:left-1' },
+  { src: decoRight, width: 1480, height: 252, edge: 'right-0', inset: 'max-sm:right-1' },
+];
+
 const PartnersSection = ({ items = mitraIndustri, animated = true, variant = 'default' }) => {
   const home = variant === 'home';
   const marquee = animated;
@@ -27,44 +32,38 @@ const PartnersSection = ({ items = mitraIndustri, animated = true, variant = 'de
           decoding="async"
           alt=""
           aria-hidden="true"
-          className={home ? 'h-44 w-full object-cover sm:h-36 lg:h-32' : animated ? 'h-24 w-full object-cover sm:h-28 lg:h-32' : 'h-44 w-full object-cover sm:h-36 lg:h-32'}
+          className={`${marquee ? 'h-28' : 'h-36'} w-full object-cover ${home || !marquee ? 'sm:h-36' : 'sm:h-28'} lg:h-32`}
         />
-        <img
-          src={decoLeft}
-          width={1505}
-          height={251}
-          loading="lazy"
-          decoding="async"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 h-full w-auto max-w-none select-none"
-        />
-        <img
-          src={decoRight}
-          width={1480}
-          height={252}
-          loading="lazy"
-          decoding="async"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 h-full w-auto max-w-none select-none"
-        />
+        {accents.map(({ src, width, height, edge, inset }) => (
+          <div key={src} aria-hidden="true" className={`pointer-events-none absolute inset-y-0 ${edge} ${inset} z-10 w-max select-none max-sm:inset-y-3 max-sm:w-9 max-sm:overflow-hidden`}>
+            <img
+              src={src}
+              width={width}
+              height={height}
+              loading="lazy"
+              decoding="async"
+              alt=""
+              className={`h-full w-auto max-w-none max-sm:absolute ${edge}`}
+            />
+          </div>
+        ))}
 
-        <div className={marquee ? 'absolute inset-y-0 left-20 right-20 flex items-center overflow-hidden sm:left-24 sm:right-24 lg:left-28 lg:right-28' : 'absolute inset-y-0 left-8 right-8 grid items-center sm:left-12 sm:right-12 lg:left-24 lg:right-24'}>
-          <div id="mitra-logo-track" className={marquee ? 'partners-marquee flex w-max shrink-0' : `grid w-full grid-cols-3 items-center justify-items-center gap-4 py-6 ${home ? 'sm:grid-cols-4 lg:grid-cols-7' : 'md:grid-cols-6'} md:gap-6`}>
+        <div className={marquee ? 'absolute inset-y-0 inset-x-9 flex items-center overflow-hidden max-sm:[mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%_-_12px),transparent)] sm:inset-x-24 lg:inset-x-28' : 'absolute inset-y-0 inset-x-9 grid items-center sm:inset-x-12 lg:inset-x-24'}>
+          <div id="mitra-logo-track" className={marquee ? 'partners-marquee flex w-max shrink-0' : `grid w-full grid-cols-3 items-center justify-items-center gap-3 py-4 sm:gap-4 sm:py-6 ${home ? 'sm:grid-cols-4 lg:grid-cols-7' : 'md:grid-cols-6'} md:gap-6`}>
             {(marquee ? [0, 1, 2, 3] : [0]).map((copyIndex) => (
               <div
                 key={copyIndex}
                 aria-hidden={copyIndex > 0 || undefined}
-                className={marquee ? 'flex shrink-0 items-center gap-14 px-7' : 'contents'}
+                className={marquee ? 'flex shrink-0 items-center gap-4 px-2 sm:gap-14 sm:px-7' : 'contents'}
               >
                 {items.map((mitra) => (
-                  <img
-                    key={mitra.name}
-                    src={mitra.logo}
-                    alt={copyIndex === 0 ? mitra.name : ''}
-                    className={`${mitra.size} ${marquee ? '' : 'max-w-full'} w-auto shrink-0 object-contain`}
-                  />
+                  <div key={mitra.name} className={`contents max-sm:grid max-sm:h-10 max-sm:place-items-center ${marquee ? 'max-sm:w-20' : 'max-sm:w-full max-sm:min-w-0'}`}>
+                    <img
+                      src={mitra.logo}
+                      alt={copyIndex === 0 ? mitra.name : ''}
+                      className={`${mitra.size} ${marquee ? '' : 'max-w-full'} w-auto shrink-0 object-contain max-sm:h-auto max-sm:max-h-8 max-sm:max-w-full`}
+                    />
+                  </div>
                 ))}
               </div>
             ))}

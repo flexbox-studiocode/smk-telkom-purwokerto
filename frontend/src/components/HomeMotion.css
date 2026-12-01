@@ -9,10 +9,16 @@
   fill: white;
 }
 .home-wave:not([data-ready='true']) .home-wave-canvas { visibility: hidden; }
-/* The canvas never drops below 900px wide, so on phones it is a fixed 166px band with ~80px of empty sky; trim it. */
-@media (max-width: 39.999rem) {
-  .home-wave { padding-block: 0; }
-  .home-wave-canvas { margin-block: -.75rem -2.25rem; }
+.home-wave-canvas--mobile { display: none; }
+
+@media (width < 40rem) {
+  .home-wave { padding-block: .375rem; }
+  .home-wave-canvas--desktop { display: none; }
+  .home-wave-canvas--mobile {
+    display: block;
+    width: 100%;
+    font-size: 17px;
+  }
 }
 
 .home-innovation { padding-block: clamp(1.5rem, 4vw, 4rem) clamp(3rem, 6vw, 6rem); }
