@@ -28,7 +28,7 @@ authRouter.post('/register', loginLimit, asyncHandler(async (req, res) => {
 }));
 
 authRouter.post('/login', loginLimit, asyncHandler(async (req, res) => {
-  const result = await login(loginSchema.parse(req.body));
+  const result = await login(loginSchema.parse(req.body), req);
   res.cookie('session_token', result.token, { ...cookieOptions, expires: result.expiresAt });
   res.json({ user: publicUser(result.user), expiresAt: result.expiresAt });
 }));
@@ -80,9 +80,15 @@ authRouter.post('/password-reset/confirm', asyncHandler(async (req, res) => {
   if (password.length < 8) return res.status(400).json({ error: 'Password minimal 8 karakter.' });
   const record = await prisma.authToken.findUnique({ where: { tokenHash: hashToken(token) } });
   if (!record || record.purpose !== 'password_reset' || record.expiresAt < new Date()) return res.status(400).json({ error: 'Token reset tidak valid atau kedaluwarsa.' });
+  const now = new Date();
   await prisma.$transaction([
     prisma.user.update({ where: { id: record.userId }, data: { passwordHash: await argon2.hash(password, { type: argon2.argon2id }) } }),
     prisma.authToken.delete({ where: { id: record.id } }),
+    // Sesi yang diputus karena reset sandi tetap terlihat di riwayat login.
+    prisma.adminLoginHistory.updateMany({
+      where: { userId: record.userId, status: 'active' },
+      data: { status: 'revoked', endReason: 'password_reset', revokedAt: now },
+    }),
     prisma.session.deleteMany({ where: { userId: record.userId } }),
   ]);
   res.json({ message: 'Password berhasil diubah.' });
