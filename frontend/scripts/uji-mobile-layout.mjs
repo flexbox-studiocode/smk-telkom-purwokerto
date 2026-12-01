@@ -36,11 +36,15 @@ try {
           return text.length > 60 && el.getBoundingClientRect().width > 0 && (parseFloat(s.letterSpacing) || 0) / parseFloat(s.fontSize) > .05;
         }).map(el => el.innerText.trim().slice(0, 40));
         const wave = document.querySelector('[data-wave-marquee]');
-        return { overflow: document.documentElement.scrollWidth - innerWidth, wide, wave: wave ? wave.getBoundingClientRect().height : 0 };
+        // Rendered size of the ribbon text: the shared desktop canvas, scaled, never a shrunken or redrawn copy.
+        const canvases = wave ? [...wave.querySelectorAll('svg')] : [];
+        const glyph = canvases.length ? parseFloat(getComputedStyle(canvases[0]).fontSize) * canvases[0].getBoundingClientRect().width / canvases[0].viewBox.baseVal.width : 0;
+        return { overflow: document.documentElement.scrollWidth - innerWidth, wide, wave: wave ? wave.getBoundingClientRect().height : 0, canvases: canvases.length, glyph };
       });
       check(result.overflow <= 0, `${tag} ${path}: page scrolls sideways by ${result.overflow}px`);
       check(!result.wide.length, `${tag} ${path}: paragraphs keep wide tracking: ${result.wide.slice(0, 2).join(' | ')}`);
       check(result.wave < 140, `${tag} ${path}: ribbon band is ${Math.round(result.wave)}px tall`);
+      if (result.wave) check(result.canvases === 1 && result.glyph >= 17.4, `${tag} ${path}: ribbon has ${result.canvases} canvases with ${result.glyph.toFixed(1)}px text`);
 
       if (path === '/kalender') {
         const callout = await page.waitForSelector('#calendar-panel + div h3', { timeout: 10000 })
