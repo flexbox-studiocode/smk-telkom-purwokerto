@@ -1,88 +1,134 @@
-# Audit — Hall of Fame, Project Showcase Siswa, Export Konten, Audit/Publikasi
+# Audit & Rencana Revisi — Hall of Fame & Project Showcase Siswa
 
-Tanggal audit: 2026-12-02
-Branch: `main` (repo `flexbox-studiocode/smk-telkom-purwokerto`)
-Target deploy: `smktelkom-pwt.sch.id`
+Tanggal revisi: 2026-12-02  
+Branch: `main` (repo `flexbox-studiocode/smk-telkom-purwokerto`)  
+Commit terakhir yang akan dipush: `3d4707a test(cms): cover alumni profiles and project members`
 
-## 1. Kondisi repository
+## 1. Kondisi repository setelah revisi
 
 - `git status`: bersih, tidak ada perubahan belum di-commit.
-- `git branch --show-current`: `main`.
-- `git fetch origin`: berhasil, local `main` tidak tertinggal dari `origin/main`.
-- Commit terakhir: `f7e02e4 refactor(admin): remove unused Nexa management modules`.
-- Tidak ada perubahan pengguna yang ditimpa.
+- Branch aktif: `main`.
+- Remote `origin/main` SHA: `3d4707ab59111f16219c2a4033fa82b05d361837`.
+- Empat milestone sudah di-commit dan push terpisah:
+  1. `3ad2245 feat(hall-of-fame): support student and alumni profiles`
+  2. `2fe8fd3 feat(project-showcase): support multiple project members`
+  3. `8525c54 feat(export): include hall of fame types and project members`
+  4. `3d4707a test(cms): cover alumni profiles and project members`
 
-## 2. Stack & pola yang dipakai
+## 2. Perubahan utama
 
-- Backend: Node.js ≥ 22 (ESM), Express 5, Prisma 7 + MariaDB/MySQL, Zod 4, argon2, multer.
-- Frontend: React 19, Vite, React Router, Tailwind v4, lucide-react, tiptap (rich text), GSAP.
-- Autentikasi: cookie session + CSRF double-submit (`x-csrf-token`), middleware `requireAuth` + `requireAdmin`.
-- Upload: `POST /api/uploads/content` (multer, magic bytes, disimpan lewat `utils/storage.js`, file statis di `/uploads/content-images`).
-- Public content filter: model memakai enum `ContentStatus { draft, published }`; public router memfilter `{ status: 'published' }`, admin melihat semua.
+### 2.1 Hall of Fame — Pelajar & Alumni
 
-### Pola CRUD konten (`backend/src/routes/content.js`)
-- Satu factory `createContentRouter(type)` dipakai untuk `berita`, `pengumuman`, `prestasi`, `bkk`.
-- `GET /` dan `GET /:idOrSlug` memakai `optionalAuth`: admin melihat draft, publik hanya published.
-- `POST/PATCH/DELETE` memakai `requireAuth, requireAdmin`, Zod via `validators/content.js`, error Prisma dipetakan oleh `middleware/error.js` (`P2002` → `duplicate`, `P2025` → `not_found`).
+**Database** (`backend/prisma/schema.prisma` + migrasi)
+- Menambahkan enum `HallOfFameProfileType { pelajar, alumni }`.
+- Menambahkan kolom: `jenis_profil`, `kelas`, `prestasi`, `aktivitas_sekarang`.
+- Mempertahankan kolom lama: `tahun_lulus`, `program_keahlian`, `jabatan_sekarang`, `nama_instansi`, `logo_instansi_url`, `deskripsi`, `linkedin_url`, `urutan`, `status`.
+- Migrasi `20261202020000_hall_of_fame_profile_types` menandai existing data sebagai `alumni` (default) sehingga data lama tetap terbaca tanpa perubahan manual.
 
-### Pola admin frontend
-- Halaman per modul di `frontend/src/pages/admin/<modul>/`: `XPage.jsx`, `XTable.jsx`, `XForm.jsx`, `XModal.jsx`.
-- Service per modul di `frontend/src/services/` memakai `apiClient` (`api.get/post/patch/delete`) + `withUploadedImage` untuk unggah gambar.
-- Notifikasi sukses/error saat ini berupa banner `role="status"` statis di setiap halaman.
+**Validasi** (`backend/src/validators/hallOfFame.js`)
+- `jenisProfil` enum `pelajar`/`alumni`.
+- `superRefine` memaksa:
+  - Pelajar wajib `programKeahlian` & `kelas`.
+  - Alumni wajib `tahunLulus`.
+- `normalizeHallOfFame()` mengosongkan field yang tidak relevan untuk jenis profil terpilih sehingga pergantian jenis tidak meninggalkan data usang.
 
-### Export konten (`backend/src/services/contentExport/`)
-- Allowlist kategori di `models.js` (`CATEGORY_KEYS`), serializer `sqlSerializer`, `jsonSerializer`, `markdownSerializer`, `wordpressWxrSerializer`, filter `filters.js`.
-- Route `backend/src/routes/contentExport.js` (adv admin, allowlist Zod, rate-limit) → `contentExportService.buildContentExport`.
-- Frontend `pages/admin/export-konten/ExportKontenPage.jsx` + `services/contentExportService.js`.
-- Jumlah record diambil dari database nyata lewat `countContent`.
+**Backend route** (`backend/src/routes/hallOfFame.js`)
+- List/detail public hanya `published`, admin (via `optionalAuth`) melihat draft.
+- POST/PATCH menjalankan normalisasi + validasi ulang.
 
-### Audit & publikasi WordPress
-- `backend/src/routes/wordpress.js`, `backend/src/wordpress/archiveRepository.js`.
-- Alur: unggah SQL → arsip item (review status: `pending_review` → `ready` → `in_audit` → `imported`/`skipped`/`failed`).
-- Import ke CMS: `importToPublicContent(id, actorId, requestedStatus)` menulis `status` sesuai permintaan (`draft`/`published`).
+**Frontend admin** (`frontend/src/pages/admin/hall-of-fame/HallOfFameForm.jsx`, `HallOfFamePage.jsx`)
+- Radio pilihan jenis profil (Pelajar / Alumni) dengan ikon.
+- Field conditional: Pelajar menampilkan `kelas`, `prestasi`, `aktivitasSekarang`; Alumni menampilkan `tahunLulus`, `jabatanSekarang`, `linkedinUrl`.
+- Copy halaman dan tombol disesuaikan dari "Alumni" menjadi "Profil".
+- Validasi lokal memblokir simpan bila field wajib jenis profil kosong.
 
-## 3. Temuan (risiko)
+**Frontend publik** (`frontend/src/components/hall-of-fame/HallOfFameSection.jsx`)
+- Kartu menampilkan `kelas` untuk pelajar dan `aktivitasSekarang`/`prestasi`; alumni tetap seperti semula.
 
-1. **Import WordPress (F2):** route `POST /api/admin/wordpress/archive/:id/import` mengambil `req.body?.status` mentah (`?? 'draft'`) tanpa validasi enum. `importToPublicContent` tetap memvalidasi, tetapi kontrak endpoint tidak konsisten dengan route lain yang memakai `enumQuery`. Perbaikan: validasi status di route.
-2. **Notifikasi:** belum ada komponen toast animasi yang dipakai bersama; setiap halaman hanya banner statis. Tidak ada notifikasi khusus untuk "audit disimpan", "draft disimpan", "berhasil dipublikasikan", "gagal".
-3. **Loading state publish:** form sudah men-disable tombol saat submit, tetapi label/status belum eksplisit per aksi (Simpan Draft vs Publish) dan tidak ada toast hasil berbasis respons backend.
-4. **Duplikasi import:** `importToPublicContent` sudah atomik (claim + `already_imported`), aman. Tidak diubah selain validasi status.
-5. **Field baru belum ada:** belum ada model Hall of Fame maupun Project Showcase siswa; konten saat ini masih memakai array dummy (`dummyData.js`) — tidak boleh dipakai untuk production.
-6. **Export:** belum mengenal kategori `hall_of_fame`/`project_showcase`.
+### 2.2 Hall of Fame — Urutan unik
 
-## 4. Arsitektur target
+**Backend** (`backend/src/routes/hallOfFame.js`)
+- Fungsi `assertOrderAvailable(urutan, excludeId)` mengecek duplikat sebelum create/update.
+- Duplikat mengembalikan HTTP 409 dengan `code: 'ORDER_ALREADY_USED'` dan pesan:  
+  "Nomor urutan ini sudah digunakan oleh profil Hall of Fame lain. Silakan gunakan nomor urutan yang berbeda."
+- Update profil diri sendiri tetap boleh memakai `urutan` miliknya.
 
-### Backend baru
-- Model Prisma `HallOfFame`, `StudentProject`, `StudentProjectImage` + migration.
-- `backend/src/validators/hallOfFame.js`, `backend/src/validators/studentProject.js`.
-- `backend/src/routes/hallOfFame.js` (router publik + admin), `backend/src/routes/studentProjects.js`.
-- Mount di `app.js`: `/api/hall-of-fame`, `/api/student-projects` (publik), `/api/admin/hall-of-fame`, `/api/admin/student-projects` (admin).
-- Export: tambah `hall_of_fame`, `project_showcase` di `CATEGORY_KEYS` + definisi field, dan generalisasi serializer agar kedua model (termasuk relasi galeri proyek) terserialisasi di keempat format.
+**Database**
+- Migrasi `20261202040000_hall_of_fame_unique_urutan` membuat `CREATE UNIQUE INDEX hall_of_fame_urutan_key ON hall_of_fame(urutan)`.
+- Sebelum membuat index, backend tidak memiliki duplikat `urutan` (audit existing data dilakukan via `groupBy`).
 
-### Frontend baru
-- Admin: `pages/admin/hall-of-fame/`, `pages/admin/project-showcase/`.
-- Service: `services/hallOfFameService.js`, `services/studentProjectService.js`.
-- Publik: `components/hall-of-fame/HallOfFameSection.jsx` (carousel), `components/project-showcase/ProjectShowcaseSection.jsx`, halaman detail `pages/ProjectDetailPage.jsx` (route `/jurusan/project/:slug`).
-- Menu: `dummyData.js` `adminMenu` + ikon di `DashboardSidebar.jsx`.
-- Toast: `components/dashboard/StatusToast.jsx` dipakai ulang oleh Prestasi/Berita/Pengumuman/Audit.
+**Frontend** (`frontend/src/pages/admin/hall-of-fame/HallOfFameForm.jsx`)
+- Menampilkan daftar nomor urutan yang tersedia.
+- Blokir submit lokal bila nomor sudah dipakai profil lain.
+- `HallOfFamePage` mengirim `usedOrders={items}` dan `currentId` agar nomor milik sendiri dikecualikan.
 
-### Data yang TIDAK diekspor
-Users, password, session, token, API key, data PPDB, NEXA, riwayat login, konfigurasi rahasia. Export hanya kategori yang dipilih.
+### 2.3 Project Showcase — Multiple Members
 
-## 5. File yang akan dimodifikasi / dibuat
+**Database** (`backend/prisma/schema.prisma` + migrasi)
+- Model baru `StudentProjectMember` dengan FK cascade ke `StudentProject`.
+- Migrasi `20261202030000_student_project_members` membuat tabel dan memindahkan data lama `nama_siswa`/`kelas`/`program_keahlian` menjadi satu record anggota (tanpa menghapus kolom lama).
 
-Backend: `prisma/schema.prisma`, migration baru, `src/app.js`, `src/routes/hallOfFame.js`, `src/routes/studentProjects.js`, `src/routes/wordpress.js`, `src/validators/hallOfFame.js`, `src/validators/studentProject.js`, `src/services/contentExport/{models,sqlSerializer,jsonSerializer,markdownSerializer,wordpressWxrSerializer}.js`.
-Frontend: `src/App.jsx`, `src/components/dashboard/DashboardSidebar.jsx`, `src/data/dummyData.js`, halaman/section/service baru, `src/pages/admin/**` untuk toast.
-Test: `backend/tests/*`.
+**Backend route** (`backend/src/routes/studentProjects.js`)
+- `include` query mencakup `members` terurut.
+- `toProjectData()` memisahkan data proyek, images, dan members.
+- PATCH mengganti anggota secara atomik di dalam `$transaction`.
+- DELETE cascade otomatis karena FK `ON DELETE CASCADE`.
+- Payload legacy `namaSiswa`/`kelas`/`programKeahlian` masih diterima dan dikonversi menjadi satu member agar data lama tetap terbaca.
 
-## 6. Rencana milestone
+**Validasi** (`backend/src/validators/studentProject.js`)
+- `studentProjectMemberSchema` memvalidasi `nama` (wajib, non-kosong), `kelas`, `programKeahlian`, `urutan`.
+- `members` array max 100, images max 30.
 
-1. `feat(cms): add hall of fame alumni management`
-2. `feat(cms): add student project showcase management`
-3. `feat(public): add hall of fame carousel and project showcase pages`
-4. `feat(export): support hall of fame and student project exports`
-5. `fix(cms): correct audit draft and publish workflow`
-6. `feat(ui): add animated audit and publication notifications`
-7. `test(cms): cover alumni projects exports and publishing`
+**Frontend admin** (`frontend/src/pages/admin/project-showcase/ProjectShowcaseForm.jsx`)
+- Bagian "Anggota Tim / Siswa" dengan baris input per anggota (nama, kelas, program keahlian) dan tombol hapus.
+- Tombol `+ Tambah Anggota`.
+- Validasi nama kosong menghasilkan error form.
+- `studentProjectService.parse()` mengirim array `members` ke backend.
 
-Setiap milestone: implementasi → test → commit → push `origin/main`.
+**Frontend publik**
+- `ProjectDetailPage.jsx`: menambahkan bagian "Tim Pengembang / Anggota Proyek" dengan daftar anggota terurut; disembunyikan bila kosong.
+- `JurusanShowcaseSection.jsx`: kartu proyek menampilkan "Dikerjakan oleh N siswa" bila member > 1, atau nama member pertama / `namaTim` / `namaSiswa`.
+
+### 2.4 Export Konten
+
+**Models** (`backend/src/services/contentExport/models.js`)
+- `hall_of_fame`: field baru `jenisProfil`, `kelas`, `prestasi`, `aktivitasSekarang`.
+- `project_showcase`: relasi `members` dengan `select` kolom anggota.
+- `selectFor()` sekarang juga memilih relasi yang terdaftar.
+
+**Serializer** (semua 4 format)
+- **JSON**: `members` muncul sebagai array bersarang; `jenisProfil` diberikan.
+- **SQL**: INSERT induk `student_projects` diikuti INSERT `student_project_members` dengan UUID asli, FK `project_id`, timestamp asli.
+- **Markdown**: frontmatter `profile_type`, `class`, `achievement`, `current_activity`; section "Anggota Tim" untuk proyek.
+- **WordPress WXR**: postmeta `smktelkom_hof_profile_type`, `smktelkom_hof_class`, `smktelkom_hof_achievement`, `smktelkom_hof_current_activity`, `smktelkom_project_member_N_*`, serta daftar anggota di dalam konten HTML.
+
+## 3. Pengujian
+
+### 3.1 Test yang berhasil
+
+| Suite | Hasil |
+|-------|-------|
+| `node --test tests/content-export-serializers.test.js` | 23 pass, 0 fail |
+| `node --test tests/content-export-api.test.js` | 12 pass, 0 fail |
+| `node --test tests/hall-of-fame-project-showcase.test.js` | 11 pass, 0 fail |
+| `npm run prisma:validate` | valid |
+| `npm run prisma:generate` | sukses |
+| `npm run db:migrate` (deploy) | sukses |
+| `npm run lint` (frontend) | 0 error |
+| `npm run build` (frontend) | 125 public routes prerendered |
+
+### 3.2 Test penuh backend
+
+`npm test` dijalankan tetapi berjalan lebih dari 5 menit dan masih aktif di background. Output sementara menunjukkan banyak test unit berjalan normal, tetapi suite belum selesai. Seperti catatan sebelumnya, full suite belum dapat diverifikasi clean karena durasi/limit; hanya targeted suites di atas yang diklaim lulus.
+
+## 4. Risiko & catatan migrasi
+
+- Kolom legacy `nama_siswa`, `kelas`, `program_keahlian` pada `student_projects` masih ada dan belum dihapus, sesuai instruksi "retire old fields in a separate later migration only after confirming unused".
+- Unique index `hall_of_fame_urutan_key` aman karena tidak ada duplikat existing.
+- Migrasi anggota dari data lama tidak menghapus atau mengubah baris proyek.
+
+## 5. Rekomendasi tindak lanjut
+
+1. Setelah data lama `student_projects.nama_siswa`/`kelas`/`program_keahlian` benar-benar tidak dipakai UI/API, buat migrasi penghapusan kolom legacy.
+2. Pertimbangkan menambahkan route test untuk `/api/hall-of-fame` yang memverifikasi 409 `ORDER_ALREADY_USED` juga dari sisi Prisma unique constraint.
+3. Pantau full backend test suite agar dapat selesai; jika timeout, perlu evaluasi urutan atau isolasi test.
