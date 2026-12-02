@@ -60,6 +60,7 @@ const AdminBkkPage = lazy(() => import('./pages/admin/bkk/BkkPage'));
 const KalenderAdminPage = lazy(() => import('./pages/admin/kalender/KalenderAdminPage'));
 const AiSettingsPage = lazy(() => import('./pages/admin/ai/AiSettingsPage'));
 const NexaUsersPage = lazy(() => import('./pages/admin/nexa/NexaUsersPage'));
+const ExportKontenPage = lazy(() => import('./pages/admin/export-konten/ExportKontenPage'));
 const RiwayatLoginPage = lazy(() => import('./pages/admin/login-history/RiwayatLoginPage'));
 const SpmbInformationPage = lazy(() => import('./pages/admin/spmb/SpmbInformationPage'));
 const AdminPpdbPage = lazy(() => import('./pages/admin/ppdb/PPDBPage'));
@@ -250,6 +251,7 @@ const App = () => {
               <Route path="wordpress/audit/:id" element={<WordPressAuditPage />} />
               <Route path="bkk" element={<AdminBkkPage />} />
               <Route path="kalender" element={<KalenderAdminPage />} />
+              <Route path="export-konten" element={<ExportKontenPage />} />
               <Route path="pengaturan-ai" element={<AiSettingsPage />} />
               <Route path="data-pengguna-nexa" element={<NexaUsersPage />} />
               {/* Menu Pengaturan dihapus dari dashboard; bookmark lama diarahkan ke beranda dashboard. */}

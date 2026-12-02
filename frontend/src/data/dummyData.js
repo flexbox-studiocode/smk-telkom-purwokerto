@@ -2374,6 +2374,7 @@ export const adminMenu = [
       { label: 'Berita', to: '/dashboard/berita', icon: 'berita' },
       { label: 'Pengumuman', to: '/dashboard/pengumuman', icon: 'pengumuman' },
       { label: 'Calendar of Events', to: '/dashboard/kalender', icon: 'kalender' },
+      { label: 'Export Konten', to: '/dashboard/export-konten', icon: 'contentExport' },
     ],
   },
   { label: 'Manajemen SPMB', to: '/dashboard/spmb', icon: 'ppdb' },
