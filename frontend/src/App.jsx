@@ -60,11 +60,6 @@ const AdminBkkPage = lazy(() => import('./pages/admin/bkk/BkkPage'));
 const KalenderAdminPage = lazy(() => import('./pages/admin/kalender/KalenderAdminPage'));
 const AiSettingsPage = lazy(() => import('./pages/admin/ai/AiSettingsPage'));
 const NexaUsersPage = lazy(() => import('./pages/admin/nexa/NexaUsersPage'));
-const NexaConversationsPage = lazy(() => import('./pages/admin/nexa/percakapan/NexaConversationsPage'));
-const NexaConversationDetail = lazy(() => import('./pages/admin/nexa/percakapan/NexaConversationDetail'));
-const NexaAnalyticsPage = lazy(() => import('./pages/admin/nexa/analitik/NexaAnalyticsPage'));
-const NexaKnowledgePage = lazy(() => import('./pages/admin/nexa/knowledge/NexaKnowledgePage'));
-const NexaLogPage = lazy(() => import('./pages/admin/nexa/log/NexaLogPage'));
 const ExportKontenPage = lazy(() => import('./pages/admin/export-konten/ExportKontenPage'));
 const RiwayatLoginPage = lazy(() => import('./pages/admin/login-history/RiwayatLoginPage'));
 const SpmbInformationPage = lazy(() => import('./pages/admin/spmb/SpmbInformationPage'));
@@ -259,11 +254,6 @@ const App = () => {
               <Route path="export-konten" element={<ExportKontenPage />} />
               <Route path="pengaturan-ai" element={<AiSettingsPage />} />
               <Route path="data-pengguna-nexa" element={<NexaUsersPage />} />
-              <Route path="nexa/percakapan" element={<NexaConversationsPage />} />
-              <Route path="nexa/percakapan/:id" element={<NexaConversationDetail />} />
-              <Route path="nexa/analitik" element={<NexaAnalyticsPage />} />
-              <Route path="nexa/knowledge" element={<NexaKnowledgePage />} />
-              <Route path="nexa/log" element={<NexaLogPage />} />
               {/* Menu Pengaturan dihapus dari dashboard; bookmark lama diarahkan ke beranda dashboard. */}
               <Route path="pengaturan" element={<Navigate to="/dashboard" replace />} />
             </Route>

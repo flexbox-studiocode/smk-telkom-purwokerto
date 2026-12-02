@@ -25,7 +25,6 @@ import { turnstileRouter } from './routes/turnstile.js';
 import { configRouter } from './routes/config.js';
 import { wordpressAdminRouter } from './routes/wordpress.js';
 import { contentExportRouter } from './routes/contentExport.js';
-import { nexaAdminRouter } from './routes/nexaAdmin.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -81,7 +80,6 @@ app.use('/api/admin/wordpress', wordpressAdminRouter);
 // Export konten CMS: allowlist kategori/format, hanya admin, tanpa cache publik.
 app.use('/api/admin/content-export', contentExportRouter);
 app.use('/api/admin', adminRouter);
-app.use('/api/admin/nexa', nexaAdminRouter);
 app.use('/api/ppdb', blockSpmbMutations, ppdbRouter);
 app.use('/api/events', eventsRouter);
 app.use('/api/spmb', blockSpmbMutations, spmbRouter);

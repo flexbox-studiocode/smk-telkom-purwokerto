@@ -13,7 +13,7 @@ assert.match(source, /prestasi:\s*\{\s*label: 'Prestasi', icon: Trophy, desc: 'P
 assert.match(source, /setSelected\(new Set\(CATEGORY_ORDER\)\)/, 'Pilih Semua harus mencakup Prestasi');
 assert.match(source, /setSelected\(new Set\(\)\)/, 'Hapus Pilihan harus mengosongkan semua kategori');
 
-const menuMatch = data.match(/label: 'Konten Sekolah',[\s\S]*?children: \[([\s\S]*?)\n    \],/);
+const menuMatch = data.match(/label: 'Konten Sekolah',[\s\S]*?children: \[([\s\S]*?)\n {4}\],/);
 assert.ok(menuMatch, 'grup Konten Sekolah harus tersedia');
 const menuRoutes = [...menuMatch[1].matchAll(/to: '(\/dashboard\/[^']+)'/g)].map((match) => match[1]);
 assert.deepEqual(menuRoutes, [

@@ -300,3 +300,36 @@ Alasan:
 3. Perubahan paling aman: tambah tabel, bukan ubah/hapus data lama; migration aditif; API key tetap terenkripsi.
 4. RAG akan memakai MariaDB (JSON embedding + cosine di aplikasi) agar tidak memaksa migrasi database; dibungkus interface agar bisa diganti nanti.
 5. Semua endpoint admin baru wajib di belakang `requireAuth` + `requireAdmin` + permission NEXA.
+
+---
+
+## 11. Komponen legacy — empat modul Manajemen AI NEXA dihapus
+
+Empat modul administrasi NEXA (Riwayat Percakapan, Analitik Penggunaan AI,
+Knowledge Base AI, Log Aktivitas AI) dihapus dari Dashboard Admin. Chatbot NEXA
+publik dan seluruh jalur recording tetap berjalan; hanya UI/rute/endpoint admin
+yang dihapus.
+
+### Kode yang dihapus
+- Frontend: rute `/dashboard/nexa/{percakapan,analitik,knowledge,log}`, halaman
+  di `frontend/src/pages/admin/nexa/`, dan service `nexaConversationService.js`,
+  `nexaAnalyticsService.js`, `nexaLogService.js`.
+- Backend: `backend/src/routes/nexaAdmin.js`, `backend/src/middleware/nexaPermission.js`,
+  dan fungsi baca/hapus admin di `conversationService.js`, `analyticsService.js`,
+  `aiLogService.js`. `auditService.js` (hanya dipakai modul ini) juga dihapus.
+
+### Kode yang SENGAJA dipertahankan
+- Chat publik: `ensureConversation`, `appendMessage`, `recordUsageEvent`,
+  `recordProviderLog`, `topicClassifier`, endpoint `/api/ai`.
+- `NexaUsersPage` + menu "Data Pengguna NEXA" (`/api/admin/nexa-users`).
+- Menu "Pengaturan AI", konfigurasi provider, API key terenkripsi, dan runtime AI.
+
+### Database & data historis (TIDAK diubah)
+- Migration `20261202000000_nexa_ai_management` TIDAK dihapus.
+- Kolom `admins.nexa_permissions` tetap ada di schema (legacy, tanpa pembaca).
+- Tabel `nexa_conversations`, `nexa_messages`, `nexa_usage_events`,
+  `nexa_provider_logs`, `nexa_audit_logs` tetap ada. Jalur chat publik masih
+  menulis ke `nexa_conversations`, `nexa_messages`, `nexa_usage_events`, dan
+  `nexa_provider_logs`.
+- Baris `nexa_audit_logs` menjadi data historis tanpa penulis baru. Penghapusan
+  data/tabel memerlukan audit dan migrasi terpisah, di luar perubahan ini.

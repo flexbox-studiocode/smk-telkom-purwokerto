@@ -19,10 +19,6 @@ import {
   Trophy,
   Bot,
   Users,
-  MessagesSquare,
-  ChartNoAxesColumn,
-  BookOpen,
-  ScrollText,
 } from 'lucide-react';
 import Logo from '../Logo';
 import { adminMenu, adminSekolah } from '../../data/dummyData';
@@ -50,10 +46,6 @@ const ikon = {
   wordpressAudit: ClipboardCheck,
   pengaturanAi: Bot,
   dataPenggunaNexa: Users,
-  nexaConversations: MessagesSquare,
-  nexaAnalytics: ChartNoAxesColumn,
-  nexaKnowledge: BookOpen,
-  nexaLogs: ScrollText,
 };
 
 // Status aktif grup menu dihitung dari satu hook useLocation, sehingga tidak ada

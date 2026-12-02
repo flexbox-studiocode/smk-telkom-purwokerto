@@ -1,6 +1,6 @@
 import { prisma } from '../../db.js';
 import { jakartaToday } from '../../utils/date.js';
-import { AI_ERROR_CODES, sanitizeLogText } from '../aiErrors.js';
+import { sanitizeLogText } from '../aiErrors.js';
 
 // Batas panjang pesan error untuk mencegah log gonjang-ganjing dari provider.
 const MAX_ERROR_LENGTH = 1000;
@@ -52,76 +52,3 @@ export async function recordProviderLog(input) {
     return false;
   }
 }
-
-export function listProviderLogs({
-  page = 1,
-  limit = 20,
-  feature = '',
-  operation = '',
-  provider = '',
-  model = '',
-  status = '',
-  errorCategory = '',
-  startDate = '',
-  endDate = '',
-  sort = 'newest',
-} = {}) {
-  const where = {
-    ...(feature ? { feature } : {}),
-    ...(operation ? { operation } : {}),
-    ...(provider ? { provider } : {}),
-    ...(model ? { model } : {}),
-    ...(status ? { status } : {}),
-    ...(errorCategory ? { errorCategory } : {}),
-    ...(startDate || endDate
-      ? { createdAt: { ...(startDate ? { gte: new Date(startDate) } : {}), ...(endDate ? { lt: new Date(new Date(endDate).getTime() + 24 * 60 * 60 * 1000) } : {}) } }
-      : {}),
-  };
-  const orderBy = sort === 'oldest' ? { createdAt: 'asc' } : { createdAt: 'desc' };
-  return prisma.$transaction([
-    prisma.nexaProviderLog.findMany({
-      where,
-      orderBy,
-      skip: (page - 1) * limit,
-      take: limit,
-      select: {
-        id: true,
-        requestId: true,
-        feature: true,
-        operation: true,
-        provider: true,
-        model: true,
-        status: true,
-        httpStatus: true,
-        latencyMs: true,
-        inputTokens: true,
-        outputTokens: true,
-        costEstimate: true,
-        errorCategory: true,
-        errorMessage: true,
-        createdAt: true,
-      },
-    }),
-    prisma.nexaProviderLog.count({ where }),
-  ]).then(([rows, total]) => ({ data: rows, pagination: { page, limit, total, pages: Math.ceil(total / limit) } }));
-}
-
-export async function getProviderLogSummary({ startDate, endDate } = {}) {
-  const where = { ...(startDate || endDate ? { createdAt: { ...(startDate ? { gte: new Date(startDate) } : {}), ...(endDate ? { lt: new Date(new Date(endDate).getTime() + 24 * 60 * 60 * 1000) } : {}) } } : {}) };
-  const [total, failed, byError] = await Promise.all([
-    prisma.nexaProviderLog.count({ where }),
-    prisma.nexaProviderLog.count({ where: { ...where, status: 'error' } }),
-    prisma.nexaProviderLog.groupBy({ by: ['errorCategory'], where: { ...where, status: 'error' }, _count: { _all: true }, orderBy: { _count: { errorCategory: 'desc' } } }),
-  ]);
-  return { total, failed, errorCategories: byError.map((row) => ({ category: row.errorCategory ?? 'UNKNOWN', count: row._count._all })) };
-}
-
-export function deleteProviderLogs({ ids = [] }) {
-  return prisma.nexaProviderLog.deleteMany({ where: { id: { in: ids } } });
-}
-
-export function deleteAllProviderLogs() {
-  return prisma.nexaProviderLog.deleteMany({});
-}
-
-export { AI_ERROR_CODES };
