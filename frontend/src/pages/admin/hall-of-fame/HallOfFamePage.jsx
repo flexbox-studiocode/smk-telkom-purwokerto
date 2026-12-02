@@ -13,7 +13,8 @@ import { formatDateOnly } from '../../../utils/date';
 const inputClass = 'w-full rounded-xl border border-dark-200 bg-white px-3.5 py-2.5 text-sm text-dark-700 outline-none transition-[border-color,box-shadow] placeholder:text-dark-400 focus:border-primary focus:ring-2 focus:ring-primary/20';
 const HOF_ERRORS = {
   duplicate: 'Slug tersebut sudah digunakan. Ubah slug lalu simpan lagi.',
-  not_found: 'Data alumni sudah tidak tersedia. Muat ulang daftar.',
+  not_found: 'Data profil sudah tidak tersedia. Muat ulang daftar.',
+  ORDER_ALREADY_USED: 'Nomor urutan ini sudah digunakan oleh profil Hall of Fame lain. Silakan gunakan nomor urutan yang berbeda.',
 };
 
 const HallOfFamePage = () => {
@@ -102,14 +103,14 @@ const HallOfFamePage = () => {
         aksi={(
           <button type="button" onClick={() => setModal({ type: 'create' })} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-primary-800">
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Tambah Alumni
+            Tambah Profil
           </button>
         )}
       />
 
       <p className="mb-6 max-w-3xl text-sm text-dark-600">
-        Kelola profil alumni berprestasi yang tampil di karosel Hall of Fame halaman utama.
-        Hanya alumni berstatus <strong>published</strong> yang tampil di website publik.
+        Kelola profil pelajar berprestasi dan alumni yang tampil di karosel Hall of Fame halaman utama.
+        Hanya profil berstatus <strong>published</strong> yang tampil di website publik.
       </p>
 
       {toast && (
@@ -120,11 +121,11 @@ const HallOfFamePage = () => {
 
       <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-dark-100 bg-white p-4 shadow-card sm:flex-row">
         <label className="relative min-w-0 flex-1">
-          <span className="sr-only">Cari alumni</span>
+          <span className="sr-only">Cari profil</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-dark-400" aria-hidden="true" />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama, jabatan, atau instansi..." className={`${inputClass} pl-10`} />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama, jabatan, instansi, atau kelas..." className={`${inputClass} pl-10`} />
         </label>
-        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className={`${inputClass} sm:max-w-44`} aria-label="Filter status alumni">
+        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className={`${inputClass} sm:max-w-44`} aria-label="Filter status profil">
           <option value="all">Semua Status</option>
           <option value="draft">Draft</option>
           <option value="published">Published</option>
@@ -136,7 +137,7 @@ const HallOfFamePage = () => {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-dark-100 bg-white p-12 text-center text-sm text-dark-500 shadow-card">Memuat data alumni...</div>
+        <div className="rounded-2xl border border-dark-100 bg-white p-12 text-center text-sm text-dark-500 shadow-card">Memuat data profil...</div>
       ) : error ? (
         <div className="rounded-2xl border border-primary-200 bg-primary-50 p-8 text-center shadow-card">
           <AlertCircle className="mx-auto h-8 w-8 text-primary" aria-hidden="true" />
@@ -146,11 +147,11 @@ const HallOfFamePage = () => {
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-dark-300 bg-white p-12 text-center shadow-card">
           <Award className="mx-auto h-9 w-9 text-dark-300" aria-hidden="true" />
-          <p className="mt-3 text-sm font-semibold text-dark-700">Belum ada alumni di Hall of Fame.</p>
-          <p className="mt-1 text-xs text-dark-500">Tambahkan profil alumni pertama.</p>
+          <p className="mt-3 text-sm font-semibold text-dark-700">Belum ada profil di Hall of Fame.</p>
+          <p className="mt-1 text-xs text-dark-500">Tambahkan profil pertama.</p>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-dark-300 bg-white p-12 text-center text-sm text-dark-500 shadow-card">Tidak ada alumni yang cocok dengan pencarian atau filter.</div>
+        <div className="rounded-2xl border border-dashed border-dark-300 bg-white p-12 text-center text-sm text-dark-500 shadow-card">Tidak ada profil yang cocok dengan pencarian atau filter.</div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-dark-100 bg-white shadow-card">
           <div className="overflow-x-auto">
@@ -208,16 +209,16 @@ const HallOfFamePage = () => {
         </div>
       )}
 
-      {!loading && !error && items.length > 0 && <p className="mt-3 text-center text-xs text-dark-400">Menampilkan {filtered.length} dari {items.length} alumni</p>}
+      {!loading && !error && items.length > 0 && <p className="mt-3 text-center text-xs text-dark-400">Menampilkan {filtered.length} dari {items.length} profil</p>}
 
       {modal?.type === 'create' || modal?.type === 'edit' ? (
         <AdminModal title={modal.type === 'create' ? 'Tambah Alumni' : 'Edit Alumni'} description="Isi profil alumni. Data hanya tampil di publik setelah berstatus published." onClose={closeModal} size="max-w-3xl">
-          <HallOfFameForm key={modal.item?.id || 'new'} initialData={modal.item} onSubmit={handleSave} onCancel={closeModal} submitting={submitting} />
+          <HallOfFameForm key={modal.item?.id || 'new'} initialData={modal.item} onSubmit={handleSave} onCancel={closeModal} submitting={submitting} usedOrders={items} currentId={modal.item?.id ?? null} />
         </AdminModal>
       ) : null}
 
       {modal?.type === 'delete' && (
-        <AdminModal title="Hapus Alumni" onClose={closeModal} size="max-w-md">
+        <AdminModal title="Hapus Profil" onClose={closeModal} size="max-w-md">
           <p className="text-sm leading-relaxed text-dark-600">Yakin ingin menghapus <strong className="text-dark-900">{modal.item.nama}</strong> dari Hall of Fame? Tindakan ini tidak dapat dibatalkan.</p>
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" onClick={closeModal} disabled={submitting} className="rounded-lg border border-dark-200 px-4 py-2.5 text-xs font-bold text-dark-600 hover:border-dark-400 disabled:opacity-50">Batal</button>

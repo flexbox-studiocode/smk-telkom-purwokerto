@@ -6,7 +6,11 @@ export const PROGRAM_KEAHLIAN_OPTIONS = ['RPL', 'PG', 'TKJ', 'TJAT', 'Umum'];
 export const emptyHallOfFame = {
   nama: '',
   slug: '',
+  jenisProfil: 'alumni',
   fotoUrl: '',
+  kelas: '',
+  prestasi: '',
+  aktivitasSekarang: '',
   tahunLulus: '',
   programKeahlian: '',
   jabatanSekarang: '',
@@ -25,19 +29,28 @@ const nullable = (value) => {
 };
 
 const parse = (data) => {
+  // Hanya field yang relevan untuk jenis profil terpilih yang dikirim, sehingga
+  // data pelajar tidak pernah tertinggal saat form diganti ke alumni (dan
+  // sebaliknya).
+  const jenisProfil = data.jenisProfil === 'pelajar' ? 'pelajar' : 'alumni';
+  const isPelajar = jenisProfil === 'pelajar';
   const payload = {
     nama: String(data.nama || '').trim(),
     slug: String(data.slug || '').trim(),
+    jenisProfil,
     fotoUrl: nullable(data.fotoUrl),
-    tahunLulus: nullable(data.tahunLulus) === null ? null : Number(data.tahunLulus),
     programKeahlian: nullable(data.programKeahlian),
-    jabatanSekarang: nullable(data.jabatanSekarang),
     namaInstansi: nullable(data.namaInstansi),
     logoInstansiUrl: nullable(data.logoInstansiUrl),
     deskripsi: nullable(data.deskripsi),
-    linkedinUrl: nullable(data.linkedinUrl),
     urutan: Number(data.urutan) || 0,
     status: data.status === 'published' ? 'published' : 'draft',
+    kelas: isPelajar ? nullable(data.kelas) : null,
+    prestasi: isPelajar ? nullable(data.prestasi) : null,
+    aktivitasSekarang: isPelajar ? nullable(data.aktivitasSekarang) : null,
+    tahunLulus: isPelajar ? null : (nullable(data.tahunLulus) === null ? null : Number(data.tahunLulus)),
+    jabatanSekarang: isPelajar ? null : nullable(data.jabatanSekarang),
+    linkedinUrl: isPelajar ? null : nullable(data.linkedinUrl),
   };
   return withUploadedImages(payload, [['foto_url', 'fotoUrl'], ['logo_instansi_url', 'logoInstansiUrl']]);
 };

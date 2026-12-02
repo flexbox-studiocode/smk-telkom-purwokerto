@@ -11,6 +11,12 @@ enum ContentStatus {
   published
 }
 
+// Jenis profil pada Hall of Fame: pelajar aktif atau alumni.
+enum HallOfFameProfileType {
+  pelajar
+  alumni
+}
+
 enum BkkStatus {
   aktif
   ditutup
@@ -861,7 +867,11 @@ model HallOfFame {
   id              String        @id @default(uuid()) @db.Char(36)
   nama            String        @db.VarChar(180)
   slug            String        @unique @db.VarChar(255)
+  jenisProfil     HallOfFameProfileType @default(alumni) @map("jenis_profil")
   fotoUrl         String?       @map("foto_url") @db.VarChar(2048)
+  kelas           String?       @db.VarChar(60)
+  prestasi        String?       @db.Text
+  aktivitasSekarang String?     @map("aktivitas_sekarang") @db.VarChar(255)
   tahunLulus      Int?          @map("tahun_lulus")
   programKeahlian String?       @map("program_keahlian") @db.VarChar(120)
   jabatanSekarang String?       @map("jabatan_sekarang") @db.VarChar(180)
@@ -877,6 +887,7 @@ model HallOfFame {
   @@index([status, urutan])
   @@index([urutan])
   @@index([tahunLulus])
+  @@index([jenisProfil])
   @@map("hall_of_fame")
 }
 
@@ -905,6 +916,7 @@ model StudentProject {
   createdAt       DateTime              @default(now()) @map("created_at")
   updatedAt       DateTime              @updatedAt @map("updated_at")
   images          StudentProjectImage[]
+  members         StudentProjectMember[]
 
   @@index([status, tanggal])
   @@index([tanggal])
@@ -925,4 +937,19 @@ model StudentProjectImage {
 
   @@index([projectId, urutan])
   @@map("student_project_images")
+}
+
+model StudentProjectMember {
+  id                String         @id @default(uuid()) @db.Char(36)
+  projectId         String         @map("project_id") @db.Char(36)
+  nama              String         @db.VarChar(180)
+  kelas             String?        @db.VarChar(60)
+  programKeahlian   String?        @map("program_keahlian") @db.VarChar(120)
+  urutan            Int            @default(0)
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  project           StudentProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, urutan])
+  @@map("student_project_members")
 }
