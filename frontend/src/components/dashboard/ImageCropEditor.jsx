@@ -7,7 +7,7 @@ import { validateImageFile } from '../../utils/imageFile';
 const RATIOS = [{ label: '16:9', value: 16 / 9 }, { label: '4:3', value: 4 / 3 }, { label: '1:1', value: 1 }];
 const buttonClass = 'min-h-11 rounded-lg border border-dark-200 px-3 py-2 text-xs font-semibold text-dark-700 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50';
 
-const ImageCropEditor = ({ src, fileName, coverAspect = 16 / 9, onConfirm, onCancel }) => {
+const ImageCropEditor = ({ src, fileName, originalFile, coverAspect = 16 / 9, allowOriginal = false, onConfirm, onCancel }) => {
   const id = useId();
   const image = useRef(null);
   const resultCanvas = useRef(null);
@@ -67,6 +67,7 @@ const ImageCropEditor = ({ src, fileName, coverAspect = 16 / 9, onConfirm, onCan
       <p className="text-xs leading-relaxed text-dark-500">Geser area pilihan atau tarik sudutnya. Gunakan tombol panah saat area crop mendapat fokus.</p>
       <div role="group" aria-label="Rasio crop" className="flex flex-wrap gap-2">
         {[{ label: 'Cover', value: coverAspect }, ...RATIOS.filter((ratio) => ratio.value !== coverAspect)].map((ratio) => <button key={ratio.label} type="button" disabled={saving} aria-pressed={aspect === ratio.value} onClick={() => { setAspect(ratio.value); reset(ratio.value); }} className={`${buttonClass} ${aspect === ratio.value ? 'border-primary bg-primary-50 text-primary' : ''}`}>{ratio.label}</button>)}
+        {allowOriginal && <button type="button" disabled={saving} onClick={() => onConfirm(originalFile)} className={buttonClass}>Original</button>}
       </div>
       <div className="flex justify-center overflow-hidden rounded-lg bg-dark-900 p-2">
         <ReactCrop crop={crop} aspect={aspect} onChange={(_, percent) => setCrop(percent)} ruleOfThirds keepSelection disabled={saving} minWidth={20} minHeight={20} ariaLabels={{ cropArea: 'Area crop gambar', nwDragHandle: 'Sudut kiri atas', nDragHandle: 'Tepi atas', neDragHandle: 'Sudut kanan atas', eDragHandle: 'Tepi kanan', seDragHandle: 'Sudut kanan bawah', sDragHandle: 'Tepi bawah', swDragHandle: 'Sudut kiri bawah', wDragHandle: 'Tepi kiri' }}>

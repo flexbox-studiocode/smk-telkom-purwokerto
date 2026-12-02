@@ -1,6 +1,6 @@
 import { api } from './apiClient';
 
-export const PROGRAM_KEAHLIAN_OPTIONS = ['RPL', 'PG', 'TKJ', 'TJAT', 'Umum'];
+export const PROGRAM_KEAHLIAN_OPTIONS = ['RPL', 'PG', 'TKJT', 'TJAT'];
 export const KATEGORI_OPTIONS = ['Aplikasi Web', 'Aplikasi Mobile', 'Game', 'IoT', 'Jaringan', 'Desain', 'Lainnya'];
 
 export const emptyStudentProject = {
@@ -39,6 +39,7 @@ async function upload(file) {
 }
 
 const parse = async (data) => {
+  const normalizeProgram = (value) => value === 'TKJ' ? 'TKJT' : value;
   const thumbnailUrl = (await upload(data.thumbnail_file)) || nullable(data.thumbnailUrl);
   const gambarUtamaUrl = (await upload(data.gambar_utama_file)) || nullable(data.gambarUtamaUrl);
   const images = [];
@@ -52,7 +53,7 @@ const parse = async (data) => {
     .map((member, index) => ({
       nama: String(member.nama || '').trim(),
       kelas: nullable(member.kelas),
-      programKeahlian: nullable(member.programKeahlian),
+      programKeahlian: normalizeProgram(nullable(member.programKeahlian)),
       urutan: Number(member.urutan ?? index) || 0,
     }))
     .filter((member) => member.nama);
@@ -66,7 +67,7 @@ const parse = async (data) => {
     namaSiswa: nullable(data.namaSiswa),
     namaTim: nullable(data.namaTim),
     kelas: nullable(data.kelas),
-    programKeahlian: nullable(data.programKeahlian),
+    programKeahlian: normalizeProgram(nullable(data.programKeahlian)),
     kategori: nullable(data.kategori),
     teknologi: nullable(data.teknologi),
     demoUrl: nullable(data.demoUrl),

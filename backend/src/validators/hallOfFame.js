@@ -10,6 +10,12 @@ const httpUrl = z.string().trim().max(2048).refine((value) => {
 }, 'Gunakan URL HTTP/HTTPS yang valid.').nullable().optional();
 
 const optionalText = (max) => z.string().trim().max(max).nullable().optional();
+// `TKJ` adalah label lama; `TKJT` adalah label baru. Data lama tetap diterima
+// tetapi dinormalkan agar badge/filter/export konsisten.
+const programText = (max = 120) => optionalText(max).transform((value) => {
+  if (value === undefined || value === null) return value;
+  return String(value).trim().toUpperCase() === 'TKJ' ? 'TKJT' : value;
+});
 const slug = z.string().trim().min(1).max(255).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.');
 const PROFILE_TYPES = ['pelajar', 'alumni'];
 
@@ -22,7 +28,7 @@ export const hallOfFameSchema = z.object({
   prestasi: optionalText(10000),
   aktivitasSekarang: optionalText(255),
   tahunLulus: z.coerce.number().int().min(1950).max(2100).nullable().optional(),
-  programKeahlian: optionalText(120),
+  programKeahlian: programText(120),
   jabatanSekarang: optionalText(180),
   namaInstansi: optionalText(180),
   logoInstansiUrl: httpUrl,

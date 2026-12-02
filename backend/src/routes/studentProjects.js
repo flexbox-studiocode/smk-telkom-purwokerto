@@ -30,12 +30,13 @@ const orderBy = [{ urutan: 'asc' }, { tanggal: 'desc' }, { createdAt: 'desc' }];
 
 // Memisahkan data proyek dari relasi anggota & galeri. Bila `members` kosong
 // tetapi ada kolom legacy `namaSiswa`, dibuat satu anggota agar data lama tetap
-// terbaca sebagai anggota (bukan string koma).
+// terbaca sebagai anggota (bukan string koma). Kolom legacy tetap ikut disimpan
+// di record proyek agar program keahlian proyek tidak hilang saat edit.
 function toProjectData(input) {
-  const { images, members, namaSiswa, kelas, programKeahlian, ...data } = input;
+  const { images, members, ...data } = input;
   let memberRows = members;
-  if ((memberRows === undefined || memberRows.length === 0) && namaSiswa?.trim()) {
-    memberRows = [{ nama: namaSiswa.trim(), kelas: kelas ?? null, programKeahlian: programKeahlian ?? null, urutan: 0 }];
+  if ((memberRows === undefined || memberRows.length === 0) && data.namaSiswa?.trim()) {
+    memberRows = [{ nama: data.namaSiswa.trim(), kelas: data.kelas ?? null, programKeahlian: data.programKeahlian ?? null, urutan: 0 }];
   }
   return {
     data,
@@ -68,13 +69,29 @@ studentProjectsRouter.post('/', asyncHandler(async (req, res) => {
 
 // Update proyek + anggota bersifat atomik: anggota lama diganti dengan kumpulan
 // terbaru di dalam satu transaksi. Bila proses gagal, tidak ada separuh data.
+// Payload parsial digabung dengan data tersimpan lebih dulu sehingga PATCH yang
+// hanya mengubah satu field (mis. thumbnail) tidak mengosongkan gambar, anggota,
+// atau galeri lain.
 studentProjectsRouter.patch('/:id', asyncHandler(async (req, res) => {
-  const input = studentProjectSchema.parse(req.body);
+  const existing = await prisma.studentProject.findUnique({ where: { id: req.params.id }, include });
+  if (!existing) throw notFound();
+  const current = Object.fromEntries(
+    Object.keys(studentProjectSchema.shape)
+      .filter((key) => existing[key] !== undefined)
+      .map((key) => {
+        if (key === 'images') {
+          return [key, existing.images.map(({ imageUrl, altText, urutan }) => ({ imageUrl, altText, urutan }))];
+        }
+        if (key === 'members') {
+          return [key, existing.members.map(({ nama, kelas, programKeahlian, urutan }) => ({ nama, kelas, programKeahlian, urutan }))];
+        }
+        return [key, existing[key]];
+      }),
+  );
+  const input = studentProjectSchema.parse({ ...current, ...req.body });
   const { data, images, members } = toProjectData(input);
   const hasMembers = members !== undefined;
   const updated = await prisma.$transaction(async (tx) => {
-    const existing = await tx.studentProject.findUnique({ where: { id: req.params.id }, select: { id: true } });
-    if (!existing) throw notFound();
     if (images !== undefined) {
       await tx.studentProjectImage.deleteMany({ where: { projectId: req.params.id } });
       data.images = images;

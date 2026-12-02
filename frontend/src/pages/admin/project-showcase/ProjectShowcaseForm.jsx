@@ -3,7 +3,9 @@ import { Plus, Trash2 } from 'lucide-react';
 import { slugify } from '../../../utils/slug';
 import { isValidExternalUrl } from '../../../utils/externalUrl';
 import { toDateKey } from '../../../utils/date';
+import { IMAGE_ACCEPT } from '../../../utils/imageFile';
 import SimpleImageField from '../../../components/dashboard/SimpleImageField';
+import ThumbnailCropField from '../../../components/dashboard/ThumbnailCropField';
 import RichTextEditor from '../../../components/dashboard/RichTextEditor';
 import { emptyStudentProject, KATEGORI_OPTIONS, PROGRAM_KEAHLIAN_OPTIONS } from '../../../services/studentProjectService';
 
@@ -19,11 +21,11 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
     urutan: initialData?.urutan ?? 0,
     status: initialData?.status === 'published' ? 'published' : 'draft',
     teknologi: Array.isArray(initialData?.teknologi) ? initialData.teknologi.join(', ') : (initialData?.teknologi || ''),
-    images: (initialData?.images || []).map((image) => ({ imageUrl: image.imageUrl || '', altText: image.altText || '' })),
+    images: (initialData?.images || []).map((image) => ({ imageUrl: image.imageUrl || '', altText: image.altText || '', file: null })),
     members: (initialData?.members || []).map((member) => ({
       nama: member.nama || '',
       kelas: member.kelas || '',
-      programKeahlian: member.programKeahlian || '',
+      programKeahlian: member.programKeahlian === 'TKJ' ? 'TKJT' : (member.programKeahlian || ''),
     })),
   }));
   const [slugEdited, setSlugEdited] = useState(Boolean(initialData?.id));
@@ -48,7 +50,7 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
     }));
   };
 
-  const addImage = () => update('images', [...form.images, { imageUrl: '', altText: '' }]);
+  const addImage = () => update('images', [...form.images, { imageUrl: '', altText: '', file: null }]);
   const removeImage = (index) => update('images', form.images.filter((_, i) => i !== index));
 
   const updateMember = (index, field, value) => {
@@ -86,7 +88,7 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
       tanggal: form.tanggal || null,
       thumbnail_file: thumbnailFile,
       gambar_utama_file: mainFile,
-      images: form.images.filter((image) => image.imageUrl?.trim()),
+      images: form.images.filter((image) => image.file || image.imageUrl?.trim()),
       members: form.members
         .filter((member) => member.nama.trim())
         .map((member, index) => ({ ...member, urutan: index })),
@@ -145,7 +147,10 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
             <div key={index} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
               <input value={member.nama} onChange={(event) => updateMember(index, 'nama', event.target.value)} className={inputClass} placeholder="Nama anggota" aria-label={`Nama anggota ${index + 1}`} />
               <input value={member.kelas} onChange={(event) => updateMember(index, 'kelas', event.target.value)} className={inputClass} placeholder="Kelas" aria-label={`Kelas anggota ${index + 1}`} />
-              <input value={member.programKeahlian} onChange={(event) => updateMember(index, 'programKeahlian', event.target.value)} className={inputClass} placeholder="Program keahlian" aria-label={`Program keahlian anggota ${index + 1}`} />
+              <select value={member.programKeahlian} onChange={(event) => updateMember(index, 'programKeahlian', event.target.value)} className={inputClass} aria-label={`Program keahlian anggota ${index + 1}`}>
+                <option value="">Pilih jurusan</option>
+                {PROGRAM_KEAHLIAN_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+              </select>
               <button type="button" onClick={() => removeMember(index)} className="inline-flex items-center justify-center rounded-lg border border-dark-200 px-3 text-dark-600 hover:border-primary hover:text-primary" aria-label={`Hapus anggota ${index + 1}`}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -161,7 +166,7 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <SimpleImageField label="Thumbnail" value={form.thumbnailUrl} file={thumbnailFile} onUrlChange={(value) => update('thumbnailUrl', value)} onFileChange={setThumbnailFile} disabled={submitting} />
+        <ThumbnailCropField label="Thumbnail" value={form.thumbnailUrl} file={thumbnailFile} onUrlChange={(value) => update('thumbnailUrl', value)} onFileChange={setThumbnailFile} onValidityChange={() => {}} disabled={submitting} />
         <SimpleImageField label="Gambar utama" value={form.gambarUtamaUrl} file={mainFile} onUrlChange={(value) => update('gambarUtamaUrl', value)} onFileChange={setMainFile} disabled={submitting} />
       </div>
 
@@ -200,12 +205,29 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
         <p className="mb-3 text-[11px] text-dark-500">Tambahkan URL gambar lewat unggahan konten atau URL publik.</p>
         <div className="space-y-3">
           {form.images.map((image, index) => (
-            <div key={index} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-              <input value={image.imageUrl} onChange={(event) => updateImage(index, 'imageUrl', event.target.value)} className={inputClass} placeholder="https://.../foto.jpg" aria-label={`URL gambar ${index + 1}`} />
+            <div key={index} className="grid gap-2 rounded-lg border border-dark-100 p-2 sm:grid-cols-[1fr_1fr_auto_auto]">
+              <div className="flex min-w-0 items-center gap-2">
+                {image.imageUrl && !image.file ? (
+                  <img src={image.imageUrl} alt={`Pratinjau galeri ${index + 1}`} className="h-10 w-14 shrink-0 rounded object-cover" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+                ) : (
+                  <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded bg-dark-100 text-[10px] text-dark-400">{image.file ? 'Baru' : '—'}</span>
+                )}
+                <input value={image.imageUrl} onChange={(event) => updateImage(index, 'imageUrl', event.target.value)} className={inputClass} placeholder="https://.../foto.jpg" aria-label={`URL gambar ${index + 1}`} disabled={Boolean(image.file)} />
+              </div>
               <input value={image.altText} onChange={(event) => updateImage(index, 'altText', event.target.value)} className={inputClass} placeholder="Teks alternatif" aria-label={`Teks alternatif gambar ${index + 1}`} />
+              <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-dark-200 px-2 text-[11px] font-semibold text-dark-600 hover:border-primary hover:text-primary">
+                {image.file ? 'Ganti' : 'Unggah'}
+                <input type="file" accept={IMAGE_ACCEPT} className="sr-only" aria-label={`Unggah gambar galeri ${index + 1}`} onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  event.target.value = '';
+                  updateImage(index, 'file', file);
+                  if (file) updateImage(index, 'imageUrl', '');
+                }} />
+              </label>
               <button type="button" onClick={() => removeImage(index)} className="inline-flex items-center justify-center rounded-lg border border-dark-200 px-3 text-dark-600 hover:border-primary hover:text-primary" aria-label={`Hapus gambar ${index + 1}`}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
+              {image.file && <p className="col-span-full text-[11px] text-dark-500 sm:col-span-3">Berkas baru: {image.file.name}</p>}
             </div>
           ))}
         </div>

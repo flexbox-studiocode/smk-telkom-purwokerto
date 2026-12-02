@@ -1,7 +1,7 @@
 import { api } from './apiClient';
 import { withUploadedImages } from './contentImage';
 
-export const PROGRAM_KEAHLIAN_OPTIONS = ['RPL', 'PG', 'TKJ', 'TJAT', 'Umum'];
+export const PROGRAM_KEAHLIAN_OPTIONS = ['RPL', 'PG', 'TKJT', 'TJAT'];
 
 export const emptyHallOfFame = {
   nama: '',
@@ -34,12 +34,13 @@ const parse = (data) => {
   // sebaliknya).
   const jenisProfil = data.jenisProfil === 'pelajar' ? 'pelajar' : 'alumni';
   const isPelajar = jenisProfil === 'pelajar';
+  const normalizeProgram = (value) => value === 'TKJ' ? 'TKJT' : value;
   const payload = {
     nama: String(data.nama || '').trim(),
     slug: String(data.slug || '').trim(),
     jenisProfil,
     fotoUrl: nullable(data.fotoUrl),
-    programKeahlian: nullable(data.programKeahlian),
+    programKeahlian: normalizeProgram(nullable(data.programKeahlian)),
     namaInstansi: nullable(data.namaInstansi),
     logoInstansiUrl: nullable(data.logoInstansiUrl),
     deskripsi: nullable(data.deskripsi),
@@ -51,6 +52,12 @@ const parse = (data) => {
     tahunLulus: isPelajar ? null : (nullable(data.tahunLulus) === null ? null : Number(data.tahunLulus)),
     jabatanSekarang: isPelajar ? null : nullable(data.jabatanSekarang),
     linkedinUrl: isPelajar ? null : nullable(data.linkedinUrl),
+    // Kolom berkas sengaja dibawa ke payload internal agar
+    // `withUploadedImages()` benar-benar menerima File/Blob dari form. Tanpa
+    // ini, file dibuang sebelum unggahan dan URL lama (yang sudah dikosongkan
+    // oleh input) tersimpan sebagai null.
+    foto_url: data.foto_url,
+    logo_instansi_url: data.logo_instansi_url,
   };
   return withUploadedImages(payload, [['foto_url', 'fotoUrl'], ['logo_instansi_url', 'logoInstansiUrl']]);
 };

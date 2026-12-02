@@ -4,7 +4,8 @@ import { env } from '../config/env.js';
 
 export const UPLOAD_ROOT = path.resolve(env.UPLOAD_ROOT || 'uploads');
 
-const mediaBaseUrl = (env.MEDIA_BASE_URL || env.PUBLIC_STORAGE_URL || `http://localhost:${env.PORT}`).replace(/\/$/, '');
+const configuredMediaBaseUrl = (env.MEDIA_BASE_URL || env.PUBLIC_STORAGE_URL || '').replace(/\/$/, '');
+const localMediaBaseUrl = `http://localhost:${env.PORT}`;
 
 // Membersihkan satu segmen path. Menolak "." / ".." dan null byte agar tidak
 // bisa keluar dari UPLOAD_ROOT (path traversal), meskipun key berasal dari
@@ -30,11 +31,15 @@ function localPath(bucket, key) {
 }
 
 export const storage = {
-  async put(bucket, key, buffer) {
+  // `baseUrl` opsional: route unggahan mengirim origin publik (dari request)
+  // saat deployment belum menetapkan MEDIA_BASE_URL/PUBLIC_STORAGE_URL. Ini
+  // mencegah URL `localhost` tersimpan permanen ke database dan tampil di
+  // halaman publik sebagai gambar rusak.
+  async put(bucket, key, buffer, baseUrl = configuredMediaBaseUrl || localMediaBaseUrl) {
     const filePath = localPath(bucket, key);
     await fs.mkdir(path.dirname(filePath), { recursive: true });
     await fs.writeFile(filePath, buffer, { mode: 0o640 });
-    return `${mediaBaseUrl}/uploads/${bucket}/${String(key).split('/').map(encodeURIComponent).join('/')}`;
+    return `${String(baseUrl).replace(/\/$/, '')}/uploads/${bucket}/${String(key).split('/').map(encodeURIComponent).join('/')}`;
   },
   async get(bucket, key) {
     return fs.readFile(localPath(bucket, key));
