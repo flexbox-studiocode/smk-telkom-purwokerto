@@ -5,7 +5,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const startOfDayUtc = (dateStr) => new Date(`${dateStr}T00:00:00.000Z`);
 const addDays = (date, days) => new Date(date.getTime() + days * DAY_MS);
 
-export const EXPORT_FORMATS = ['sql', 'json', 'markdown'];
+export const EXPORT_FORMATS = ['sql', 'json', 'markdown', 'wordpress_wxr'];
 export const EXPORT_STATUSES = ['all', 'draft', 'published'];
 
 /**

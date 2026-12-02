@@ -11,6 +11,7 @@ import {
 import { serializeSql } from './contentExport/sqlSerializer.js';
 import { serializeJson } from './contentExport/jsonSerializer.js';
 import { serializeMarkdownZip } from './contentExport/markdownSerializer.js';
+import { serializeWordPressWxr } from './contentExport/wordpressWxrSerializer.js';
 import { buildWhere, normalizeFilters, EXPORT_FORMATS, EXPORT_STATUSES } from './contentExport/filters.js';
 
 export { EXPORT_FORMATS, EXPORT_STATUSES, buildWhere };
@@ -80,6 +81,7 @@ const FILENAMES = {
   sql: (stamp) => ({ filename: `smktelkom-konten-${stamp}.sql`, contentType: 'application/sql; charset=utf-8' }),
   json: (stamp) => ({ filename: `smktelkom-konten-${stamp}.json`, contentType: 'application/json; charset=utf-8' }),
   markdown: (stamp) => ({ filename: `smktelkom-konten-${stamp}.zip`, contentType: 'application/zip' }),
+  wordpress_wxr: (stamp) => ({ filename: `smktelkom-wordpress-export-${stamp}.xml`, contentType: 'application/xml; charset=utf-8' }),
 };
 
 /**
@@ -120,8 +122,10 @@ export async function buildContentExport(input) {
     buffer = Buffer.from(serializeSql(context), 'utf8');
   } else if (format === 'json') {
     buffer = Buffer.from(serializeJson(context), 'utf8');
-  } else {
+  } else if (format === 'markdown') {
     buffer = serializeMarkdownZip(context);
+  } else {
+    buffer = Buffer.from(serializeWordPressWxr(context), 'utf8');
   }
 
   return { buffer, filename, contentType, total: counts.total };
