@@ -9,14 +9,16 @@
   fill: white;
 }
 .home-wave:not([data-ready='true']) .home-wave-canvas { visibility: hidden; }
-/* Phones show a window of the same desktop ribbon, scaled uniformly: --wave-zoom sets its size,
-   --wave-start picks which part of the curve is in view. Margins trim the empty viewBox sky. */
+/* Phones show a window of the same desktop ribbon at one fixed size (its 375px look), so the text
+   never grows or shrinks with the screen. --wave-start picks which part of the curve is in view;
+   margins trim the empty viewBox sky. */
 @media (width < 40rem) {
-  .home-wave { --wave-zoom: 2.1; --wave-start: .08; padding-block: .5rem; }
+  .home-wave { --wave-width: 788px; --wave-start: .08; padding-block: .5rem; }
   .home-wave-canvas {
-    width: calc(var(--wave-zoom) * 100%);
-    margin-block: calc(var(--wave-zoom) * -3.5%) calc(var(--wave-zoom) * -4%);
-    margin-left: calc(var(--wave-zoom) * var(--wave-start) * -100%);
+    width: var(--wave-width);
+    max-width: none;
+    margin-block: calc(var(--wave-width) * -.035) calc(var(--wave-width) * -.04);
+    margin-left: calc(var(--wave-width) * var(--wave-start) * -1);
   }
 }
 
