@@ -95,7 +95,7 @@ const PengumumanDaftarSection = ({ items = [], tampilkanLihatSemua = true }) => 
               <div className="mt-4 flex justify-start">
                 <Link
                   to="/pengumuman/semua"
-                  className="inline-flex min-h-11 items-center justify-between gap-6 rounded-md border border-primary px-6 py-3 font-[family-name:var(--font-poppins)] text-[16.63px] font-extrabold leading-[normal] tracking-[.05em] text-primary transition-colors hover:bg-primary hover:text-white sm:w-[47.4%]"
+                  className="inline-flex min-h-11 w-full items-center justify-between gap-6 rounded-md border border-primary px-5 py-3 font-[family-name:var(--font-poppins)] text-[15px] font-extrabold leading-[normal] tracking-[.05em] text-primary transition-colors hover:bg-primary hover:text-white sm:w-[47.4%] sm:px-6 sm:text-[16.63px]"
                 >
                   {t(daftarPengumuman.ctaText)}
                   <ArrowRight className="h-4 w-4" />

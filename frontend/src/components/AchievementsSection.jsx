@@ -68,7 +68,7 @@ const AchievementsSection = ({ initialItems }) => {
           <h2 className="text-balance font-heading text-[1.75rem] font-extrabold leading-tight tracking-tight text-dark-900 sm:text-[2rem] xl:text-[2.5rem]">
             {t(prestasiData.title)}
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl whitespace-pre-line text-base leading-relaxed text-dark-600 sm:text-lg">
+          <p className="mx-auto mt-4 max-w-2xl text-balance text-base sm:whitespace-pre-line leading-relaxed text-dark-600 sm:text-lg">
             {t(prestasiData.subtitle)}
           </p>
         </div>

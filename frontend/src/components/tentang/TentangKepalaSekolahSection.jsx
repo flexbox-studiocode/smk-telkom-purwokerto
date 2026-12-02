@@ -27,6 +27,9 @@ const TentangKepalaSekolahSection = () => {
   const shown = guruData.slice(currentPage * perPage, currentPage * perPage + perPage);
   const { viewport: viewportRef, indicators, goTo: slideTo } = useSlidingPage(`${currentPage}-${perPage}`);
   const goToPage = next => slideTo(Math.max(0, Math.min(next, pages - 1)), currentPage, setPage);
+  // One teacher per page on phones gives 13+ dots that wrap to a second row; show a sliding window instead (as GuruGrid does).
+  const dotCount = Math.min(pages, perPage === 1 ? 7 : pages);
+  const dotStart = Math.min(Math.max(currentPage - Math.floor(dotCount / 2), 0), pages - dotCount);
 
   return (
     <section id="guru" className="relative overflow-x-clip bg-white py-8 lg:py-12 min-[1660px]:py-14">
@@ -96,7 +99,7 @@ const TentangKepalaSekolahSection = () => {
               className="mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-dark-200 bg-white text-primary transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             ><ChevronLeft className="h-5 w-5" aria-hidden="true" /></button>
             <div ref={indicators} className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2 sm:flex-none">
-            {Array.from({ length: pages }).map((_, i) => (
+            {Array.from({ length: dotCount }, (_, offset) => dotStart + offset).map((i) => (
               <button
                 key={i}
                 type="button"

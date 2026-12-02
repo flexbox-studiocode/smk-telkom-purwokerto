@@ -45,7 +45,8 @@ export default function MainLayout({ children, busy = false, className = '', cta
         {content}
         {!busy && showMarquees && <InnovationReveal />}
         {showSupportSections && <>
-        <StelaAISection variant="prestasi" className="bg-white py-6 lg:py-8" containerClassName="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" />
+        {/* The NEXA page is the chat itself; promoting it there is redundant (the floating widget hides there too). */}
+        {pathname !== '/nexa' && pathname !== '/stela' && <StelaAISection variant="prestasi" className="bg-white py-6 lg:py-8" containerClassName="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" />}
         <CTASection href={ctaHref} variant="fasilitas" containerClassName="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" />
         </>}
       </main>

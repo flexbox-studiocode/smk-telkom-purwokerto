@@ -21,7 +21,7 @@ const BkkAlumniSection = () => {
               key={alum.name}
               className="rounded-xl border border-dark-100 bg-white p-4 transition-all hover:-translate-y-1 hover:border-primary"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-start gap-3">
                 <ContentImage variant="orang" src={alum.image} alt={alum.name} loading="lazy" className="h-12 w-12 flex-shrink-0 rounded-full object-cover" />
                 <figcaption className="min-w-0">
                   <p className="font-heading text-[16.63px] font-extrabold leading-[normal] tracking-[.05em] text-dark-900">{alum.name}</p>
@@ -42,7 +42,7 @@ const BkkAlumniSection = () => {
             <li key={item}>
               <Link
                 to={`/bkk/panduan/${slugify(item)}`}
-                className="group flex items-center gap-3 py-1.5 text-[10.4px] font-bold leading-[normal] tracking-[.05em] text-dark-600 transition-colors hover:text-primary"
+                className="group flex items-center gap-3 py-1.5 text-xs font-bold lg:text-[10.4px] leading-[normal] tracking-[.05em] text-dark-600 transition-colors hover:text-primary"
               >
                 <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full border border-primary/30">
                   <Lightbulb className="h-3.5 w-3.5 text-primary" />

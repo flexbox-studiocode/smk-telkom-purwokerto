@@ -24,7 +24,7 @@ const PengumumanTimelineBar = ({ items = [], tampilkanLihatSemua = true }) => {
     {tampilkanLihatSemua && (
       <Link
         to="/pengumuman/timeline"
-        className="col-span-2 inline-flex items-center gap-2 font-heading text-[19.4px] font-bold leading-[normal] tracking-[.05em] text-primary hover:underline sm:col-span-4 lg:col-span-1 lg:justify-self-end"
+        className="col-span-2 inline-flex items-center gap-2 font-heading text-base font-bold sm:text-[19.4px] leading-[normal] tracking-[.05em] text-primary hover:underline sm:col-span-4 lg:col-span-1 lg:justify-self-end"
       >
         {t(pengumumanTimeline.linkText)}
         <ArrowRight className="h-4 w-4" />
