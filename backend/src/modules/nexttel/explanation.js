@@ -1,6 +1,8 @@
 import { noteRuntimeResult, resolveAiConfig } from '../../services/aiRuntimeConfig.js';
 import { AiProviderError } from '../../services/aiErrors.js';
 import { callAiProvider } from '../../services/aiProvider.js';
+import { recordUsageEvent } from '../../services/nexa/analyticsService.js';
+import { recordProviderLog } from '../../services/nexa/aiLogService.js';
 
 const LABELS = { RPL: 'Rekayasa Perangkat Lunak (RPL)', PG: 'Pengembangan Game (PG)', TKJ: 'Teknik Komputer dan Jaringan (TKJ)', TJAT: 'Teknik Jaringan Akses Telekomunikasi (TJAT)' };
 
@@ -42,12 +44,16 @@ export async function jelaskanHasil(result, language = 'id') {
   const config = await resolveAiConfig('nexttel');
   if (!config?.apiKey || config.disabled) return { ...fallback, explanationSource: 'fallback' };
   try {
-    const text = await callAiProvider(config, buildMessages(result, language), { timeoutMs: 15000 });
+    const { text, requestId, usage } = await callAiProvider(config, buildMessages(result, language), { timeoutMs: 15000, withMetadata: true });
     noteRuntimeResult('nexttel', config, 'OK');
+    recordUsageEvent({ feature: 'nexttel', operation: 'chat_completion', provider: config.provider, model: config.model, success: true, latencyMs: usage?.ms ?? null, inputTokens: usage?.inputTokens, outputTokens: usage?.outputTokens }).catch(() => {});
+    recordProviderLog({ feature: 'nexttel', operation: 'chat_completion', provider: config.provider, model: config.model, status: 'success', requestId, latencyMs: usage?.ms ?? null, inputTokens: usage?.inputTokens, outputTokens: usage?.outputTokens }).catch(() => {});
     return { ...fallback, explanation: text, explanationSource: 'provider' };
   } catch (error) {
-    // Scoring lokal tetap dikembalikan; status hanya dicatat untuk dashboard.
-    if (error instanceof AiProviderError) noteRuntimeResult('nexttel', config, error.code);
+    const code = error instanceof AiProviderError ? error.code : 'PROVIDER_UNAVAILABLE';
+    noteRuntimeResult('nexttel', config, code);
+    recordUsageEvent({ feature: 'nexttel', operation: 'chat_completion', provider: config.provider, model: config.model, success: false }).catch(() => {});
+    recordProviderLog({ feature: 'nexttel', operation: 'chat_completion', provider: config.provider, model: config.model, status: 'error', errorCategory: code, errorMessage: error?.detail || error?.message }).catch(() => {});
     return { ...fallback, explanationSource: 'fallback' };
   }
 }

@@ -11,6 +11,10 @@ import { noteRuntimeResult, resolveAiConfig } from '../services/aiRuntimeConfig.
 import { callAiProvider } from '../services/aiProvider.js';
 import { AiProviderError, AI_ERROR_CODES, httpStatusForCode, logProviderEvent, visitorMessageForCode } from '../services/aiErrors.js';
 import { hasilPenjelasan, jelaskanHasil } from '../modules/nexttel/explanation.js';
+import { ensureConversation, appendMessage } from '../services/nexa/conversationService.js';
+import { recordUsageEvent } from '../services/nexa/analyticsService.js';
+import { recordProviderLog } from '../services/nexa/aiLogService.js';
+import { classifyNexaTopic } from '../services/nexa/topicClassifier.js';
 
 export const aiRouter = express.Router();
 
@@ -85,11 +89,12 @@ export function buildPrompt(history, sesi) {
 
 // Kompatibilitas nama lama: pemanggilan provider kini melalui adapter bersama.
 // Timeout konfigurabel: konteks sekolah besar sehingga jawaban provider butuh
-// waktu lebih lama daripada panggilan chat biasa.
+// waktu lebih lama daripada panggilan chat biasa. Mengembalikan metadata aman
+// (durasi, token, requestId) untuk analitik; tanpa header/key/isi request.
 const STELA_TIMEOUT_MS = Number(process.env.STELA_TIMEOUT_MS || 30000);
 async function callProvider(config, messages) {
   if (!config?.apiKey) throw new AiProviderError(AI_ERROR_CODES.CREDENTIAL_MISSING, { provider: config?.provider, model: config?.model });
-  return callAiProvider(config, messages, { timeoutMs: STELA_TIMEOUT_MS });
+  return callAiProvider(config, messages, { timeoutMs: STELA_TIMEOUT_MS, withMetadata: true });
 }
 
 // Sesi tamu NEXA. Token acak disimpan di cookie httpOnly, hanya hash-nya yang
@@ -221,12 +226,33 @@ aiRouter.post('/stela', wajibSesiNexa, stelaLimit, asyncHandler(async (req, res)
     .slice(-8)
     .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
 
+  // Persistensi percakapan bersifat best-effort: kegagalan mencatat TIDAK boleh
+  // menggagalkan balasan. Klien mengirim ulang riwayat tiap request, jadi hanya
+  // pesan pengguna terakhir yang disimpan (mencegah duplikasi).
+  let konv = null;
   try {
-    const reply = await callProvider(config, buildPrompt(history, req.nexaSession));
+    konv = await ensureConversation(req.nexaSession, { provider: config.provider, model: config.model });
+  } catch (error) {
+    console.warn('[nexa-conversation] gagal menyiapkan percakapan', { code: error?.code });
+  }
+  const lastUser = [...history].reverse().find((m) => m.role === 'user');
+  const topic = classifyNexaTopic(lastUser?.content ?? '');
+  if (konv && lastUser) await appendMessage({ conversationId: konv.id, role: 'user', content: lastUser.content, topic });
+
+  const startedAt = Date.now();
+  try {
+    const { text: reply, requestId, usage } = await callProvider(config, buildPrompt(history, req.nexaSession));
+    const latencyMs = Date.now() - startedAt;
     noteRuntimeResult('stela', config, 'OK');
+    if (konv) {
+      await appendMessage({ conversationId: konv.id, role: 'assistant', content: reply, provider: config.provider, model: config.model, latencyMs, inputTokens: usage?.inputTokens, outputTokens: usage?.outputTokens });
+      await recordUsageEvent({ feature: 'stela', conversationId: konv.id, nexaUserId: req.nexaSession.nexaUserId, provider: config.provider, model: config.model, success: true, latencyMs, inputTokens: usage?.inputTokens, outputTokens: usage?.outputTokens });
+      await recordProviderLog({ feature: 'stela', operation: 'chat_completion', conversationId: konv.id, nexaUserId: req.nexaSession.nexaUserId, provider: config.provider, model: config.model, status: 'success', requestId, latencyMs, inputTokens: usage?.inputTokens, outputTokens: usage?.outputTokens });
+    }
     res.json({ reply, sumber: 'provider' });
   } catch (error) {
     const code = error instanceof AiProviderError ? error.code : AI_ERROR_CODES.PROVIDER_UNAVAILABLE;
+    const latencyMs = Date.now() - startedAt;
     noteRuntimeResult('stela', config, code);
     logProviderEvent('error', 'stela_provider_failed', {
       provider: config.provider,
@@ -236,6 +262,11 @@ aiRouter.post('/stela', wajibSesiNexa, stelaLimit, asyncHandler(async (req, res)
       requestId: error?.requestId,
       detail: error?.detail,
     });
+    if (konv) {
+      await appendMessage({ conversationId: konv.id, role: 'assistant', content: '', status: 'failed', provider: config.provider, model: config.model, errorCode: code, errorDetail: error?.detail, latencyMs });
+      await recordUsageEvent({ feature: 'stela', conversationId: konv.id, nexaUserId: req.nexaSession.nexaUserId, provider: config.provider, model: config.model, success: false, latencyMs });
+      await recordProviderLog({ feature: 'stela', operation: 'chat_completion', conversationId: konv.id, nexaUserId: req.nexaSession.nexaUserId, provider: config.provider, model: config.model, status: 'error', httpStatus: error?.status || null, errorCategory: code, errorMessage: error?.detail || error?.message, latencyMs });
+    }
     res.status(httpStatusForCode(code)).json({ error: visitorMessageForCode(code), code });
   }
 }));

@@ -18,6 +18,9 @@ ALTER TABLE `admins` ADD COLUMN `nexa_permissions` JSON NULL;
 ALTER TABLE `ai_provider_configs`
   MODIFY COLUMN `feature` ENUM('stela', 'nexttel', 'embedding') NOT NULL;
 
+ALTER TABLE `ai_daily_attempts`
+  MODIFY COLUMN `feature` ENUM('stela', 'nexttel', 'embedding') NOT NULL;
+
 -- 3. Pengaturan tunggal Knowledge Base / RAG.
 CREATE TABLE `nexa_ai_settings` (
   `id` BOOLEAN NOT NULL DEFAULT true,
