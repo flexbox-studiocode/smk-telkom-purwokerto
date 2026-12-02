@@ -28,6 +28,7 @@ jobs:
       - run: node scripts/uji-kredensial.mjs --build
       - run: npm run security:uji
       - run: npm run performa:uji
+      - run: npm run cache:uji
       - run: node scripts/uji-bundle.mjs
       - run: npm run ppdb:uji
       - run: node scripts/uji-spmb.mjs
