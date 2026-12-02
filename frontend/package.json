@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "animasi:uji": "node scripts/uji-animasi.mjs",
     "hero:uji": "node scripts/uji-floating-hero-structure.mjs",
+    "hall-of-fame:uji": "node scripts/uji-hall-carousel.mjs",
     "mobile:uji": "node scripts/uji-mobile-layout.mjs",
     "bahasa:halaman": "node scripts/uji-bahasa-halaman.mjs",
     "bahasa:uji": "node scripts/uji-bahasa.mjs && node scripts/uji-bahasa-portal.mjs && node scripts/uji-bahasa-konten.mjs",

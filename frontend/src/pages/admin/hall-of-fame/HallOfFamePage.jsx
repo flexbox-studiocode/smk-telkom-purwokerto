@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Award, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { AlertCircle, Award, Eye, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import PageHeader from '../../../components/dashboard/PageHeader';
 import StatusToast from '../../../components/dashboard/StatusToast';
 import ContentImage from '../../../components/ContentImage';
+import HallOfFameCard from '../../../components/hall-of-fame/HallOfFameCard';
 import AdminModal from '../shared/AdminModal';
 import HallOfFameForm from './HallOfFameForm';
 import {
@@ -194,10 +195,13 @@ const HallOfFamePage = () => {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
-                        <button type="button" onClick={() => setModal({ type: 'edit', item })} className="rounded-lg border border-dark-200 p-2 text-dark-600 hover:border-primary hover:text-primary" aria-label={`Edit ${item.nama}`}>
+                        <button type="button" onClick={() => setModal({ type: 'preview', item })} className="rounded-lg border border-dark-200 p-2 text-dark-600 hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label={`Lihat preview card ${item.nama}`} title="Preview card">
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button type="button" onClick={() => setModal({ type: 'edit', item })} className="rounded-lg border border-dark-200 p-2 text-dark-600 hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label={`Edit ${item.nama}`} title="Edit">
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                         </button>
-                        <button type="button" onClick={() => setModal({ type: 'delete', item })} className="rounded-lg border border-dark-200 p-2 text-dark-600 hover:border-primary hover:text-primary" aria-label={`Hapus ${item.nama}`}>
+                        <button type="button" onClick={() => setModal({ type: 'delete', item })} className="rounded-lg border border-dark-200 p-2 text-dark-600 hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label={`Hapus ${item.nama}`} title="Hapus">
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
@@ -217,6 +221,34 @@ const HallOfFamePage = () => {
           <HallOfFameForm key={modal.item?.id || 'new'} initialData={modal.item} onSubmit={handleSave} onCancel={closeModal} submitting={submitting} usedOrders={items} currentId={modal.item?.id ?? null} />
         </AdminModal>
       ) : null}
+
+      {modal?.type === 'preview' && (
+        <AdminModal title="Preview Card" description="Bentuk card yang tampil di halaman utama. Mode hanya-baca." onClose={closeModal} size="max-w-md">
+          <div className="flex flex-col items-center">
+            <div className="flex flex-wrap justify-center gap-2">
+              <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${modal.item.status === 'published' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+                {modal.item.status === 'published' ? 'Published' : 'Draft'}
+              </span>
+              <span className="inline-flex rounded-full bg-dark-100 px-2.5 py-1 text-[10px] font-bold text-dark-600">
+                {modal.item.jenisProfil === 'pelajar' ? 'Pelajar' : 'Alumni'}
+              </span>
+            </div>
+            <div className="mt-4 w-full max-w-[19rem]">
+              <HallOfFameCard person={modal.item} variant="preview" />
+            </div>
+            <p className="mt-4 text-center text-xs text-dark-500">
+              {modal.item.status === 'published' ? 'Profil ini sudah tampil di website publik.' : 'Profil draft belum tampil di website publik.'}
+            </p>
+          </div>
+          <div className="mt-6 flex flex-col-reverse gap-2 border-t border-dark-100 pt-4 sm:flex-row sm:justify-end">
+            <button type="button" onClick={closeModal} className="rounded-lg border border-dark-200 px-4 py-2.5 text-xs font-bold text-dark-600 hover:border-dark-400">Tutup</button>
+            <button type="button" onClick={() => setModal({ type: 'edit', item: modal.item })} className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-800">
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              Edit Profil
+            </button>
+          </div>
+        </AdminModal>
+      )}
 
       {modal?.type === 'delete' && (
         <AdminModal title="Hapus Profil" onClose={closeModal} size="max-w-md">
