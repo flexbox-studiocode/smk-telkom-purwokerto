@@ -388,7 +388,11 @@ const hallOfFameRow = {
   id: '66666666-6666-4666-8666-666666666666',
   nama: 'Alumni "Contoh"',
   slug: 'alumni-contoh',
+  jenisProfil: 'alumni',
   fotoUrl: 'https://example.test/alumni.jpg',
+  kelas: null,
+  prestasi: null,
+  aktivitasSekarang: null,
   tahunLulus: 2020,
   programKeahlian: 'RPL',
   jabatanSekarang: 'Software Engineer',
@@ -398,6 +402,7 @@ const hallOfFameRow = {
   linkedinUrl: 'https://linkedin.com/in/contoh',
   urutan: 1,
   status: 'published',
+  members: [],
   createdAt: new Date('2026-04-01T02:00:00.000Z'),
   updatedAt: new Date('2026-04-02T02:00:00.000Z'),
 };
@@ -421,6 +426,10 @@ const projectRow = {
   tanggal: new Date('2026-03-15T00:00:00.000Z'),
   urutan: 2,
   status: 'published',
+  members: [
+    { nama: 'Ara', kelas: 'XII RPL 1', programKeahlian: 'RPL', urutan: 1 },
+    { nama: 'Kiandra', kelas: 'XII RPL 2', programKeahlian: 'RPL', urutan: 2 },
+  ],
   createdAt: new Date('2026-03-16T02:00:00.000Z'),
   updatedAt: new Date('2026-03-17T02:00:00.000Z'),
 };
@@ -430,8 +439,11 @@ test('serializeJson mengekspor Hall of Fame dan Project Showcase sesuai allowlis
   assert.equal(json.data.hall_of_fame[0].nama, 'Alumni "Contoh"');
   assert.equal(json.data.hall_of_fame[0].tahunLulus, 2020);
   assert.equal(json.data.hall_of_fame[0].jabatanSekarang, 'Software Engineer');
+  assert.equal(json.data.hall_of_fame[0].jenisProfil, 'alumni');
   assert.equal(json.data.project_showcase[0].judul, 'Aplikasi Kasir <Pintar>');
   assert.equal(json.data.project_showcase[0].teknologi, 'React, Node.js, MySQL');
+  // Anggota tim diekspor sebagai relasi bersarang, berurutan.
+  assert.deepEqual(json.data.project_showcase[0].members.map((member) => member.nama), ['Ara', 'Kiandra']);
   // Field di luar allowlist tidak ikut.
   assert.equal(json.data.project_showcase[0].images, undefined);
 });
@@ -443,6 +455,10 @@ test('serializeSql menulis tabel Hall of Fame dan Project Showcase', () => {
   assert.ok(sql.includes(`'Alumni "Contoh"'`));
   assert.ok(sql.includes('2020'));
   assert.ok(sql.includes('React, Node.js, MySQL'));
+  // Baris anggota memakai FK project_id dan di-insert setelah proyek.
+  assert.match(sql, /INSERT INTO `student_project_members`/);
+  assert.ok(sql.indexOf('INSERT INTO `student_projects`') < sql.indexOf('INSERT INTO `student_project_members`'));
+  assert.ok(sql.includes("'Ara'"));
 });
 
 test('serializeMarkdownZip membuat berkas dan frontmatter kedua kategori baru', () => {
@@ -457,6 +473,9 @@ test('serializeMarkdownZip membuat berkas dan frontmatter kedua kategori baru', 
   const projectMd = entries.find((e) => e.name.includes('/project-showcase/')).data;
   assert.ok(projectMd.includes('demo_url: "https://demo.example.test"'));
   assert.ok(projectMd.includes('## Detail Proyek'));
+  assert.ok(projectMd.includes('## Anggota Tim'));
+  assert.ok(projectMd.includes('Ara'));
+  assert.ok(alumniMd.includes('profile_type: "alumni"'));
 });
 
 test('serializeWordPressWxr mengekspor kedua kategori baru dengan status dan postmeta', () => {
@@ -465,6 +484,8 @@ test('serializeWordPressWxr mengekspor kedua kategori baru dengan status dan pos
   assert.equal((xml.match(/<item>/g) || []).length, 2);
   assert.ok(xml.includes('smktelkom_alumni_position'));
   assert.ok(xml.includes('smktelkom_project_repository_url'));
+  assert.ok(xml.includes('smktelkom_hof_profile_type'));
+  assert.ok(xml.includes('smktelkom_project_member_1_name'));
   assert.ok(xml.includes('<category domain="category" nicename="hall-of-fame">'));
   assert.ok(xml.includes('<category domain="category" nicename="project-showcase-siswa">'));
   assert.match(xml, /<wp:post_status><!\[CDATA\[publish\]\]><\/wp:post_status>/);
