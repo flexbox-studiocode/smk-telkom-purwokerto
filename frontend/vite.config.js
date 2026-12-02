@@ -11,6 +11,10 @@ export default defineConfig({
     assetsInlineLimit: (file) => /\.(woff2|webp|avif|png|jpe?g)$/.test(file) ? false : undefined,
     rollupOptions: {
       output: {
+        // Hex hashes keep "<name>-<8 hex>.<ext>" distinguishable from unhashed public/ files,
+        // which the host's .htaccess (docs-cpanel/frontend.htaccess) relies on to apply
+        // immutable caching by filename. Checked by scripts/uji-cache.mjs.
+        hashCharacters: 'hex',
         // Only the always-needed framework is pinned; pinning animation libraries
         // caused Rolldown to merge shared runtime code into those chunks, which
         // pulled them into the initial bundle. Let lazy routes own them instead.

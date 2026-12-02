@@ -1,0 +1,51 @@
+# .htaccess for the frontend document root (Cloudflare -> LiteSpeed/cPanel).
+# Deploy scripts rsync with --exclude='.htaccess', so this file is applied by hand:
+# copy it to the docroot, or replace only the matching blocks in the live file.
+# Checked by frontend/scripts/uji-cache.mjs (npm run cache:uji).
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Backend paths are never handled by the SPA.
+  RewriteRule ^api/ - [L]
+  RewriteRule ^uploads/ - [L]
+  RewriteRule ^health$ - [L]
+  # A missing build file must stay a real 404. Rewriting it to app.html would hand
+  # HTML to a <script type=module> after a deploy instead of a clean chunk error.
+  RewriteRule ^assets/ - [L]
+
+  # Existing files (static assets, prerendered <route>/index.html) are served as-is.
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # SPA fallback for deep links without a prerendered file (admin, new content).
+  RewriteRule ^ /app.html [L]
+</IfModule>
+
+# Order matters: a later matching FilesMatch overrides an earlier one.
+# "Header set" (without "always") only touches 2xx responses, so 404s keep the
+# server's no-store and missing chunks are never cached.
+<IfModule mod_headers.c>
+  # 1) Unversioned static files from frontend/public (favicon.svg, icons.svg,
+  #    /assets/branding/*, /assets/nexttel/*, /videos/*, og-school.jpg, robots.txt,
+  #    sitemap.xml). They can change without a URL change: 1 hour fresh, then a
+  #    cheap 304 revalidation; stale copies may be served for a day while revalidating.
+  <FilesMatch "\.(js|mjs|css|woff2?|ttf|otf|svg|ico|webp|avif|png|jpe?g|gif|mp4|webm|json|txt|xml|glb|gltf|wasm)$">
+    Header set Cache-Control "public, max-age=3600, stale-while-revalidate=86400"
+  </FilesMatch>
+
+  # 2) Vite content-hashed build output: /assets/<name>-<8 hex>.<ext>. vite.config.js
+  #    sets hashCharacters: 'hex' so no unhashed public/ filename looks like this.
+  #    The URL changes whenever the content does, so it is cached for a year.
+  <FilesMatch "-[0-9a-f]{8}\.(js|mjs|css|woff2?|ttf|otf|svg|ico|webp|avif|png|jpe?g|gif|mp4|webm|json|glb|gltf|wasm)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # 3) HTML (index.html, prerendered <route>/index.html, app.html): revalidate on
+  #    every load so a new deploy (and its new asset URLs) is picked up immediately.
+  <FilesMatch "\.html$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+</IfModule>

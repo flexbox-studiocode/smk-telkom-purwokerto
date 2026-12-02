@@ -527,39 +527,23 @@ Karena shell SPA adalah `app.html` (mengikuti rewrite `frontend/vercel.json`),
 aturan `try_files`-nya adalah: **sajikan file/direktori yang ada; jika tidak ada,
 lompat ke `app.html`.**
 
-Contoh `.htaccess` di document root frontend (`public_html/...`):
+Isi `.htaccess` kanonik ada di [`frontend.htaccess`](frontend.htaccess) (SPA fallback +
+kebijakan cache). Deploy script memakai `--exclude='.htaccess'`, jadi file ini dipasang
+manual: salin ke document root, atau ganti hanya blok `mod_rewrite`/`mod_headers` pada
+file live. Validasi: `npm --prefix frontend run cache:uji`.
 
-```apache
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteBase /
+Kebijakan cache (diuji terhadap Cloudflare -> LiteSpeed):
 
-  # 1) Jangan pernah menangkap request backend (bila memakai reverse proxy Opsi B).
-  #    Untuk Opsi A (subdomain api.*), request /api/ tidak pernah sampai ke sini.
-  RewriteRule ^api/ - [L]
-  RewriteRule ^uploads/ - [L]
-  RewriteRule ^health$ - [L]
+| Resource | Cache-Control |
+|---|---|
+| `/assets/<nama>-<8 hex>.<ext>` (JS, CSS, font, gambar hasil build Vite) | `public, max-age=31536000, immutable` |
+| File `public/` tanpa hash (`favicon.svg`, `/assets/branding/*`, `/assets/nexttel/*`, `/videos/*`, `og-school.jpg`) | `public, max-age=3600, stale-while-revalidate=86400` |
+| HTML (`index.html`, `<route>/index.html`, `app.html`) | `public, max-age=0, must-revalidate` |
+| Aset build yang hilang (`/assets/*` tidak ada) | 404 asli, tidak di-cache (tidak di-rewrite ke `app.html`) |
+| API (`api-mainweb.*`) | `private, no-store` (diatur backend) |
 
-  # 2) Jika file atau direktori ada (mis. aset statis, /berita/index.html hasil prerender),
-  #    sajikan apa adanya.
-  RewriteCond %{REQUEST_FILENAME} -f [OR]
-  RewriteCond %{REQUEST_FILENAME} -d
-  RewriteRule ^ - [L]
-
-  # 3) Fallback SPA untuk URL yang tidak punya file statis (deep link, halaman admin).
-  RewriteRule ^ /app.html [L]
-</IfModule>
-
-# Cache aset ber-hash (meniru frontend/vercel.json)
-<IfModule mod_headers.c>
-  <FilesMatch "^.*\.(js|css|woff2?|svg|ico|webp|avif|png|jpe?g)$">
-    Header set Cache-Control "public, max-age=31536000, immutable"
-  </FilesMatch>
-  <FilesMatch "^(index\.html|app\.html)$">
-    Header set Cache-Control "public, max-age=0, must-revalidate"
-  </FilesMatch>
-</IfModule>
-```
+Jangan pernah memberi `immutable` pada file tanpa hash: perubahan file tersebut tidak
+akan sampai ke pengunjung sampai cache 1 tahun habis.
 
 Aturan ini:
 
