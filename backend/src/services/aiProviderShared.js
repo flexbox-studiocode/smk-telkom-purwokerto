@@ -133,6 +133,21 @@ async function resolveEndpoint(adapter, config, skipDnsCheck) {
   return endpoint;
 }
 
+// Mengubah metadata penggunaan provider ke bentuk internal. Mendukung Gemini
+// (`usageMetadata`), OpenAI (`usage`), dan Anthropic (`usage`). Selalu aman:
+// hanya angka token, bukan isi pesan.
+export function normalizeUsage(data) {
+  const g = data?.usageMetadata;
+  if (g) return { inputTokens: Number(g.promptTokenCount) || 0, outputTokens: Number(g.candidatesTokenCount) || 0 };
+  const u = data?.usage;
+  if (u) {
+    const input = Number(u.prompt_tokens ?? u.input_tokens) || 0;
+    const output = Number(u.completion_tokens ?? u.output_tokens) || 0;
+    if (input || output) return { inputTokens: input, outputTokens: output };
+  }
+  return null;
+}
+
 function wrapParseError(error, { provider, model, requestId, startedAt, eventPrefix }) {
   const code = error instanceof AiProviderError ? error.code : AI_ERROR_CODES.INVALID_PROVIDER_RESPONSE;
   logProviderEvent('warn', `${eventPrefix}_empty_response`, { provider, model, code, requestId, reason: error?.reason, ms: Date.now() - startedAt });
@@ -140,8 +155,12 @@ function wrapParseError(error, { provider, model, requestId, startedAt, eventPre
   return new AiProviderError(code, { provider, model, requestId, cause: error });
 }
 
-/** Menjalankan percakapan dan mengembalikan teks jawaban. */
-export async function generateResponse(adapter, config, messages, { timeoutMs = 25000, testOnly = false, skipDnsCheck = false, maxOutputTokens, eventPrefix = 'ai_provider' } = {}) {
+/**
+ * Menjalankan percakapan dan mengembalikan teks jawaban.
+ * `withMetadata` mengembalikan metadata aman (token/durasi/request ID), bukan
+ * header, key, atau isi request.
+ */
+export async function generateResponse(adapter, config, messages, { timeoutMs = 25000, testOnly = false, skipDnsCheck = false, maxOutputTokens, eventPrefix = 'ai_provider', withMetadata = false } = {}) {
   if (!config?.apiKey) throw new AiProviderError(AI_ERROR_CODES.CREDENTIAL_MISSING, { provider: adapter.id, model: config?.model });
   const endpoint = await resolveEndpoint(adapter, config, skipDnsCheck);
   const requestId = newRequestId();
@@ -149,11 +168,14 @@ export async function generateResponse(adapter, config, messages, { timeoutMs = 
   const budget = Number.isFinite(maxOutputTokens) ? maxOutputTokens : (testOnly ? TEST_MAX_OUTPUT_TOKENS : DEFAULT_MAX_OUTPUT_TOKENS);
   const request = adapter.buildChatRequest({ ...config, endpoint }, messages, { maxOutputTokens: budget, testOnly });
   const data = await sendProviderRequest(adapter, request, { timeoutMs, provider: adapter.id, model: config.model, requestId, startedAt, eventPrefix });
+  let text;
   try {
-    return adapter.parseChatResponse(data);
+    text = adapter.parseChatResponse(data);
   } catch (error) {
     throw wrapParseError(error, { provider: adapter.id, model: config.model, requestId, startedAt, eventPrefix });
   }
+  if (!withMetadata) return text;
+  return { text, requestId, provider: adapter.id, model: config.model, ms: Date.now() - startedAt, usage: normalizeUsage(data) };
 }
 
 /** Mengambil daftar model. Provider tanpa dukungan mengembalikan supported:false. */

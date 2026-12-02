@@ -10,33 +10,37 @@ enum ContentStatus {
   draft
   published
 }
+
 enum BkkStatus {
   aktif
   ditutup
 }
+
 enum PpdbStatus {
   menunggu
   diproses
   diterima
   ditolak
 }
+
 enum EventCategory {
   kegiatan
   akademik
   lomba
   karier
   lainnya
-  awal_pkl             @map("awal-pkl")
-  penilaian_siswa      @map("penilaian-siswa")
-  libur_akhir_semester @map("libur-akhir-semester")
-  cuti_bersama         @map("cuti-bersama")
+  awal_pkl              @map("awal-pkl")
+  penilaian_siswa       @map("penilaian-siswa")
+  libur_akhir_semester  @map("libur-akhir-semester")
+  cuti_bersama          @map("cuti-bersama")
   libur_tahun_pelajaran @map("libur-tahun-pelajaran")
-  hari_pertama_sekolah @map("hari-pertama-sekolah")
-  upacara_nasional     @map("upacara-nasional")
-  hut_smk              @map("hut-smk")
-  libur_ramadhan       @map("libur-ramadhan")
-  perkiraan_kelulusan  @map("perkiraan-kelulusan")
+  hari_pertama_sekolah  @map("hari-pertama-sekolah")
+  upacara_nasional      @map("upacara-nasional")
+  hut_smk               @map("hut-smk")
+  libur_ramadhan        @map("libur-ramadhan")
+  perkiraan_kelulusan   @map("perkiraan-kelulusan")
 }
+
 enum SpmbKind {
   jadwal
   timeline
@@ -45,18 +49,23 @@ enum SpmbKind {
   syarat
   statistik
 }
+
 enum AiFeature {
   stela
   nexttel
+  embedding
 }
+
 enum NexaCategory {
   sekolah
   instansi
 }
+
 enum AuthTokenPurpose {
   verify_email
   password_reset
 }
+
 // Status riwayat login admin. Nilai `active` belum tentu benar-benar aktif:
 // keaktifan sesungguhnya dihitung dari `expiresAt` dan keberadaan baris sesi.
 enum AdminLoginStatus {
@@ -65,6 +74,7 @@ enum AdminLoginStatus {
   expired
   revoked
 }
+
 // Alasan sesi berakhir, untuk audit. `password_reset` menandai sesi yang
 // diputus paksa saat sandi admin diubah.
 enum AdminLoginEndReason {
@@ -75,39 +85,46 @@ enum AdminLoginEndReason {
 }
 
 model Admin {
-  id        String   @id @default(uuid()) @db.Char(36)
-  userId    String   @unique @map("user_id") @db.Char(36)
-  nama      String   @db.VarChar(180)
-  createdAt DateTime @default(now()) @map("created_at")
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String   @id @default(uuid()) @db.Char(36)
+  userId          String   @unique @map("user_id") @db.Char(36)
+  nama            String   @db.VarChar(180)
+  // Daftar permission NEXA (mis. ["nexa.conversations.read"]). NULL/absen =
+  // admin lama dianggap berwenang penuh agar fitur tidak mati; isi array untuk
+  // membatasi. Nilai bukan rahasia dan tidak pernah mengubah autentikasi.
+  nexaPermissions Json?    @map("nexa_permissions")
+  createdAt       DateTime @default(now()) @map("created_at")
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@map("admins")
 }
 
 model User {
-  id            String      @id @default(uuid()) @db.Char(36)
-  email         String      @unique @db.VarChar(254)
-  passwordHash  String      @map("password_hash") @db.VarChar(255)
-  emailVerified DateTime?   @map("email_verified")
-  role          String      @default("applicant") @db.VarChar(30)
-  createdAt     DateTime    @default(now()) @map("created_at")
-  updatedAt     DateTime    @updatedAt @map("updated_at")
+  id            String              @id @default(uuid()) @db.Char(36)
+  email         String              @unique @db.VarChar(254)
+  passwordHash  String              @map("password_hash") @db.VarChar(255)
+  emailVerified DateTime?           @map("email_verified")
+  role          String              @default("applicant") @db.VarChar(30)
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
   admin         Admin?
   applications  Ppdb[]
   draft         PpdbDraft?
   sessions      Session[]
   authTokens    AuthToken[]
   loginHistory  AdminLoginHistory[]
+
   @@map("users")
 }
 
 model AuthToken {
-  id        String          @id @default(uuid()) @db.Char(36)
-  userId    String          @map("user_id") @db.Char(36)
-  tokenHash String          @unique @map("token_hash") @db.Char(64)
+  id        String           @id @default(uuid()) @db.Char(36)
+  userId    String           @map("user_id") @db.Char(36)
+  tokenHash String           @unique @map("token_hash") @db.Char(64)
   purpose   AuthTokenPurpose
-  expiresAt DateTime        @map("expires_at")
-  createdAt DateTime        @default(now()) @map("created_at")
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime         @map("expires_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, purpose])
   @@index([expiresAt])
   @@map("auth_tokens")
@@ -120,6 +137,7 @@ model Session {
   expiresAt DateTime @map("expires_at")
   createdAt DateTime @default(now()) @map("created_at")
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
@@ -134,33 +152,34 @@ model Session {
 // dengan unique constraint: ia tetap menunjuk ke sesi asal walau sesi itu sudah
 // dihapus, dan unique-nya mencegah satu sesi punya dua baris riwayat.
 model AdminLoginHistory {
-  id              String              @id @default(uuid()) @db.Char(36)
+  id              String               @id @default(uuid()) @db.Char(36)
   // Nullable + SetNull: menghapus user tidak menghapus jejak auditnya. Email
   // disimpan sebagai snapshot supaya identitas tetap terbaca setelah user hilang.
-  userId          String?             @map("user_id") @db.Char(36)
-  sessionId       String              @unique @map("session_id") @db.Char(36)
-  emailSnapshot   String              @map("email_snapshot") @db.VarChar(254)
-  deviceType      String              @default("unknown") @map("device_type") @db.VarChar(20)
-  deviceName      String              @map("device_name") @db.VarChar(120)
-  browser         String              @map("browser") @db.VarChar(80)
-  browserVersion  String?             @map("browser_version") @db.VarChar(40)
-  operatingSystem String              @map("operating_system") @db.VarChar(80)
-  osVersion       String?             @map("os_version") @db.VarChar(40)
+  userId          String?              @map("user_id") @db.Char(36)
+  sessionId       String               @unique @map("session_id") @db.Char(36)
+  emailSnapshot   String               @map("email_snapshot") @db.VarChar(254)
+  deviceType      String               @default("unknown") @map("device_type") @db.VarChar(20)
+  deviceName      String               @map("device_name") @db.VarChar(120)
+  browser         String               @map("browser") @db.VarChar(80)
+  browserVersion  String?              @map("browser_version") @db.VarChar(40)
+  operatingSystem String               @map("operating_system") @db.VarChar(80)
+  osVersion       String?              @map("os_version") @db.VarChar(40)
   // Metadata request; dibatasi aksesnya ke admin dan tidak dipakai sebagai
   // faktor autentikasi.
-  userAgent       String?             @map("user_agent") @db.VarChar(512)
-  ipAddress       String?             @map("ip_address") @db.VarChar(45)
-  loginAt         DateTime            @map("login_at")
-  lastActivityAt  DateTime?           @map("last_activity_at")
-  logoutAt        DateTime?           @map("logout_at")
-  expiresAt       DateTime            @map("expires_at")
-  revokedAt       DateTime?           @map("revoked_at")
-  revokedBy       String?             @map("revoked_by") @db.Char(36)
-  status          AdminLoginStatus    @default(active)
+  userAgent       String?              @map("user_agent") @db.VarChar(512)
+  ipAddress       String?              @map("ip_address") @db.VarChar(45)
+  loginAt         DateTime             @map("login_at")
+  lastActivityAt  DateTime?            @map("last_activity_at")
+  logoutAt        DateTime?            @map("logout_at")
+  expiresAt       DateTime             @map("expires_at")
+  revokedAt       DateTime?            @map("revoked_at")
+  revokedBy       String?              @map("revoked_by") @db.Char(36)
+  status          AdminLoginStatus     @default(active)
   endReason       AdminLoginEndReason? @map("end_reason")
-  createdAt       DateTime            @default(now()) @map("created_at")
-  updatedAt       DateTime            @updatedAt @map("updated_at")
-  user            User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+  user            User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+
   @@index([userId, loginAt])
   @@index([status, loginAt])
   @@index([loginAt])
@@ -177,22 +196,24 @@ model AdminLoginHistoryDeletion {
   deletedCount       Int      @map("deleted_count")
   deletedActiveCount Int      @default(0) @map("deleted_active_count")
   createdAt          DateTime @default(now()) @map("created_at")
+
   @@index([createdAt])
   @@map("admin_login_history_deletions")
 }
 
 model Berita {
-  id        String        @id @default(uuid()) @db.Char(36)
-  judul     String        @db.VarChar(255)
-  slug      String        @unique @db.VarChar(255)
-  ringkasan String?       @db.Text
-  konten    String        @db.LongText
-  gambarUrl String?       @map("gambar_url") @db.VarChar(2048)
-  penulis   String?       @db.VarChar(180)
-  status    ContentStatus @default(draft)
-  createdAt DateTime      @default(now()) @map("created_at")
-  updatedAt DateTime      @updatedAt @map("updated_at")
+  id        String            @id @default(uuid()) @db.Char(36)
+  judul     String            @db.VarChar(255)
+  slug      String            @unique @db.VarChar(255)
+  ringkasan String?           @db.Text
+  konten    String            @db.LongText
+  gambarUrl String?           @map("gambar_url") @db.VarChar(2048)
+  penulis   String?           @db.VarChar(180)
+  status    ContentStatus     @default(draft)
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
   slugAlias BeritaSlugAlias[]
+
   @@index([status, createdAt])
   @@map("berita")
 }
@@ -205,6 +226,7 @@ model BeritaSlugAlias {
   slug      String   @unique @db.VarChar(255)
   createdAt DateTime @default(now()) @map("created_at")
   berita    Berita   @relation(fields: [beritaId], references: [id], onDelete: Cascade)
+
   @@index([beritaId])
   @@map("berita_slug_alias")
 }
@@ -220,6 +242,7 @@ model Pengumuman {
   tanggal   DateTime?
   createdAt DateTime      @default(now()) @map("created_at")
   updatedAt DateTime      @updatedAt @map("updated_at")
+
   @@index([status, createdAt])
   @@map("pengumuman")
 }
@@ -237,6 +260,7 @@ model Prestasi {
   status       ContentStatus @default(draft)
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
+
   @@index([tanggal])
   @@index([status, tanggal])
   @@map("prestasi")
@@ -268,27 +292,28 @@ enum WordPressReviewStatus {
 }
 
 model WordPressImportJob {
-  id                 String            @id @default(uuid()) @db.Char(36)
-  originalFileName   String            @map("original_file_name") @db.VarChar(255)
-  sourceChecksum     String            @map("source_checksum") @db.Char(64)
-  fileSize           BigInt            @map("file_size")
-  status             WordPressJobStatus @default(uploaded)
-  totalSourceRecords Int               @default(0) @map("total_source_records")
-  candidateCount     Int               @default(0) @map("candidate_count")
-  beritaCount        Int               @default(0) @map("berita_count")
-  pengumumanCount    Int               @default(0) @map("pengumuman_count")
-  prestasiCount      Int               @default(0) @map("prestasi_count")
-  reviewCount        Int               @default(0) @map("review_count")
-  skippedCount       Int               @default(0) @map("skipped_count")
-  failedCount        Int               @default(0) @map("failed_count")
-  progress           Int               @default(0)
-  processedRows      Int               @default(0) @map("processed_rows")
-  errorSummary       String?           @map("error_summary") @db.Text
-  createdBy          String?           @map("created_by") @db.Char(36)
-  createdAt          DateTime          @default(now()) @map("created_at")
-  updatedAt          DateTime          @updatedAt @map("updated_at")
-  completedAt        DateTime?         @map("completed_at")
+  id                 String                 @id @default(uuid()) @db.Char(36)
+  originalFileName   String                 @map("original_file_name") @db.VarChar(255)
+  sourceChecksum     String                 @map("source_checksum") @db.Char(64)
+  fileSize           BigInt                 @map("file_size")
+  status             WordPressJobStatus     @default(uploaded)
+  totalSourceRecords Int                    @default(0) @map("total_source_records")
+  candidateCount     Int                    @default(0) @map("candidate_count")
+  beritaCount        Int                    @default(0) @map("berita_count")
+  pengumumanCount    Int                    @default(0) @map("pengumuman_count")
+  prestasiCount      Int                    @default(0) @map("prestasi_count")
+  reviewCount        Int                    @default(0) @map("review_count")
+  skippedCount       Int                    @default(0) @map("skipped_count")
+  failedCount        Int                    @default(0) @map("failed_count")
+  progress           Int                    @default(0)
+  processedRows      Int                    @default(0) @map("processed_rows")
+  errorSummary       String?                @map("error_summary") @db.Text
+  createdBy          String?                @map("created_by") @db.Char(36)
+  createdAt          DateTime               @default(now()) @map("created_at")
+  updatedAt          DateTime               @updatedAt @map("updated_at")
+  completedAt        DateTime?              @map("completed_at")
   items              WordPressArchiveItem[]
+
   @@unique([sourceChecksum], map: "wordpress_import_jobs_checksum_key")
   @@index([status, createdAt])
   @@index([createdBy, createdAt])
@@ -296,34 +321,35 @@ model WordPressImportJob {
 }
 
 model WordPressArchiveItem {
-  id               String                @id @default(uuid()) @db.Char(36)
-  jobId            String                @map("job_id") @db.Char(36)
-  sourceChecksum   String                @map("source_checksum") @db.Char(64)
-  wordpressId      BigInt                @map("wordpress_id")
-  sourcePostType   String                @default("post") @map("source_post_type") @db.VarChar(64)
-  sourcePostStatus String                @default("") @map("source_post_status") @db.VarChar(32)
-  sourceSlug       String?               @map("source_slug") @db.VarChar(255)
-  sourceUrl        String?               @map("source_url") @db.VarChar(2048)
-  sourceDate       DateTime?             @map("source_date")
-  sourceModified   DateTime?             @map("source_modified")
-  targetType       WordPressTargetType   @default(needs_review) @map("target_type")
-  title            String                @db.VarChar(255)
-  slug             String                @db.VarChar(255)
-  summary          String?               @db.Text
-  content          String?               @db.LongText
-  imageUrl         String?               @map("image_url") @db.VarChar(2048)
-  metadata         Json?                 @map("metadata")
-  reviewStatus     WordPressReviewStatus @default(pending_review) @map("review_status")
-  reviewNotes      String?               @map("review_notes") @db.Text
-  importStatus     String?               @map("import_status") @db.VarChar(32)
-  importedToId     String?               @map("imported_to_id") @db.Char(36)
-  importedAt       DateTime?             @map("imported_at")
-  reviewedBy       String?               @map("reviewed_by") @db.Char(36)
-  reviewedAt       DateTime?             @map("reviewed_at")
-  createdAt        DateTime              @default(now()) @map("created_at")
-  updatedAt        DateTime              @updatedAt @map("updated_at")
-  job              WordPressImportJob    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  id               String                     @id @default(uuid()) @db.Char(36)
+  jobId            String                     @map("job_id") @db.Char(36)
+  sourceChecksum   String                     @map("source_checksum") @db.Char(64)
+  wordpressId      BigInt                     @map("wordpress_id")
+  sourcePostType   String                     @default("post") @map("source_post_type") @db.VarChar(64)
+  sourcePostStatus String                     @default("") @map("source_post_status") @db.VarChar(32)
+  sourceSlug       String?                    @map("source_slug") @db.VarChar(255)
+  sourceUrl        String?                    @map("source_url") @db.VarChar(2048)
+  sourceDate       DateTime?                  @map("source_date")
+  sourceModified   DateTime?                  @map("source_modified")
+  targetType       WordPressTargetType        @default(needs_review) @map("target_type")
+  title            String                     @db.VarChar(255)
+  slug             String                     @db.VarChar(255)
+  summary          String?                    @db.Text
+  content          String?                    @db.LongText
+  imageUrl         String?                    @map("image_url") @db.VarChar(2048)
+  metadata         Json?                      @map("metadata")
+  reviewStatus     WordPressReviewStatus      @default(pending_review) @map("review_status")
+  reviewNotes      String?                    @map("review_notes") @db.Text
+  importStatus     String?                    @map("import_status") @db.VarChar(32)
+  importedToId     String?                    @map("imported_to_id") @db.Char(36)
+  importedAt       DateTime?                  @map("imported_at")
+  reviewedBy       String?                    @map("reviewed_by") @db.Char(36)
+  reviewedAt       DateTime?                  @map("reviewed_at")
+  createdAt        DateTime                   @default(now()) @map("created_at")
+  updatedAt        DateTime                   @updatedAt @map("updated_at")
+  job              WordPressImportJob         @relation(fields: [jobId], references: [id], onDelete: Cascade)
   revisions        WordPressArchiveRevision[]
+
   @@unique([sourceChecksum, wordpressId])
   @@index([jobId, targetType])
   @@index([reviewStatus, targetType])
@@ -333,13 +359,14 @@ model WordPressArchiveItem {
 }
 
 model WordPressArchiveRevision {
-  id        String   @id @default(uuid()) @db.Char(36)
-  itemId    String   @map("item_id") @db.Char(36)
-  actorId   String?  @map("actor_id") @db.Char(36)
-  action    String   @db.VarChar(48)
+  id        String               @id @default(uuid()) @db.Char(36)
+  itemId    String               @map("item_id") @db.Char(36)
+  actorId   String?              @map("actor_id") @db.Char(36)
+  action    String               @db.VarChar(48)
   changes   Json?
-  createdAt DateTime @default(now()) @map("created_at")
+  createdAt DateTime             @default(now()) @map("created_at")
   item      WordPressArchiveItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
   @@index([itemId, createdAt])
   @@map("wordpress_archive_revisions")
 }
@@ -358,6 +385,7 @@ model WordPressArchiveDeletion {
   detail            Json?
   deletedBy         String?  @map("deleted_by") @db.Char(36)
   createdAt         DateTime @default(now()) @map("created_at")
+
   @@index([createdAt])
   @@map("wordpress_archive_deletions")
 }
@@ -375,6 +403,7 @@ model Bkk {
   logoUrl         String?   @map("logo_url") @db.VarChar(2048)
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
+
   @@index([status, deadline])
   @@map("bkk")
 }
@@ -402,6 +431,7 @@ model Ppdb {
   createdAt      DateTime   @default(now()) @map("created_at")
   updatedAt      DateTime   @updatedAt @map("updated_at")
   user           User?      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
   @@index([status, createdAt])
   @@map("ppdb")
 }
@@ -412,47 +442,50 @@ model PpdbDraft {
   nilai     Json     @default("{}")
   updatedAt DateTime @updatedAt @map("updated_at")
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@map("ppdb_drafts")
 }
 
 model Event {
-  id              String        @id @default(uuid()) @db.Char(36)
-  judul           String        @db.VarChar(180)
-  ringkasan       String        @default("") @db.VarChar(500)
-  deskripsi       String        @db.Text
-  kategori        EventCategory @default(kegiatan)
-  tanggalMulai    DateTime      @map("tanggal_mulai") @db.Date
-  waktuMulai      String?       @map("waktu_mulai") @db.VarChar(8)
-  tanggalSelesai  DateTime?     @map("tanggal_selesai") @db.Date
-  waktuSelesai    String?       @map("waktu_selesai") @db.VarChar(8)
-  lokasi          String        @default("") @db.VarChar(240)
-  penyelenggara   String        @default("") @db.VarChar(160)
-  gambarUrl       String?       @map("gambar_url") @db.VarChar(2048)
-  linkInformasi   String?       @map("link_informasi") @db.VarChar(2048)
-  status          ContentStatus @default(draft)
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
+  id             String        @id @default(uuid()) @db.Char(36)
+  judul          String        @db.VarChar(180)
+  ringkasan      String        @default("") @db.VarChar(500)
+  deskripsi      String        @db.Text
+  kategori       EventCategory @default(kegiatan)
+  tanggalMulai   DateTime      @map("tanggal_mulai") @db.Date
+  waktuMulai     String?       @map("waktu_mulai") @db.VarChar(8)
+  tanggalSelesai DateTime?     @map("tanggal_selesai") @db.Date
+  waktuSelesai   String?       @map("waktu_selesai") @db.VarChar(8)
+  lokasi         String        @default("") @db.VarChar(240)
+  penyelenggara  String        @default("") @db.VarChar(160)
+  gambarUrl      String?       @map("gambar_url") @db.VarChar(2048)
+  linkInformasi  String?       @map("link_informasi") @db.VarChar(2048)
+  status         ContentStatus @default(draft)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
   @@index([status, tanggalMulai])
   @@map("events")
 }
 
 model SpmbInformation {
-  id                  String        @id @default(uuid()) @db.Char(36)
-  jenis               SpmbKind
-  judul               String        @db.VarChar(180)
-  deskripsi           String        @db.Text
-  urutan              Int           @default(1)
-  tanggalMulai        DateTime?     @map("tanggal_mulai") @db.Date
-  tanggalSelesai      DateTime?     @map("tanggal_selesai") @db.Date
-  tanggalSeleksi      DateTime?     @map("tanggal_seleksi") @db.Date
-  tanggalPengumuman   DateTime?     @map("tanggal_pengumuman") @db.Date
-  ikon                String?       @db.VarChar(30)
-  tautanUrl           String?       @map("tautan_url") @db.VarChar(2048)
-  sumberUrl           String?       @map("sumber_url") @db.VarChar(2048)
-  status              ContentStatus @default(draft)
-  kuotaTotal          Int?          @map("kuota_total")
-  createdAt           DateTime      @default(now()) @map("created_at")
-  updatedAt           DateTime      @updatedAt @map("updated_at")
+  id                String        @id @default(uuid()) @db.Char(36)
+  jenis             SpmbKind
+  judul             String        @db.VarChar(180)
+  deskripsi         String        @db.Text
+  urutan            Int           @default(1)
+  tanggalMulai      DateTime?     @map("tanggal_mulai") @db.Date
+  tanggalSelesai    DateTime?     @map("tanggal_selesai") @db.Date
+  tanggalSeleksi    DateTime?     @map("tanggal_seleksi") @db.Date
+  tanggalPengumuman DateTime?     @map("tanggal_pengumuman") @db.Date
+  ikon              String?       @db.VarChar(30)
+  tautanUrl         String?       @map("tautan_url") @db.VarChar(2048)
+  sumberUrl         String?       @map("sumber_url") @db.VarChar(2048)
+  status            ContentStatus @default(draft)
+  kuotaTotal        Int?          @map("kuota_total")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
   @@index([jenis, status, urutan])
   @@map("spmb_information")
 }
@@ -471,6 +504,7 @@ model SiteSettings {
   newsPageSize Int      @map("news_page_size")
   revision     Int      @default(1)
   updatedAt    DateTime @updatedAt @map("updated_at")
+
   @@map("site_settings")
 }
 
@@ -478,27 +512,29 @@ model AiDailyAttempt {
   feature  AiFeature
   day      DateTime  @db.Date
   attempts Int
+
   @@id([feature, day])
   @@map("ai_daily_attempts")
 }
 
 model AiProviderConfig {
-  id                String     @id @default(uuid()) @db.Char(36)
-  feature           AiFeature  @unique
-  displayName       String?    @map("display_name") @db.VarChar(80)
-  provider          String     @db.VarChar(40)
-  endpoint          String?    @db.VarChar(2048)
-  model             String     @db.VarChar(180)
-  encryptedApiKey   String?    @map("encrypted_api_key") @db.Text
-  encryptionVersion String?    @map("encryption_version") @db.VarChar(20)
-  enabled           Boolean    @default(false)
+  id                String    @id @default(uuid()) @db.Char(36)
+  feature           AiFeature @unique
+  displayName       String?   @map("display_name") @db.VarChar(80)
+  provider          String    @db.VarChar(40)
+  endpoint          String?   @db.VarChar(2048)
+  model             String    @db.VarChar(180)
+  encryptedApiKey   String?   @map("encrypted_api_key") @db.Text
+  encryptionVersion String?   @map("encryption_version") @db.VarChar(20)
+  enabled           Boolean   @default(false)
   // Hasil pemeriksaan terakhir terhadap konfigurasi tersimpan: 'OK' atau kode
   // AiProviderError. null = belum pernah diverifikasi sejak terakhir diubah.
-  lastCheckCode     String?    @map("last_check_code") @db.VarChar(40)
-  lastCheckedAt     DateTime?  @map("last_checked_at")
-  updatedBy         String?    @map("updated_by") @db.Char(36)
-  createdAt         DateTime   @default(now()) @map("created_at")
-  updatedAt         DateTime   @updatedAt @map("updated_at")
+  lastCheckCode     String?   @map("last_check_code") @db.VarChar(40)
+  lastCheckedAt     DateTime? @map("last_checked_at")
+  updatedBy         String?   @map("updated_by") @db.Char(36)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
   @@map("ai_provider_configs")
 }
 
@@ -506,6 +542,7 @@ model SiteVisitor {
   visitorHash String   @map("visitor_hash") @db.VarChar(128)
   day         DateTime @db.Date
   createdAt   DateTime @default(now()) @map("created_at")
+
   @@id([visitorHash, day])
   @@map("site_visitors")
 }
@@ -515,21 +552,25 @@ model SiteVisitor {
 // tetap tersedia untuk admin sampai masa retensi berakhir atau dihapus manual.
 // Tidak ada token sesi maupun API key yang disimpan di sini.
 model NexaUser {
-  id             String       @id @default(uuid()) @db.Char(36)
+  id             String             @id @default(uuid()) @db.Char(36)
   // Kunci idempotensi dari klien. Mencegah profil ganda saat pengguna menekan
   // submit berulang atau request diulang karena jaringan putus.
-  requestKey     String?      @unique @map("request_key") @db.VarChar(64)
-  fullName       String       @map("full_name") @db.VarChar(100)
-  phone          String       @db.VarChar(20)
-  age            Int          @db.UnsignedTinyInt
+  requestKey     String?            @unique @map("request_key") @db.VarChar(64)
+  fullName       String             @map("full_name") @db.VarChar(100)
+  phone          String             @db.VarChar(20)
+  age            Int                @db.UnsignedTinyInt
   category       NexaCategory
-  organization   String?      @db.VarChar(100)
-  consentAt      DateTime     @map("consent_at")
-  consentVersion String       @map("consent_version") @db.VarChar(40)
-  retentionUntil DateTime     @map("retention_until")
-  createdAt      DateTime     @default(now()) @map("created_at")
-  updatedAt      DateTime     @updatedAt @map("updated_at")
+  organization   String?            @db.VarChar(100)
+  consentAt      DateTime           @map("consent_at")
+  consentVersion String             @map("consent_version") @db.VarChar(40)
+  retentionUntil DateTime           @map("retention_until")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
   sessions       NexaSession[]
+  conversations  NexaConversation[]
+  usageEvents    NexaUsageEvent[]
+  providerLogs   NexaProviderLog[]
+
   @@index([createdAt])
   @@index([category, createdAt])
   @@index([retentionUntil])
@@ -539,20 +580,276 @@ model NexaUser {
 // Sesi chat tamu NEXA. Baris sesi memang hanya hidup selama sesi berlaku;
 // profil pengguna di nexa_users TIDAK ikut dihapus saat sesi berakhir.
 model NexaSession {
-  id           String       @id @default(uuid()) @db.Char(36)
+  id           String            @id @default(uuid()) @db.Char(36)
   // Profil pemilik sesi. Nullable agar baris lama tetap valid bila profilnya
   // sudah dihapus sesuai kebijakan retensi.
-  nexaUserId   String?      @map("nexa_user_id") @db.Char(36)
-  tokenHash    String       @unique @map("token_hash") @db.Char(64)
-  fullName     String       @map("full_name") @db.VarChar(100)
-  phone        String       @db.VarChar(20)
-  age          Int          @db.UnsignedTinyInt
+  nexaUserId   String?           @map("nexa_user_id") @db.Char(36)
+  tokenHash    String            @unique @map("token_hash") @db.Char(64)
+  fullName     String            @map("full_name") @db.VarChar(100)
+  phone        String            @db.VarChar(20)
+  age          Int               @db.UnsignedTinyInt
   category     NexaCategory
-  organization String?      @db.VarChar(100)
-  expiresAt    DateTime     @map("expires_at")
-  createdAt    DateTime     @default(now()) @map("created_at")
-  user         NexaUser?    @relation(fields: [nexaUserId], references: [id], onDelete: SetNull)
+  organization String?           @db.VarChar(100)
+  expiresAt    DateTime          @map("expires_at")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  user         NexaUser?         @relation(fields: [nexaUserId], references: [id], onDelete: SetNull)
+  conversation NexaConversation?
+
   @@index([expiresAt])
   @@index([nexaUserId])
   @@map("nexa_sessions")
+}
+
+/**
+ * ── Modul Manajemen AI NEXA ──
+ */
+
+enum NexaConversationStatus {
+  active
+  closed
+  expired
+}
+
+enum NexaMessageRole {
+  user
+  assistant
+  system
+}
+
+enum NexaMessageStatus {
+  sent
+  failed
+}
+
+enum NexaOperation {
+  chat_completion
+  embedding
+  retrieval
+  document_indexing
+  provider_test
+}
+
+enum NexaLogStatus {
+  success
+  error
+}
+
+enum NexaKnowledgeSourceType {
+  upload
+  url
+}
+
+enum NexaKnowledgeStatus {
+  uploaded
+  processing
+  indexed
+  failed
+  disabled
+}
+
+// Percakapan NEXA. Satu baris per sesi chat; menyimpan ringkasan untuk daftar
+// admin tanpa perlu memuat semua pesan. Isi pesan ada di nexa_messages.
+model NexaConversation {
+  id             String                 @id @default(uuid()) @db.Char(36)
+  sessionId      String                 @unique @map("session_id") @db.Char(36)
+  nexaUserId     String?                @map("nexa_user_id") @db.Char(36)
+  fullName       String                 @map("full_name") @db.VarChar(100)
+  phone          String                 @db.VarChar(20)
+  age            Int                    @db.UnsignedTinyInt
+  category       NexaCategory
+  organization   String?                @db.VarChar(100)
+  status         NexaConversationStatus @default(active)
+  provider       String?                @db.VarChar(40)
+  model          String?                @db.VarChar(180)
+  topicCounts    Json?                  @map("topic_counts")
+  messageCount   Int                    @default(0) @map("message_count")
+  // Tanggal bisnis Asia/Jakarta (tengah malam UTC) agar agregasi harian stabil.
+  day            DateTime               @db.Date
+  startedAt      DateTime               @default(now()) @map("started_at")
+  lastActivityAt DateTime               @default(now()) @map("last_activity_at")
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
+  session        NexaSession            @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user           NexaUser?              @relation(fields: [nexaUserId], references: [id], onDelete: SetNull)
+  messages       NexaMessage[]
+  usageEvents    NexaUsageEvent[]
+  providerLogs   NexaProviderLog[]
+
+  @@index([day])
+  @@index([lastActivityAt])
+  @@index([provider, model])
+  @@index([status, lastActivityAt])
+  @@index([nexaUserId, lastActivityAt])
+  @@map("nexa_conversations")
+}
+
+// Pesan percakapan. `topic` diisi saat simpan (klasifikasi lokal, privasi aman)
+// agar analitik topik cukup GROUP BY tanpa memuat seluruh isi percakapan.
+model NexaMessage {
+  id             String            @id @default(uuid()) @db.Char(36)
+  conversationId String            @map("conversation_id") @db.Char(36)
+  role           NexaMessageRole
+  content        String            @db.LongText
+  topic          String?           @db.VarChar(40)
+  status         NexaMessageStatus @default(sent)
+  provider       String?           @db.VarChar(40)
+  model          String?           @db.VarChar(180)
+  errorCode      String?           @map("error_code") @db.VarChar(60)
+  errorDetail    String?           @map("error_detail") @db.Text
+  latencyMs      Int?              @map("latency_ms")
+  inputTokens    Int?              @map("input_tokens")
+  outputTokens   Int?              @map("output_tokens")
+  // Referensi Knowledge Base bila jawaban berasal dari RAG: [{ documentId, title, chunkId, score }]
+  references     Json?             @map("references")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  conversation   NexaConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([role, createdAt])
+  @@index([topic])
+  @@map("nexa_messages")
+}
+
+// Ringkasan penggunaan untuk analitik. Satu baris per request chat/embedding.
+model NexaUsageEvent {
+  id             String            @id @default(uuid()) @db.Char(36)
+  feature        AiFeature
+  operation      NexaOperation     @default(chat_completion)
+  conversationId String?           @map("conversation_id") @db.Char(36)
+  nexaUserId     String?           @map("nexa_user_id") @db.Char(36)
+  provider       String?           @db.VarChar(40)
+  model          String?           @db.VarChar(180)
+  success        Boolean           @default(true)
+  latencyMs      Int?              @map("latency_ms")
+  inputTokens    Int?              @map("input_tokens")
+  outputTokens   Int?              @map("output_tokens")
+  day            DateTime          @db.Date
+  createdAt      DateTime          @default(now()) @map("created_at")
+  conversation   NexaConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  user           NexaUser?         @relation(fields: [nexaUserId], references: [id], onDelete: SetNull)
+
+  @@index([day])
+  @@index([feature, day])
+  @@index([nexaUserId, day])
+  @@index([conversationId])
+  @@index([provider, day])
+  @@index([model, day])
+  @@index([operation, day])
+  @@map("nexa_usage_events")
+}
+
+// Log teknis provider AI. Tidak pernah memuat API key, header, token sesi,
+// password, atau isi percakapan. Pesan error disanitasi sebelum disimpan.
+model NexaProviderLog {
+  id             String            @id @default(uuid()) @db.Char(36)
+  requestId      String?           @map("request_id") @db.VarChar(40)
+  feature        AiFeature
+  operation      NexaOperation
+  provider       String?           @db.VarChar(40)
+  model          String?           @db.VarChar(180)
+  status         NexaLogStatus     @default(success)
+  httpStatus     Int?              @map("http_status")
+  latencyMs      Int?              @map("latency_ms")
+  inputTokens    Int?              @map("input_tokens")
+  outputTokens   Int?              @map("output_tokens")
+  costEstimate   Decimal?          @map("cost_estimate") @db.Decimal(12, 6)
+  errorCategory  String?           @map("error_category") @db.VarChar(60)
+  errorMessage   String?           @map("error_message") @db.Text
+  conversationId String?           @map("conversation_id") @db.Char(36)
+  nexaUserId     String?           @map("nexa_user_id") @db.Char(36)
+  day            DateTime          @db.Date
+  createdAt      DateTime          @default(now()) @map("created_at")
+  conversation   NexaConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  user           NexaUser?         @relation(fields: [nexaUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([provider, createdAt])
+  @@index([model, createdAt])
+  @@index([operation, createdAt])
+  @@index([errorCategory, createdAt])
+  @@index([requestId])
+  @@map("nexa_provider_logs")
+}
+
+// Dokumen sumber Knowledge Base. File disimpan privat; status proses indexing
+// dilacak agar admin tahu progres/kegagalan.
+model NexaKnowledgeDocument {
+  id                String                  @id @default(uuid()) @db.Char(36)
+  title             String                  @db.VarChar(255)
+  sourceType        NexaKnowledgeSourceType @map("source_type")
+  fileName          String?                 @map("file_name") @db.VarChar(255)
+  mimeType          String?                 @map("mime_type") @db.VarChar(120)
+  fileSize          BigInt?                 @map("file_size")
+  fileKey           String?                 @map("file_key") @db.VarChar(512)
+  sourceUrl         String?                 @map("source_url") @db.VarChar(2048)
+  status            NexaKnowledgeStatus     @default(uploaded)
+  statusMessage     String?                 @map("status_message") @db.Text
+  enabled           Boolean                 @default(true)
+  embeddingProvider String?                 @map("embedding_provider") @db.VarChar(40)
+  embeddingModel    String?                 @map("embedding_model") @db.VarChar(180)
+  chunkSize         Int                     @default(800) @map("chunk_size")
+  chunkOverlap      Int                     @default(100) @map("chunk_overlap")
+  chunkCount        Int                     @default(0) @map("chunk_count")
+  lastIndexedAt     DateTime?               @map("last_indexed_at")
+  uploadedBy        String?                 @map("uploaded_by") @db.Char(36)
+  createdAt         DateTime                @default(now()) @map("created_at")
+  updatedAt         DateTime                @updatedAt @map("updated_at")
+  chunks            NexaKnowledgeChunk[]
+
+  @@index([status])
+  @@index([enabled, status])
+  @@index([createdAt])
+  @@map("nexa_knowledge_documents")
+}
+
+// Potongan teks + embedding. `embedding` = array float ternormalisasi (JSON)
+// dengan model/provider pencatat agar vektor beda model tidak pernah tercampur.
+model NexaKnowledgeChunk {
+  id                String                @id @default(uuid()) @db.Char(36)
+  documentId        String                @map("document_id") @db.Char(36)
+  chunkIndex        Int                   @map("chunk_index")
+  content           String                @db.LongText
+  embedding         Json
+  embeddingProvider String                @map("embedding_provider") @db.VarChar(40)
+  embeddingModel    String                @map("embedding_model") @db.VarChar(180)
+  tokenEstimate     Int?                  @map("token_estimate")
+  createdAt         DateTime              @default(now()) @map("created_at")
+  document          NexaKnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+  @@index([embeddingModel])
+  @@map("nexa_knowledge_chunks")
+}
+
+// Pengaturan tunggal Knowledge Base / RAG.
+model NexaAiSetting {
+  id                  Boolean  @id @default(true)
+  ragEnabled          Boolean  @default(false) @map("rag_enabled")
+  embeddingProvider   String?  @map("embedding_provider") @db.VarChar(40)
+  embeddingModel      String?  @map("embedding_model") @db.VarChar(180)
+  retrievalTopK       Int      @default(5) @map("retrieval_top_k")
+  similarityThreshold Float    @default(0.35) @map("similarity_threshold")
+  maxContextChars     Int      @default(6000) @map("max_context_chars")
+  chunkSize           Int      @default(800) @map("chunk_size")
+  chunkOverlap        Int      @default(100) @map("chunk_overlap")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("nexa_ai_settings")
+}
+
+// Audit aktivitas admin pada modul NEXA (hanya aksi yang mengubah data).
+model NexaAuditLog {
+  id          String   @id @default(uuid()) @db.Char(36)
+  actorUserId String?  @map("actor_user_id") @db.Char(36)
+  action      String   @db.VarChar(60)
+  targetType  String?  @map("target_type") @db.VarChar(40)
+  targetId    String?  @map("target_id") @db.Char(36)
+  detail      Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([action, createdAt])
+  @@index([createdAt])
+  @@map("nexa_audit_logs")
 }

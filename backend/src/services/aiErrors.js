@@ -23,6 +23,11 @@ export const AI_ERROR_CODES = Object.freeze({
   DECRYPTION_FAILED: 'DECRYPTION_FAILED',
   CREDENTIAL_MISSING: 'CREDENTIAL_MISSING',
   CONFIG_DISABLED: 'CONFIG_DISABLED',
+  EMBEDDING_UNSUPPORTED: 'EMBEDDING_UNSUPPORTED',
+  EMBEDDING_FAILED: 'EMBEDDING_FAILED',
+  RETRIEVAL_FAILED: 'RETRIEVAL_FAILED',
+  KNOWLEDGE_EXTRACTION_FAILED: 'KNOWLEDGE_EXTRACTION_FAILED',
+  KNOWLEDGE_INDEX_FAILED: 'KNOWLEDGE_INDEX_FAILED',
 });
 
 const FALLBACK_CODE = AI_ERROR_CODES.PROVIDER_UNAVAILABLE;
@@ -69,6 +74,10 @@ export function redactSecrets(text, secrets = []) {
     .replace(/Bearer\s+[^\s"']+/gi, 'Bearer [disensor]')
     .replace(/([?&](key|api_key|apikey|token)=)[^&\s"']+/gi, '$1[disensor]');
 }
+
+// Teks aman untuk log teknis: disensor lalu dipotong. Dipakai log provider
+// persisten agar tidak pernah menyimpan secret atau pesan provider yang panjang.
+export const sanitizeLogText = (text, secrets = []) => redactSecrets(text, secrets).slice(0, 2000);
 
 export function providerErrorDetail(bodyText, secrets) {
   const raw = String(bodyText ?? '').trim();
@@ -171,6 +180,11 @@ const ADMIN_MESSAGES = Object.freeze({
   [AI_ERROR_CODES.DECRYPTION_FAILED]: 'API key tersimpan tidak dapat didekripsi. Masukkan API key baru.',
   [AI_ERROR_CODES.CREDENTIAL_MISSING]: 'API key belum dikonfigurasi.',
   [AI_ERROR_CODES.CONFIG_DISABLED]: 'Layanan sedang dinonaktifkan.',
+  [AI_ERROR_CODES.EMBEDDING_UNSUPPORTED]: 'Provider ini belum mendukung embedding. Pilih provider embedding lain.',
+  [AI_ERROR_CODES.EMBEDDING_FAILED]: 'Pembuatan embedding gagal.',
+  [AI_ERROR_CODES.RETRIEVAL_FAILED]: 'Pencarian Knowledge Base gagal.',
+  [AI_ERROR_CODES.KNOWLEDGE_EXTRACTION_FAILED]: 'Teks dokumen tidak dapat diekstrak.',
+  [AI_ERROR_CODES.KNOWLEDGE_INDEX_FAILED]: 'Proses indexing dokumen gagal.',
 });
 
 const VISITOR_MESSAGES = Object.freeze({
