@@ -2366,13 +2366,19 @@ export const adminMenu = [
       { label: 'Audit Konten', to: '/dashboard/wordpress/audit', icon: 'wordpressAudit' },
     ],
   },
+  {
+    label: 'Konten Sekolah',
+    icon: 'schoolContent',
+    children: [
+      { label: 'BKK', to: '/dashboard/bkk', icon: 'bkk' },
+      { label: 'Berita', to: '/dashboard/berita', icon: 'berita' },
+      { label: 'Pengumuman', to: '/dashboard/pengumuman', icon: 'pengumuman' },
+      { label: 'Calendar of Events', to: '/dashboard/kalender', icon: 'kalender' },
+    ],
+  },
   { label: 'Manajemen SPMB', to: '/dashboard/spmb', icon: 'ppdb' },
   { label: 'Informasi SPMB', to: '/dashboard/informasi-spmb', icon: 'informasiSpmb' },
   { label: 'Prestasi', to: '/dashboard/prestasi', icon: 'prestasi' },
-  { label: 'BKK', to: '/dashboard/bkk', icon: 'bkk' },
-  { label: 'Berita', to: '/dashboard/berita', icon: 'berita' },
-  { label: 'Pengumuman', to: '/dashboard/pengumuman', icon: 'pengumuman' },
-  { label: 'Calendar of Events', to: '/dashboard/kalender', icon: 'kalender' },
   { label: 'Data Pengguna NEXA', to: '/dashboard/data-pengguna-nexa', icon: 'dataPenggunaNexa' },
   { label: 'Pengaturan AI', to: '/dashboard/pengaturan-ai', icon: 'pengaturanAi' },
   // Riwayat Login sengaja diletakkan paling bawah: item audit, bukan navigasi harian.
