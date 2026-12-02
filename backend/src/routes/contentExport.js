@@ -18,9 +18,14 @@ export const contentExportRouter = express.Router();
 contentExportRouter.use(requireAuth, requireAdmin);
 
 // Export bisa berat (query penuh + serialisasi), jadi dibatasi per menit.
-const exportLimit = rateLimit({
+// Pada mode tes dinaikkan agar suite dapat memanggil endpoint berulang.
+const MAX_EXPORT_REQUESTS_PER_MINUTE = 10;
+const isTestMode = () => String(process.env.NODE_ENV || '').toLowerCase() === 'test'
+  || String(process.env.CONTENT_EXPORT_TEST_MODE || '').toLowerCase() === 'true';
+const exportLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: 10,
+  limit: MAX_EXPORT_REQUESTS_PER_MINUTE,
+  skip: () => isTestMode(),
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Terlalu banyak permintaan export. Coba lagi nanti.', code: 'rate_limited' },
@@ -51,7 +56,7 @@ const exportSchema = z.object({
   return true;
 }, { message: 'Tanggal awal tidak boleh melebihi tanggal akhir.', path: ['dateFrom'] });
 
-contentExportRouter.get('/counts', exportLimit, asyncHandler(async (req, res) => {
+contentExportRouter.get('/counts', exportLimiter, asyncHandler(async (req, res) => {
   const query = countsSchema.parse({
     categories: req.query.categories
       ? String(req.query.categories).split(',').map((value) => value.trim()).filter(Boolean)
@@ -67,7 +72,7 @@ contentExportRouter.get('/counts', exportLimit, asyncHandler(async (req, res) =>
   res.json({ data: result });
 }));
 
-contentExportRouter.post('/', exportLimit, asyncHandler(async (req, res) => {
+contentExportRouter.post('/', exportLimiter, asyncHandler(async (req, res) => {
   const input = exportSchema.parse(req.body);
   const { buffer, filename, contentType, total } = await buildContentExport(input);
   // Berkas berisi konten CMS: jangan pernah disimpan cache publik.
