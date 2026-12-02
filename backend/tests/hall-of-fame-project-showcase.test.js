@@ -5,7 +5,12 @@
 // aman dijalankan berulang pada database lokal.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import os from 'node:os';
+import path from 'node:path';
 import argon2 from 'argon2';
+
+// Isolasi berkas unggahan test dari folder produksi/lokal.
+process.env.UPLOAD_ROOT = process.env.UPLOAD_ROOT_TEST || path.join(os.tmpdir(), 'smk-hof-project-test-uploads');
 
 const { app } = await import('../src/app.js');
 const { prisma, closeDatabase } = await import('../src/db.js');
@@ -22,7 +27,7 @@ function makeClient() {
   return {
     async request(path, options = {}) {
       const headers = { ...(options.headers || {}) };
-      if (options.body && !headers['content-type']) headers['content-type'] = 'application/json';
+      if (options.body && typeof options.body === 'string' && !headers['content-type']) headers['content-type'] = 'application/json';
       const csrf = jar.get('csrf_token');
       if (options.method && !['GET', 'HEAD'].includes(options.method) && csrf) headers['x-csrf-token'] = csrf;
       const cookie = [...jar.entries()].map(([key, value]) => `${key}=${value}`).join('; ');
@@ -352,4 +357,93 @@ test('data proyek lama dengan namaSiswa tetap terbaca sebagai anggota', async ()
   assert.equal(patched.status, 200, patched.text);
   assert.equal(patched.body.data.members.length, 1);
   assert.equal(patched.body.data.members[0].nama, 'Siswa Legacy');
+});
+
+// ── Regresi: URL gambar tersimpan, publish, edit parsial ──
+
+test('unggah foto/logo Hall of Fame lalu publish dan edit tanpa kehilangan URL', async () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const uploadImage = async (name) => {
+    const form = new FormData();
+    form.append('file', new Blob([png], { type: 'image/png' }), name);
+    const res = await admin.request('/api/uploads/content', { method: 'POST', body: form });
+    assert.equal(res.status, 201, res.text);
+    assert.match(res.body.url, /^https?:\/\/.+\/uploads\/content-images\/[0-9a-f-]+\.png$/);
+    return res.body.url;
+  };
+  const fotoUrl = await uploadImage('alumni.png');
+  const logoInstansiUrl = await uploadImage('logo.png');
+  const created = await admin.request('/api/hall-of-fame', {
+    method: 'POST',
+    body: JSON.stringify(alumniPayload({
+      slug: `${PREFIX}alumni-gambar`, urutan: 596, status: 'draft', fotoUrl, logoInstansiUrl,
+    })),
+  });
+  assert.equal(created.status, 201, created.text);
+  assert.equal(created.body.data.fotoUrl, fotoUrl);
+  assert.equal(created.body.data.logoInstansiUrl, logoInstansiUrl);
+
+  const published = await admin.request(`/api/hall-of-fame/${created.body.data.id}`, {
+    method: 'PATCH', body: JSON.stringify({ status: 'published' }),
+  });
+  assert.equal(published.status, 200, published.text);
+  assert.equal(published.body.data.fotoUrl, fotoUrl);
+  assert.equal(published.body.data.logoInstansiUrl, logoInstansiUrl);
+
+  const publicDetail = await makeClient().request(`/api/hall-of-fame/${PREFIX}alumni-gambar`);
+  assert.equal(publicDetail.status, 200, publicDetail.text);
+  assert.equal(publicDetail.body.data.fotoUrl, fotoUrl);
+  assert.equal(publicDetail.body.data.logoInstansiUrl, logoInstansiUrl);
+
+  const edited = await admin.request(`/api/hall-of-fame/${created.body.data.id}`, {
+    method: 'PATCH', body: JSON.stringify({ deskripsi: '<p>Deskripsi diubah</p>' }),
+  });
+  assert.equal(edited.status, 200, edited.text);
+  assert.equal(edited.body.data.fotoUrl, fotoUrl);
+  assert.equal(edited.body.data.logoInstansiUrl, logoInstansiUrl);
+
+  const cleared = await admin.request(`/api/hall-of-fame/${created.body.data.id}`, {
+    method: 'PATCH', body: JSON.stringify({ fotoUrl: null, logoInstansiUrl: null }),
+  });
+  assert.equal(cleared.status, 200, cleared.text);
+  assert.equal(cleared.body.data.fotoUrl, null);
+  assert.equal(cleared.body.data.logoInstansiUrl, null);
+});
+
+test('PATCH parsial proyek mempertahankan thumbnail, gambar utama, galeri, dan anggota', async () => {
+  const created = await admin.request('/api/admin/student-projects', {
+    method: 'POST',
+    body: JSON.stringify(projectPayload({
+      slug: `${PREFIX}proyek-gambar`,
+      thumbnailUrl: 'https://cdn.example.test/thumbnail.jpg',
+      gambarUtamaUrl: 'https://cdn.example.test/utama.jpg',
+      programKeahlian: 'TKJ',
+      images: [
+        { imageUrl: 'https://cdn.example.test/galeri-1.jpg', altText: 'Satu', urutan: 0 },
+        { imageUrl: 'https://cdn.example.test/galeri-2.jpg', altText: 'Dua', urutan: 1 },
+      ],
+      members: [{ nama: 'Kiandra', kelas: 'XII', programKeahlian: 'TKJ', urutan: 0 }],
+    })),
+  });
+  assert.equal(created.status, 201, created.text);
+  // Label lama TKJ dinormalkan ke TKJT, termasuk program anggota.
+  assert.equal(created.body.data.programKeahlian, 'TKJT');
+  assert.equal(created.body.data.members[0].programKeahlian, 'TKJT');
+
+  const edited = await admin.request(`/api/admin/student-projects/${created.body.data.id}`, {
+    method: 'PATCH', body: JSON.stringify({ ringkasan: 'Ringkasan diubah.' }),
+  });
+  assert.equal(edited.status, 200, edited.text);
+  assert.equal(edited.body.data.thumbnailUrl, 'https://cdn.example.test/thumbnail.jpg');
+  assert.equal(edited.body.data.gambarUtamaUrl, 'https://cdn.example.test/utama.jpg');
+  assert.deepEqual(edited.body.data.images.map((image) => image.imageUrl), ['https://cdn.example.test/galeri-1.jpg', 'https://cdn.example.test/galeri-2.jpg']);
+  assert.equal(edited.body.data.members[0].nama, 'Kiandra');
+
+  const thumbnailOnly = await admin.request(`/api/admin/student-projects/${created.body.data.id}`, {
+    method: 'PATCH', body: JSON.stringify({ thumbnailUrl: 'https://cdn.example.test/thumbnail-baru.jpg' }),
+  });
+  assert.equal(thumbnailOnly.status, 200, thumbnailOnly.text);
+  assert.equal(thumbnailOnly.body.data.thumbnailUrl, 'https://cdn.example.test/thumbnail-baru.jpg');
+  assert.equal(thumbnailOnly.body.data.gambarUtamaUrl, 'https://cdn.example.test/utama.jpg');
+  assert.equal(thumbnailOnly.body.data.images.length, 2);
 });

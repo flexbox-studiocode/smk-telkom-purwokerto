@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Code, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import PageHeader from '../../../components/dashboard/PageHeader';
 import StatusToast from '../../../components/dashboard/StatusToast';
+import ContentImage from '../../../components/ContentImage';
 import AdminModal from '../shared/AdminModal';
 import ProjectShowcaseForm from './ProjectShowcaseForm';
 import {
@@ -170,7 +171,7 @@ const ProjectShowcasePage = () => {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {item.thumbnailUrl || item.gambarUtamaUrl ? (
-                          <img src={item.thumbnailUrl || item.gambarUtamaUrl} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+                          <ContentImage src={item.thumbnailUrl || item.gambarUtamaUrl} alt={item.judul} className="h-12 w-16 shrink-0 rounded-lg object-cover" />
                         ) : (
                           <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg bg-dark-100 text-dark-400"><Code className="h-5 w-5" aria-hidden="true" /></span>
                         )}

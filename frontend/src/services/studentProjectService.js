@@ -38,10 +38,16 @@ async function upload(file) {
   return uploaded.url;
 }
 
-const parse = async (data) => {
-  const normalizeProgram = (value) => value === 'TKJ' ? 'TKJT' : value;
-  const thumbnailUrl = (await upload(data.thumbnail_file)) || nullable(data.thumbnailUrl);
-  const gambarUtamaUrl = (await upload(data.gambar_utama_file)) || nullable(data.gambarUtamaUrl);
+const normalizeProgram = (value) => value === 'TKJ' ? 'TKJT' : value;
+
+// `mode` menentukan cakupan payload:
+// - `full` : create (semua field wajib dikirim).
+// - `save` : simpan dari modal edit; perubahan gambar & galeri ikut.
+const parse = async (data, mode = 'full') => {
+  const thumbnailFileUrl = await upload(data.thumbnail_file);
+  const mainFileUrl = await upload(data.gambar_utama_file);
+  const thumbnailUrl = thumbnailFileUrl || nullable(data.thumbnailUrl);
+  const gambarUtamaUrl = mainFileUrl || nullable(data.gambarUtamaUrl);
   const images = [];
   // Unggahan galeri berurutan menjaga urutan tampil.
   for (const [index, image] of (data.images || []).entries()) {
@@ -57,7 +63,19 @@ const parse = async (data) => {
       urutan: Number(member.urutan ?? index) || 0,
     }))
     .filter((member) => member.nama);
-  return {
+
+  // Perbandingan dengan data awal menentukan apakah galeri/anggota berubah.
+  // Tanpa perubahan, `images`/`members` tidak dikirim sehingga relasi existing
+  // di server tidak diganti dan URL lama tidak mungkin hilang.
+  const initialImages = (data.initialImages || []).map((image) => image.imageUrl).filter(Boolean);
+  const nextImages = images.map((image) => image.imageUrl);
+  const imagesChanged = nextImages.length !== initialImages.length
+    || nextImages.some((url, index) => url !== initialImages[index]);
+  const initialMembers = JSON.stringify((data.initialMembers || []).map((member) => [member.nama, member.kelas, member.programKeahlian]).filter(([nama]) => nama));
+  const nextMembers = JSON.stringify(members.map((member) => [member.nama, member.kelas, member.programKeahlian]));
+  const membersChanged = mode === 'save' && initialMembers !== nextMembers;
+
+  const payload = {
     judul: String(data.judul || '').trim(),
     slug: String(data.slug || '').trim(),
     thumbnailUrl,
@@ -78,6 +96,9 @@ const parse = async (data) => {
     images,
     members,
   };
+  if (mode === 'save' && !membersChanged) delete payload.members;
+  if (mode === 'save' && !imagesChanged) delete payload.images;
+  return payload;
 };
 
 const asList = (response) => ({ data: response.data ?? [], pagination: response.pagination ?? { total: response.data?.length ?? 0 } });
@@ -105,12 +126,12 @@ export async function getStudentProjectBySlug(slug) {
 }
 
 export async function createStudentProject(data) {
-  const response = await api.post('/api/admin/student-projects', await parse(data));
+  const response = await api.post('/api/admin/student-projects', await parse(data, 'full'));
   return response.data;
 }
 
 export async function updateStudentProject(id, data) {
-  const response = await api.patch(`/api/admin/student-projects/${encodeURIComponent(id)}`, await parse(data));
+  const response = await api.patch(`/api/admin/student-projects/${encodeURIComponent(id)}`, await parse(data, 'save'));
   return response.data;
 }
 

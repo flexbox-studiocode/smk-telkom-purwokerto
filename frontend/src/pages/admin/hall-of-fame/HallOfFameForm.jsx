@@ -22,6 +22,7 @@ const HallOfFameForm = ({ initialData, onSubmit, onCancel, submitting, usedOrder
     ...emptyHallOfFame,
     ...initialData,
     jenisProfil: initialData?.jenisProfil === 'pelajar' ? 'pelajar' : 'alumni',
+    programKeahlian: initialData?.programKeahlian === 'TKJ' ? 'TKJT' : (initialData?.programKeahlian ?? ''),
     tahunLulus: initialData?.tahunLulus ?? '',
     urutan: initialData?.urutan ?? 0,
     status: initialData?.status === 'published' ? 'published' : 'draft',

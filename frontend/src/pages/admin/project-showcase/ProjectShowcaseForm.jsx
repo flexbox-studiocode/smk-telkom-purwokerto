@@ -17,12 +17,19 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
   const [form, setForm] = useState(() => ({
     ...emptyStudentProject,
     ...initialData,
+    programKeahlian: initialData?.programKeahlian === 'TKJ' ? 'TKJT' : (initialData?.programKeahlian ?? ''),
     tanggal: toDateKey(initialData?.tanggal) || '',
     urutan: initialData?.urutan ?? 0,
     status: initialData?.status === 'published' ? 'published' : 'draft',
     teknologi: Array.isArray(initialData?.teknologi) ? initialData.teknologi.join(', ') : (initialData?.teknologi || ''),
     images: (initialData?.images || []).map((image) => ({ imageUrl: image.imageUrl || '', altText: image.altText || '', file: null })),
     members: (initialData?.members || []).map((member) => ({
+      nama: member.nama || '',
+      kelas: member.kelas || '',
+      programKeahlian: member.programKeahlian === 'TKJ' ? 'TKJT' : (member.programKeahlian || ''),
+    })),
+    initialImages: (initialData?.images || []).map((image) => ({ imageUrl: image.imageUrl || '', altText: image.altText || '' })),
+    initialMembers: (initialData?.members || []).map((member) => ({
       nama: member.nama || '',
       kelas: member.kelas || '',
       programKeahlian: member.programKeahlian === 'TKJ' ? 'TKJT' : (member.programKeahlian || ''),
@@ -92,6 +99,8 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
       members: form.members
         .filter((member) => member.nama.trim())
         .map((member, index) => ({ ...member, urutan: index })),
+      initialImages: form.initialImages,
+      initialMembers: form.initialMembers,
     });
     if (submitError) setErrors({ submit: submitError });
   };
