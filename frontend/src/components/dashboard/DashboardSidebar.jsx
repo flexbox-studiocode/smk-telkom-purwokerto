@@ -23,7 +23,6 @@ import {
   ChartNoAxesColumn,
   BookOpen,
   ScrollText,
-  Sparkles,
 } from 'lucide-react';
 import Logo from '../Logo';
 import { adminMenu, adminSekolah } from '../../data/dummyData';
@@ -51,7 +50,6 @@ const ikon = {
   wordpressAudit: ClipboardCheck,
   pengaturanAi: Bot,
   dataPenggunaNexa: Users,
-  managementAi: Sparkles,
   nexaConversations: MessagesSquare,
   nexaAnalytics: ChartNoAxesColumn,
   nexaKnowledge: BookOpen,
