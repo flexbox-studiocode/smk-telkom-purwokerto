@@ -2369,17 +2369,20 @@ export const adminMenu = [
   {
     label: 'Konten Sekolah',
     icon: 'schoolContent',
+    // Urutan submenu disengaja dan wajib dipertahankan: Prestasi, Berita,
+    // Pengumuman, BKK, Calendar of Events, Export Konten. Jangan diurutkan
+    // berdasarkan alfabet.
     children: [
-      { label: 'BKK', to: '/dashboard/bkk', icon: 'bkk' },
+      { label: 'Prestasi', to: '/dashboard/prestasi', icon: 'prestasi' },
       { label: 'Berita', to: '/dashboard/berita', icon: 'berita' },
       { label: 'Pengumuman', to: '/dashboard/pengumuman', icon: 'pengumuman' },
+      { label: 'BKK', to: '/dashboard/bkk', icon: 'bkk' },
       { label: 'Calendar of Events', to: '/dashboard/kalender', icon: 'kalender' },
       { label: 'Export Konten', to: '/dashboard/export-konten', icon: 'contentExport' },
     ],
   },
   { label: 'Manajemen SPMB', to: '/dashboard/spmb', icon: 'ppdb' },
   { label: 'Informasi SPMB', to: '/dashboard/informasi-spmb', icon: 'informasiSpmb' },
-  { label: 'Prestasi', to: '/dashboard/prestasi', icon: 'prestasi' },
   { label: 'Data Pengguna NEXA', to: '/dashboard/data-pengguna-nexa', icon: 'dataPenggunaNexa' },
   { label: 'Pengaturan AI', to: '/dashboard/pengaturan-ai', icon: 'pengaturanAi' },
   // Riwayat Login sengaja diletakkan paling bawah: item audit, bukan navigasi harian.
