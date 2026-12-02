@@ -28,7 +28,18 @@ function serializeValue(def, spec, row) {
 }
 
 function serializeRecord(def, row) {
-  return Object.fromEntries(def.fields.map((spec) => [spec.field, serializeValue(def, spec, row)]));
+  const record = Object.fromEntries(def.fields.map((spec) => [spec.field, serializeValue(def, spec, row)]));
+  // Relasi (anggota tim) dikirim sebagai array bersarang pada record induk.
+  for (const relation of def.relations || []) {
+    record[relation.field] = (row[relation.field] || []).map((item) => ({
+      id: item.id ?? null,
+      nama: item.nama ?? null,
+      kelas: item.kelas ?? null,
+      programKeahlian: item.programKeahlian ?? null,
+      urutan: item.urutan ?? null,
+    }));
+  }
+  return record;
 }
 
 /**

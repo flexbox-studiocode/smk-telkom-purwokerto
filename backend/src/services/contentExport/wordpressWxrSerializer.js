@@ -74,7 +74,11 @@ function buildContentHtml(def, row) {
   const image = row.gambarUrl || row.logoUrl || row.fotoUrl || row.thumbnailUrl || row.gambarUtamaUrl;
   if (def.key === 'hall_of_fame') {
     const parts = [
+      row.jenisProfil ? `<p><strong>Jenis Profil:</strong> ${xmlEscape(String(row.jenisProfil))}</p>` : '',
       `<p><strong>Nama:</strong> ${xmlEscape(row.nama)}</p>`,
+      row.kelas ? `<p><strong>Kelas:</strong> ${xmlEscape(row.kelas)}</p>` : '',
+      row.prestasi ? `<p><strong>Prestasi:</strong> ${xmlEscape(row.prestasi)}</p>` : '',
+      row.aktivitasSekarang ? `<p><strong>Aktivitas Sekarang:</strong> ${xmlEscape(row.aktivitasSekarang)}</p>` : '',
       row.tahunLulus ? `<p><strong>Tahun Lulus:</strong> ${xmlEscape(row.tahunLulus)}</p>` : '',
       row.programKeahlian ? `<p><strong>Program Keahlian:</strong> ${xmlEscape(row.programKeahlian)}</p>` : '',
       row.jabatanSekarang ? `<p><strong>Jabatan:</strong> ${xmlEscape(row.jabatanSekarang)}</p>` : '',
@@ -89,13 +93,17 @@ function buildContentHtml(def, row) {
     const parts = [
       row.kategori ? `<p><strong>Kategori:</strong> ${xmlEscape(row.kategori)}</p>` : '',
       row.programKeahlian ? `<p><strong>Program Keahlian:</strong> ${xmlEscape(row.programKeahlian)}</p>` : '',
-      row.namaSiswa ? `<p><strong>Siswa:</strong> ${xmlEscape(row.namaSiswa)}</p>` : '',
       row.namaTim ? `<p><strong>Tim:</strong> ${xmlEscape(row.namaTim)}</p>` : '',
+      row.namaSiswa ? `<p><strong>Siswa:</strong> ${xmlEscape(row.namaSiswa)}</p>` : '',
       row.teknologi ? `<p><strong>Teknologi:</strong> ${xmlEscape(row.teknologi)}</p>` : '',
       row.demoUrl ? `<p><strong>Demo:</strong> <a href="${xmlEscape(row.demoUrl)}">${xmlEscape(row.demoUrl)}</a></p>` : '',
       row.repositoryUrl ? `<p><strong>Repository:</strong> <a href="${xmlEscape(row.repositoryUrl)}">${xmlEscape(row.repositoryUrl)}</a></p>` : '',
     ].filter(Boolean);
     if (row.ringkasan) parts.push(`<p>${row.ringkasan}</p>`);
+    if (Array.isArray(row.members) && row.members.length > 0) {
+      const memberItems = row.members.map((member, index) => `<li><strong>${xmlEscape(member.nama)}</strong>${[member.kelas, member.programKeahlian].filter(Boolean).length ? ` - ${xmlEscape([member.kelas, member.programKeahlian].filter(Boolean).join(' / '))}` : ''}</li>`).join('');
+      parts.push(`<h3>Anggota Tim</h3><ol>${memberItems}</ol>`);
+    }
     if (row.deskripsi) parts.push(`<div>${row.deskripsi}</div>`);
     if (image) parts.push(`<p><img src="${xmlEscape(image)}" alt="${xmlEscape(row.judul)}" /></p>`);
     return parts.join('\n');
@@ -188,6 +196,11 @@ function extraMeta(def, row) {
     if (row.programKeahlian) metas.push(postmeta('smktelkom_alumni_program', row.programKeahlian));
     if (row.jabatanSekarang) metas.push(postmeta('smktelkom_alumni_position', row.jabatanSekarang));
     if (row.namaInstansi) metas.push(postmeta('smktelkom_alumni_institution', row.namaInstansi));
+    if (row.jenisProfil) metas.push(postmeta('smktelkom_hof_profile_type', String(row.jenisProfil)));
+    if (row.kelas) metas.push(postmeta('smktelkom_hof_class', row.kelas));
+    if (row.prestasi) metas.push(postmeta('smktelkom_hof_achievement', row.prestasi));
+    if (row.aktivitasSekarang) metas.push(postmeta('smktelkom_hof_current_activity', row.aktivitasSekarang));
+    if (row.urutan !== undefined && row.urutan !== null) metas.push(postmeta('smktelkom_hof_order', String(row.urutan)));
     if (row.linkedinUrl) metas.push(postmeta('smktelkom_alumni_linkedin_url', row.linkedinUrl));
   }
   if (def.key === 'project_showcase') {
@@ -198,6 +211,14 @@ function extraMeta(def, row) {
     if (row.teknologi) metas.push(postmeta('smktelkom_project_technology', row.teknologi));
     if (row.demoUrl) metas.push(postmeta('smktelkom_project_demo_url', row.demoUrl));
     if (row.repositoryUrl) metas.push(postmeta('smktelkom_project_repository_url', row.repositoryUrl));
+    if (row.urutan !== undefined && row.urutan !== null) metas.push(postmeta('smktelkom_project_order', String(row.urutan)));
+    if (Array.isArray(row.members)) metas.push(postmeta('smktelkom_project_members_count', String(row.members.length)));
+    (row.members || []).forEach((member, index) => {
+      metas.push(postmeta(`smktelkom_project_member_${index + 1}_name`, member.nama));
+      if (member.kelas) metas.push(postmeta(`smktelkom_project_member_${index + 1}_class`, member.kelas));
+      if (member.programKeahlian) metas.push(postmeta(`smktelkom_project_member_${index + 1}_program`, member.programKeahlian));
+      if (member.urutan !== undefined && member.urutan !== null) metas.push(postmeta(`smktelkom_project_member_${index + 1}_order`, String(member.urutan)));
+    });
   }
   if (def.key === 'events') {
     if (row.kategori) metas.push(postmeta('smktelkom_event_category', eventCategoryApiValue(row.kategori)));

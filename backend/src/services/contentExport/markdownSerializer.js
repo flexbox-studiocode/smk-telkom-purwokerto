@@ -44,6 +44,10 @@ function frontmatter(def, row) {
   if (row.perusahaan) lines.push(`company: ${yamlString(row.perusahaan)}`);
   if (row.penulis) lines.push(`author: ${yamlString(row.penulis)}`);
   if (def.key === 'hall_of_fame') {
+    if (row.jenisProfil) lines.push(`profile_type: ${yamlString(String(row.jenisProfil))}`);
+    if (row.kelas) lines.push(`class: ${yamlString(row.kelas)}`);
+    if (row.prestasi) lines.push(`achievement: ${yamlString(row.prestasi)}`);
+    if (row.aktivitasSekarang) lines.push(`current_activity: ${yamlString(row.aktivitasSekarang)}`);
     if (row.tahunLulus) lines.push(`graduation_year: ${yamlString(row.tahunLulus)}`);
     if (row.programKeahlian) lines.push(`program: ${yamlString(row.programKeahlian)}`);
     if (row.jabatanSekarang) lines.push(`current_position: ${yamlString(row.jabatanSekarang)}`);
@@ -53,6 +57,7 @@ function frontmatter(def, row) {
   if (def.key === 'project_showcase') {
     if (row.kategori) lines.push(`project_category: ${yamlString(row.kategori)}`);
     if (row.programKeahlian) lines.push(`program: ${yamlString(row.programKeahlian)}`);
+    if (Array.isArray(row.members) && row.members.length > 0) lines.push(`members_count: ${yamlString(row.members.length)}`);
     if (row.namaSiswa) lines.push(`student: ${yamlString(row.namaSiswa)}`);
     if (row.namaTim) lines.push(`team: ${yamlString(row.namaTim)}`);
     if (row.demoUrl) lines.push(`demo_url: ${yamlString(row.demoUrl)}`);
@@ -136,15 +141,20 @@ function bodyFor(def, row) {
       blocks.push(row.deskripsi.trim());
     }
   } else if (def.key === 'hall_of_fame') {
-    blocks.push('## Detail Alumni\n');
-    const detail = [['Nama', row.nama], ['Tahun Lulus', row.tahunLulus], ['Program Keahlian', row.programKeahlian], ['Jabatan', row.jabatanSekarang], ['Instansi', row.namaInstansi], ['LinkedIn', row.linkedinUrl], ['Status', row.status]].filter(([, value]) => value !== null && value !== undefined && value !== '');
+    const isPelajar = String(row.jenisProfil ?? '') === 'pelajar';
+    blocks.push(isPelajar ? '## Detail Pelajar\n' : '## Detail Alumni\n');
+    const detail = [['Jenis Profil', row.jenisProfil], ['Nama', row.nama], ['Kelas', row.kelas], ['Prestasi', row.prestasi], ['Aktivitas Sekarang', row.aktivitasSekarang], ['Tahun Lulus', row.tahunLulus], ['Program Keahlian', row.programKeahlian], ['Jabatan', row.jabatanSekarang], ['Instansi', row.namaInstansi], ['Urutan', row.urutan], ['LinkedIn', row.linkedinUrl], ['Status', row.status]].filter(([, value]) => value !== null && value !== undefined && value !== '');
     blocks.push(detail.map(([label, value]) => `- **${label}:** ${value}`).join('\n'));
     if (row.deskripsi) blocks.push(row.deskripsi.trim());
     if (row.fotoUrl) blocks.push(`![${row.nama}](${row.fotoUrl})`);
   } else if (def.key === 'project_showcase') {
     blocks.push('## Detail Proyek\n');
-    const detail = [['Kategori', row.kategori], ['Program Keahlian', row.programKeahlian], ['Siswa', row.namaSiswa], ['Tim', row.namaTim], ['Kelas', row.kelas], ['Teknologi', row.teknologi], ['Demo', row.demoUrl], ['Repository', row.repositoryUrl], ['Status', row.status]].filter(([, value]) => value !== null && value !== undefined && value !== '');
+    const detail = [['Kategori', row.kategori], ['Program Keahlian', row.programKeahlian], ['Tim', row.namaTim], ['Jumlah Anggota', row.members?.length || 0], ['Siswa', row.namaSiswa], ['Kelas', row.kelas], ['Teknologi', row.teknologi], ['Demo', row.demoUrl], ['Repository', row.repositoryUrl], ['Status', row.status]].filter(([, value]) => value !== null && value !== undefined && value !== '');
     blocks.push(detail.map(([label, value]) => `- **${label}:** ${value}`).join('\n'));
+    if (Array.isArray(row.members) && row.members.length > 0) {
+      blocks.push('## Anggota Tim\n');
+      blocks.push(row.members.map((member, index) => `- **${index + 1}. ${member.nama}**${[member.kelas, member.programKeahlian].filter(Boolean).length ? ` - ${[member.kelas, member.programKeahlian].filter(Boolean).join(' / ')}` : ''}`).join('\n'));
+    }
     if (row.deskripsi) blocks.push(row.deskripsi.trim());
     if (row.gambarUtamaUrl) blocks.push(`![${row.judul}](${row.gambarUtamaUrl})`);
   } else if (row.konten) {

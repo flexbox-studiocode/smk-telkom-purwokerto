@@ -72,6 +72,48 @@ function insertStatement(def, rows) {
   });
 }
 
+const RELATION_COLUMNS = [
+  { column: 'id', key: 'id' },
+  { column: 'project_id', key: 'projectId' },
+  { column: 'nama', key: 'nama' },
+  { column: 'kelas', key: 'kelas' },
+  { column: 'program_keahlian', key: 'programKeahlian' },
+  { column: 'urutan', key: 'urutan' },
+  { column: 'created_at', key: 'createdAt', type: 'datetime' },
+  { column: 'updated_at', key: 'updatedAt', type: 'datetime' },
+];
+
+// Insert baris relasi (anggota tim). Dijalankan setelah baris induk karena
+// memakai foreign key `project_id`, dan memakai UUID baru agar unik saat
+// restore ke database kosong.
+function insertRelationStatements(def, rows) {
+  const statements = [];
+  for (const relation of def.relations || []) {
+    const relationRows = rows.flatMap((row) => (row[relation.field] || []).map((item) => ({
+      id: item.id,
+      projectId: row.id,
+      nama: item.nama ?? null,
+      kelas: item.kelas ?? null,
+      programKeahlian: item.programKeahlian ?? null,
+      urutan: item.urutan ?? 0,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    })));
+    if (relationRows.length === 0) continue; // eslint-disable-line no-continue
+    const columns = RELATION_COLUMNS.map(({ column }) => `\`${column}\``).join(', ');
+    for (const relationRow of relationRows) {
+      const values = RELATION_COLUMNS.map(({ key, type }) => {
+        if (key === 'urutan') return String(Number(relationRow[key]));
+        if (type === 'datetime') return quote(utcDateTimeString(relationRow[key]));
+        return quote(relationRow[key] ?? '');
+      }).join(', ');
+      // eslint-disable-next-line no-continue -- nama tabel dari allowlist server
+      statements.push(`INSERT INTO \`${relation.table}\` (${columns}) VALUES (${values});`);
+    }
+  }
+  return statements;
+}
+
 /**
  * @param {{ rowsByCategory: Record<string, object[]>, categories: string[], filters: object, exportedAt: Date }} input
  * @returns {string}
@@ -103,6 +145,7 @@ export function serializeSql({ rowsByCategory, categories, filters, exportedAt }
       continue; // eslint-disable-line no-continue
     }
     lines.push(...insertStatement(def, rows));
+    lines.push(...insertRelationStatements(def, rows));
   }
 
   lines.push('');

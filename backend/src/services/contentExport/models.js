@@ -171,7 +171,8 @@ export const CATEGORY_DEFINITIONS = {
     wordpress: { postType: 'post', categoryName: 'Hall of Fame', categoryNicename: 'hall-of-fame' },
     fields: [
       { field: 'id', column: 'id', type: 'id' },
-      text('nama'), text('slug'), text('fotoUrl', 'foto_url'),
+      text('nama'), text('slug'), { field: 'jenisProfil', column: 'jenis_profil', type: 'enum' }, text('fotoUrl', 'foto_url'),
+      text('kelas'), text('prestasi'), text('aktivitasSekarang', 'aktivitas_sekarang'),
       { field: 'tahunLulus', column: 'tahun_lulus', type: 'int' },
       text('programKeahlian', 'program_keahlian'), text('jabatanSekarang', 'jabatan_sekarang'),
       text('namaInstansi', 'nama_instansi'), text('logoInstansiUrl', 'logo_instansi_url'),
@@ -199,13 +200,27 @@ export const CATEGORY_DEFINITIONS = {
       datetime('tanggal', 'tanggal'), { field: 'urutan', column: 'urutan', type: 'int' },
       { field: 'status', column: 'status', type: 'enum' }, datetime('createdAt', 'created_at'), datetime('updatedAt', 'updated_at'),
     ],
+    // Relasi anggota tim: diekspor terpisah lalu ditempelkan ke record induk.
+    // `relations[].select` membatasi kolom yang terbaca dari tabel relasi.
+    relations: [{
+      field: 'members',
+      table: 'student_project_members',
+      orderBy: [{ urutan: 'asc' }, { nama: 'asc' }],
+      select: { id: true, nama: true, kelas: true, programKeahlian: true, urutan: true, createdAt: true, updatedAt: true },
+    }],
   },
 };
 
 // Prisma `select` eksplisit: hanya field yang tercantum diekspor. Ini mencegah
 // kolom baru yang sensitif ikut terbawa tanpa sengaja di masa depan.
 export function selectFor(def) {
-  return Object.fromEntries(def.fields.map(({ field }) => [field, true]));
+  const select = Object.fromEntries(def.fields.map(({ field }) => [field, true]));
+  // Relasi (mis. anggota tim proyek) ikut dipilih dengan urutan stabil agar
+  // serializer dapat menempelkannya ke record induk.
+  for (const relation of def.relations || []) {
+    select[relation.field] = { orderBy: relation.orderBy, select: relation.select };
+  }
+  return select;
 }
 
 export function fieldsFor(categoryKey) {
