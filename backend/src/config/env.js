@@ -20,6 +20,9 @@ const schema = z.object({
   WORDPRESS_IMPORT_TMP_DIR: z.string().optional(),
   WORDPRESS_IMPORT_RETENTION_HOURS: z.coerce.number().int().min(1).max(720).default(24),
   WORDPRESS_MEDIA_MAX_BYTES: z.coerce.number().int().min(1024).max(50 * 1024 * 1024).default(8 * 1024 * 1024),
+  // Batas jumlah record untuk export konten CMS. Mencegah memory exhaustion
+  // saat admin mengekspor seluruh konten sekaligus.
+  CONTENT_EXPORT_MAX_RECORDS: z.coerce.number().int().min(1).max(100000).default(5000),
 });
 
 export const env = schema.parse(process.env);

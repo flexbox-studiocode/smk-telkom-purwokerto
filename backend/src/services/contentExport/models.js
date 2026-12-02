@@ -1,0 +1,158 @@
+// Pemetaan allowlist untuk export konten CMS.
+//
+// SEMUA nama model, tabel, kolom, dan field berasal dari berkas ini. Frontend
+// hanya boleh mengirim kunci kategori (`bkk`, `berita`, `pengumuman`, `events`)
+// dan opsi filter yang sudah divalidasi Zod. Tidak ada nama tabel/kolom mentah
+// dari klien yang pernah menyentuh Prisma atau serializer SQL.
+//
+// `field` adalah nama properti Prisma Client, `column` adalah nama kolom
+// database (hasil @map di schema.prisma), dan `type` menentukan cara nilai
+// diserialisasi ke SQL.
+
+export const CATEGORY_KEYS = ['bkk', 'berita', 'pengumuman', 'events'];
+
+const datetime = (field, column) => ({ field, column, type: 'datetime' });
+const date = (field, column) => ({ field, column, type: 'date' });
+const text = (field, column = field) => ({ field, column, type: 'string' });
+
+export const CATEGORY_DEFINITIONS = {
+  berita: {
+    key: 'berita',
+    label: 'Berita',
+    model: 'berita',
+    table: 'berita',
+    // Status konten draft/published memang ada di model ini.
+    statusFilterable: true,
+    // Berita tidak punya kolom tanggal terbit tersendiri; tanggal konten yang
+    // paling tepat adalah created_at.
+    datePolicy: { primary: 'createdAt', fallback: null },
+    orderBy: { createdAt: 'desc' },
+    markdownDir: 'berita',
+    wordpress: { postType: 'post', categoryName: 'Berita', categoryNicename: 'berita' },
+    fields: [
+      { field: 'id', column: 'id', type: 'id' },
+      text('judul'),
+      text('slug'),
+      text('ringkasan'),
+      text('konten'),
+      text('gambarUrl', 'gambar_url'),
+      text('penulis'),
+      { field: 'status', column: 'status', type: 'enum' },
+      datetime('createdAt', 'created_at'),
+      datetime('updatedAt', 'updated_at'),
+    ],
+  },
+  pengumuman: {
+    key: 'pengumuman',
+    label: 'Pengumuman',
+    model: 'pengumuman',
+    table: 'pengumuman',
+    statusFilterable: true,
+    // `tanggal` adalah tanggal pengumuman. Nullable, jadi record tanpa tanggal
+    // memakai created_at sebagai fallback saat filter tanggal aktif.
+    datePolicy: { primary: 'tanggal', fallback: 'createdAt' },
+    orderBy: { createdAt: 'desc' },
+    markdownDir: 'pengumuman',
+    wordpress: { postType: 'post', categoryName: 'Pengumuman', categoryNicename: 'pengumuman' },
+    fields: [
+      { field: 'id', column: 'id', type: 'id' },
+      text('judul'),
+      text('slug'),
+      text('ringkasan'),
+      text('konten'),
+      text('gambarUrl', 'gambar_url'),
+      { field: 'status', column: 'status', type: 'enum' },
+      datetime('tanggal', 'tanggal'),
+      datetime('createdAt', 'created_at'),
+      datetime('updatedAt', 'updated_at'),
+    ],
+  },
+  bkk: {
+    key: 'bkk',
+    label: 'BKK',
+    model: 'bkk',
+    table: 'bkk',
+    // Kolom `status` BKK memakai enum BkkStatus (aktif/ditutup), bukan
+    // ContentStatus (draft/published). Karena itu filter status draft/published
+    // tidak dipaksakan pada kategori ini.
+    statusFilterable: false,
+    // Deadline lowongan; fallback created_at bila deadline kosong.
+    datePolicy: { primary: 'deadline', fallback: 'createdAt' },
+    orderBy: { createdAt: 'desc' },
+    markdownDir: 'bkk',
+    wordpress: { postType: 'post', categoryName: 'BKK', categoryNicename: 'bkk' },
+    fields: [
+      { field: 'id', column: 'id', type: 'id' },
+      text('perusahaan'),
+      text('posisi'),
+      text('deskripsi'),
+      text('lokasi'),
+      text('tipePekerjaan', 'tipe_pekerjaan'),
+      datetime('deadline', 'deadline'),
+      { field: 'status', column: 'status', type: 'enum' },
+      text('linkPendaftaran', 'link_pendaftaran'),
+      text('logoUrl', 'logo_url'),
+      datetime('createdAt', 'created_at'),
+      datetime('updatedAt', 'updated_at'),
+    ],
+  },
+  events: {
+    key: 'events',
+    label: 'Calendar of Events',
+    model: 'event',
+    table: 'events',
+    statusFilterable: true,
+    // Event punya tanggal mulai (wajib) dan tanggal selesai (opsional). Filter
+    // tanggal memakai irisan rentang: event ikut bila rentangnya beririsan
+    // dengan [tanggal_mulai, tanggal_selesai ?? tanggal_mulai].
+    datePolicy: { primary: 'tanggalMulai', rangeEnd: 'tanggalSelesai', fallback: null },
+    orderBy: { tanggalMulai: 'asc' },
+    markdownDir: 'events',
+    wordpress: { postType: 'post', categoryName: 'Calendar of Events', categoryNicename: 'calendar-of-events' },
+    fields: [
+      { field: 'id', column: 'id', type: 'id' },
+      text('judul'),
+      text('ringkasan'),
+      text('deskripsi'),
+      { field: 'kategori', column: 'kategori', type: 'enum' },
+      date('tanggalMulai', 'tanggal_mulai'),
+      text('waktuMulai', 'waktu_mulai'),
+      date('tanggalSelesai', 'tanggal_selesai'),
+      text('waktuSelesai', 'waktu_selesai'),
+      text('lokasi'),
+      text('penyelenggara'),
+      text('gambarUrl', 'gambar_url'),
+      text('linkInformasi', 'link_informasi'),
+      { field: 'status', column: 'status', type: 'enum' },
+      datetime('createdAt', 'created_at'),
+      datetime('updatedAt', 'updated_at'),
+    ],
+  },
+};
+
+// Prisma `select` eksplisit: hanya field yang tercantum diekspor. Ini mencegah
+// kolom baru yang sensitif ikut terbawa tanpa sengaja di masa depan.
+export function selectFor(def) {
+  return Object.fromEntries(def.fields.map(({ field }) => [field, true]));
+}
+
+export function fieldsFor(categoryKey) {
+  return CATEGORY_DEFINITIONS[categoryKey].fields;
+}
+
+// Enum kategori Event di Prisma memakai identifier underscore (`awal_pkl`),
+// sedangkan nilai kolom database memakai hyphen (`awal-pkl`). SQL export harus
+// memakai nilai database; JSON/WXR memakai bentuk API (hyphen) yang identik.
+export function eventCategoryDbValue(value) {
+  if (value === undefined || value === null) return value;
+  return String(value).replace(/_/g, '-');
+}
+
+// Nilai enum kategori Event untuk JSON/WXR (kontrak API memakai hyphen).
+export function eventCategoryApiValue(value) {
+  return eventCategoryDbValue(value);
+}
+
+export function getCategoryDefinition(key) {
+  return CATEGORY_DEFINITIONS[key] || null;
+}
