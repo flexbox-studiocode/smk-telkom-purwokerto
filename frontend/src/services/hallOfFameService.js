@@ -28,13 +28,14 @@ const nullable = (value) => {
   return text === '' ? null : text;
 };
 
+const normalizeProgram = (value) => value === 'TKJ' ? 'TKJT' : value;
+
 const parse = (data) => {
   // Hanya field yang relevan untuk jenis profil terpilih yang dikirim, sehingga
   // data pelajar tidak pernah tertinggal saat form diganti ke alumni (dan
   // sebaliknya).
   const jenisProfil = data.jenisProfil === 'pelajar' ? 'pelajar' : 'alumni';
   const isPelajar = jenisProfil === 'pelajar';
-  const normalizeProgram = (value) => value === 'TKJ' ? 'TKJT' : value;
   const payload = {
     nama: String(data.nama || '').trim(),
     slug: String(data.slug || '').trim(),
@@ -52,10 +53,8 @@ const parse = (data) => {
     tahunLulus: isPelajar ? null : (nullable(data.tahunLulus) === null ? null : Number(data.tahunLulus)),
     jabatanSekarang: isPelajar ? null : nullable(data.jabatanSekarang),
     linkedinUrl: isPelajar ? null : nullable(data.linkedinUrl),
-    // Kolom berkas sengaja dibawa ke payload internal agar
-    // `withUploadedImages()` benar-benar menerima File/Blob dari form. Tanpa
-    // ini, file dibuang sebelum unggahan dan URL lama (yang sudah dikosongkan
-    // oleh input) tersimpan sebagai null.
+    // `foto_url` / `logo_instansi_url` adalah slot File internal form. Jangan
+    // mengirim Blob/File (atau object URL) ke endpoint JSON.
     foto_url: data.foto_url,
     logo_instansi_url: data.logo_instansi_url,
   };
