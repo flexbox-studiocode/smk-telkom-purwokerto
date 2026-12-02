@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Crop, ImagePlus, Upload } from 'lucide-react';
 import { IMAGE_ACCEPT, validateImageFile, validateImageUrl } from '../../utils/imageFile';
 import ImageCropEditor from './ImageCropEditor';
+import ContentImage from '../ContentImage';
 
 // Kolom unggah thumbnail proyek dengan crop + pilihan rasio. Berbeda dari
 // SimpleImageField karena thumbnail butuh kontrol rasio (16:9, 4:3, 1:1) dan
@@ -131,12 +132,18 @@ const ThumbnailCropField = ({ label = 'Thumbnail', value, file, onUrlChange, onF
       )}
       {previewSrc && !draft && (
         <div className="overflow-hidden rounded-xl border border-dark-200 bg-dark-50">
-          <img key={previewSrc} src={previewSrc} alt={`Pratinjau ${label.toLowerCase()}`} className="max-h-56 w-full object-contain" onLoad={() => { if (file && !draft && previewRequest.current === request.current) onValidityChange(true); }} onError={() => {
-            if (!file || previewRequest.current === request.current) {
-              setError('Pratinjau gagal dimuat. Periksa gambar atau URL Anda.');
+          <ContentImage
+            key={previewSrc}
+            src={previewSrc}
+            alt={`Pratinjau ${label.toLowerCase()}`}
+            className="max-h-56 w-full object-contain"
+            variant="umum"
+            onLoad={() => { setError(''); if (file && !draft && previewRequest.current === request.current) onValidityChange(true); }}
+            onError={() => {
+              setError('Pratinjau gambar gagal dimuat. URL lama tetap tersimpan; pilih berkas baru atau perbaiki URL gambar.');
               if (file) onValidityChange(false);
-            }
-          }} />
+            }}
+          />
           {file && <p className="break-all border-t border-dark-200 px-3 py-2 text-[11px] text-dark-500">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}
         </div>
       )}

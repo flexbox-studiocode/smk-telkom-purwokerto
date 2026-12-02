@@ -60,12 +60,12 @@ const Placeholder = ({ className, variant }) => {
   );
 };
 
-const ImageContent = ({ src, alt, className = '', variant = 'umum', ...props }) => {
+const ImageContent = ({ src, alt, className = '', variant = 'umum', onLoad, onError, ...props }) => {
   const [failed, setFailed] = useState(false);
 
   if (!isUsableSrc(src) || failed) return <Placeholder className={className} variant={variant} />;
 
-  return <img {...props} src={src} alt={alt} className={className} onError={() => setFailed(true)} />;
+  return <img {...props} src={src} alt={alt} className={className} onLoad={onLoad} onError={(event) => { setFailed(true); onError?.(event); }} />;
 };
 
 // `key` mengatur ulang status gagal setiap src berganti.

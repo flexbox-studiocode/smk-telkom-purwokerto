@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Award, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import PageHeader from '../../../components/dashboard/PageHeader';
 import StatusToast from '../../../components/dashboard/StatusToast';
+import ContentImage from '../../../components/ContentImage';
 import AdminModal from '../shared/AdminModal';
 import HallOfFameForm from './HallOfFameForm';
 import {
@@ -171,7 +172,7 @@ const HallOfFamePage = () => {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {item.fotoUrl ? (
-                          <img src={item.fotoUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover object-top" />
+                          <ContentImage src={item.fotoUrl} alt={item.nama} variant="orang" className="h-10 w-10 shrink-0 rounded-full object-cover object-top" />
                         ) : (
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-dark-100 text-dark-400"><Award className="h-5 w-5" aria-hidden="true" /></span>
                         )}

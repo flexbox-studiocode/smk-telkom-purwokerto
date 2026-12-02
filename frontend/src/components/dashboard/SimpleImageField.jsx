@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ImagePlus, Upload } from 'lucide-react';
 import { IMAGE_ACCEPT, validateImageFile, validateImageUrl } from '../../utils/imageFile';
+import ContentImage from '../ContentImage';
 
 // Kolom unggah satu gambar tanpa crop, dipakai untuk logo instansi dan
 // thumbnail proyek. Perilakunya sama dengan ImageUploadField (file ditahan di
@@ -24,7 +25,8 @@ const SimpleImageField = ({ label = 'Gambar', value, file, previewClassName = 'm
       await validateImageFile(files[0]);
       if (current !== request.current) return;
       setPreview(URL.createObjectURL(files[0]));
-      onUrlChange('');
+      // URL lama sengaja dipertahankan sampai unggahan baru berhasil saat form
+      // disimpan. Bila berkas baru dibatalkan, gambar existing tetap tampil.
       onFileChange(files[0]);
       onValidityChange?.(true);
     } catch (validationError) {
@@ -56,7 +58,19 @@ const SimpleImageField = ({ label = 'Gambar', value, file, previewClassName = 'm
         </button>
       </div>
       {error && <p role="alert" className="text-xs text-primary-700">{error}</p>}
-      {previewSrc && <div className="overflow-hidden rounded-xl border border-dark-200 bg-white p-2"><img src={previewSrc} alt={`Pratinjau ${label.toLowerCase()}`} className={`mx-auto w-auto object-contain ${previewClassName}`} onError={() => setError('Pratinjau gagal dimuat. Periksa gambar atau URL.')} /></div>}
+      {previewSrc && (
+        <div className="overflow-hidden rounded-xl border border-dark-200 bg-white p-2">
+          <ContentImage
+            key={previewSrc}
+            src={previewSrc}
+            alt={`Pratinjau ${label.toLowerCase()}`}
+            className={`mx-auto w-full object-contain ${previewClassName}`}
+            onError={() => setError('Pratinjau gambar gagal dimuat. URL lama tetap tersimpan; pilih berkas baru atau perbaiki URL gambar.')}
+            onLoad={() => setError('')}
+          />
+          {file && <p className="mt-1 flex items-center gap-2 border-t border-dark-100 px-1 py-1.5 text-[11px] text-dark-500"><span className="font-semibold">{file.name}</span><button type="button" onClick={() => { setPreview(''); onFileChange(null); onValidityChange?.(true); setError(''); }} className="font-semibold text-primary underline underline-offset-2">Batalkan berkas baru</button></p>}
+        </div>
+      )}
       {(file || value) && <button type="button" onClick={clear} className="text-xs font-semibold text-primary underline underline-offset-2">Hapus gambar</button>}
       <details className="text-xs text-dark-500">
         <summary className="cursor-pointer font-semibold">Atau gunakan URL gambar</summary>
