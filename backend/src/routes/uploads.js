@@ -2,8 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import crypto from 'node:crypto';
 import { requireAuth } from '../middleware/auth.js';
-import { storage } from '../utils/storage.js';
-import { env } from '../config/env.js';
+import { storage, mediaBaseUrlFromRequest } from '../utils/storage.js';
 import { badRequest, forbidden, notFound, asyncHandler } from '../utils/http.js';
 import { prisma } from '../db.js';
 
@@ -39,10 +38,11 @@ uploadsRouter.post('/content', requireAuth, upload.single('file'), asyncHandler(
   if (!req.file || !images.includes(req.file.mimetype)) throw badRequest('Hanya gambar yang diizinkan.');
   if (!hasMagic(req.file.buffer, req.file.mimetype)) throw badRequest('Isi file tidak cocok dengan jenis gambar.');
   const key = `${crypto.randomUUID()}.${extension[req.file.mimetype]}`;
-  // Utamakan base URL publik yang dikonfigurasi. Bila belum diatur, pakai origin
-  // request (host + protokol) agar URL tetap dapat diakses browser pengunjung
-  // dan tidak menyimpan alamat `localhost` ke database.
-  const baseUrl = env.MEDIA_BASE_URL || env.PUBLIC_STORAGE_URL || `${req.protocol}://${req.get('host')}`;
+  // Utamakan konfigurasi publik (MEDIA_BASE_URL/PUBLIC_STORAGE_URL) di dalam
+  // storage.put. Fallback origin request hanya dipakai bila host-nya lolos
+  // allowlist deployment, sehingga URL `localhost`/host palsu tidak pernah
+  // tersimpan ke database.
+  const baseUrl = mediaBaseUrlFromRequest(req);
   const url = await storage.put('content-images', key, req.file.buffer, baseUrl);
   res.status(201).json({ url });
 }));

@@ -8,10 +8,14 @@ const schema = z.object({
   SESSION_SECRET: z.string().min(32),
   AI_CONFIG_ENCRYPTION_KEY: z.preprocess((value) => value === '' ? undefined : value, z.string().min(32).optional()),
   FRONTEND_URL: z.string().url().default('http://localhost:5173'),
+  PUBLIC_URL: z.preprocess((value) => value === '' ? undefined : value, z.string().url().optional()),
   UPLOAD_ROOT: z.string().optional(),
   // Absolute public base URL of this backend, used to build media URLs.
   MEDIA_BASE_URL: z.preprocess((value) => value === '' ? undefined : value, z.string().url().optional()),
   PUBLIC_STORAGE_URL: z.preprocess((value) => value === '' ? undefined : value, z.string().url().optional()),
+  // Host tambahan (dipisah koma) yang boleh dipakai sebagai origin media saat
+  // MEDIA_BASE_URL/PUBLIC_STORAGE_URL belum diatur. Contoh: api.sekolah.sch.id
+  MEDIA_ALLOWED_HOSTS: z.string().optional(),
   // Portal SPMB internal. Default nonaktif; lihat src/config/features.js.
   SPMB_INTERNAL_ENABLED: z.preprocess((value) => String(value ?? 'false').toLowerCase(), z.enum(['true', 'false'])).default('false'),
   // WordPress archive import: batas ukuran dump (default 64 MiB) dan lokasi

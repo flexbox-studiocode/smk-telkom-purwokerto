@@ -21,6 +21,7 @@ import { settingsRouter } from './routes/settings.js';
 import { statsRouter } from './routes/stats.js';
 import { aiRouter } from './routes/ai.js';
 import { uploadsRouter } from './routes/uploads.js';
+import { UPLOAD_ROOT } from './utils/storage.js';
 import { turnstileRouter } from './routes/turnstile.js';
 import { configRouter } from './routes/config.js';
 import { wordpressAdminRouter } from './routes/wordpress.js';
@@ -94,7 +95,20 @@ app.use('/api/ai', aiRouter);
 app.use('/api/uploads/ppdb-documents', blockSpmbMutations);
 app.use('/api/uploads', uploadsRouter);
 app.use('/api/turnstile', turnstileRouter);
-app.use('/uploads/content-images', express.static(path.join(process.env.UPLOAD_ROOT || 'uploads', 'content-images'), { maxAge: '7d' }));
+// Media publik hanya dibaca lewat route statis ini (tanpa login). Operasi tulis
+// tetap hanya lewat /api/uploads/content yang mewajibkan admin. Jangan membuka
+// folder upload lain (mis. ppdb-documents) karena berisi dokumen privat.
+// CORP `cross-origin` wajib: frontend dan API dapat berbeda origin (subdomain),
+// sedangkan default helmet `same-origin` memblokir <img> lintas origin.
+app.use('/uploads/content-images', (_req, res, next) => {
+  res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+  next();
+}, express.static(path.join(UPLOAD_ROOT, 'content-images'), {
+  maxAge: '7d',
+  index: false,
+  dotfiles: 'deny',
+  redirect: false,
+}));
 
 app.use(notFoundHandler);
 app.use(errorHandler);
