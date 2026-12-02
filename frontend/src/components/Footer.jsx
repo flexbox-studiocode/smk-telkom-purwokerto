@@ -168,7 +168,7 @@ const Footer = () => {
     </div>
     <div className="footer-bottom-bar relative bg-primary text-white">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-1.5 px-[4.5rem] py-2.5 text-center text-[11px] sm:flex-row sm:gap-2 sm:py-2 sm:pl-6 sm:pr-24 sm:text-start lg:pl-8 2xl:pr-8">
-        <p className="max-sm:text-balance">© 2026 {settings?.school_name || 'SMK Telkom Purwokerto'}. All Rights Reserved.</p>
+        <p className="max-sm:text-balance">© 2026 <span className="whitespace-nowrap">{settings?.school_name || 'SMK Telkom Purwokerto'}.</span> All Rights Reserved.</p>
         <div className="flex items-center gap-3">
           <Link
             to="/kebijakan-privasi"
