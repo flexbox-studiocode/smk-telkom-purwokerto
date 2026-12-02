@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { slugify } from '../../../utils/slug';
 import { isValidExternalUrl } from '../../../utils/externalUrl';
@@ -7,11 +7,27 @@ import { IMAGE_ACCEPT } from '../../../utils/imageFile';
 import SimpleImageField from '../../../components/dashboard/SimpleImageField';
 import ThumbnailCropField from '../../../components/dashboard/ThumbnailCropField';
 import RichTextEditor from '../../../components/dashboard/RichTextEditor';
+import ContentImage from '../../../components/ContentImage';
 import { emptyStudentProject, KATEGORI_OPTIONS, PROGRAM_KEAHLIAN_OPTIONS } from '../../../services/studentProjectService';
 
 const inputClass = 'w-full rounded-lg border border-dark-200 px-3 py-2.5 text-sm text-dark-900 outline-none transition-colors placeholder:text-dark-400 focus:border-primary';
 const labelClass = 'mb-1.5 block text-xs font-semibold text-dark-700';
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// Pratinjau galeri: file baru memakai object URL yang selalu di-revoke saat
+// berganti, data existing memakai URL server apa adanya (tanpa object URL).
+const GalleryPreview = ({ image, index }) => {
+  const objectUrl = useMemo(() => (image.file ? URL.createObjectURL(image.file) : ''), [image.file]);
+  useEffect(() => () => { if (objectUrl) URL.revokeObjectURL(objectUrl); }, [objectUrl]);
+  return (
+    <ContentImage
+      src={image.file ? objectUrl : image.imageUrl}
+      alt={`Pratinjau galeri ${index + 1}`}
+      className="h-10 w-14 shrink-0 rounded object-cover"
+      variant="umum"
+    />
+  );
+};
 
 const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) => {
   const [form, setForm] = useState(() => ({
@@ -54,6 +70,16 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
     setForm((current) => ({
       ...current,
       images: current.images.map((image, i) => (i === index ? { ...image, [field]: value } : image)),
+    }));
+  };
+
+  // Berkas galeri yang baru dipilih dipakai lebih dulu saat unggah, tetapi
+  // `imageUrl` tidak dikosongkan agar membatalkan berkas baru mengembalikan
+  // gambar existing tanpa kehilangan URL.
+  const setImageFile = (index, file) => {
+    setForm((current) => ({
+      ...current,
+      images: current.images.map((image, i) => (i === index ? { ...image, file } : image)),
     }));
   };
 
@@ -216,12 +242,8 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
           {form.images.map((image, index) => (
             <div key={index} className="grid gap-2 rounded-lg border border-dark-100 p-2 sm:grid-cols-[1fr_1fr_auto_auto]">
               <div className="flex min-w-0 items-center gap-2">
-                {image.imageUrl && !image.file ? (
-                  <img src={image.imageUrl} alt={`Pratinjau galeri ${index + 1}`} className="h-10 w-14 shrink-0 rounded object-cover" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
-                ) : (
-                  <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded bg-dark-100 text-[10px] text-dark-400">{image.file ? 'Baru' : '—'}</span>
-                )}
-                <input value={image.imageUrl} onChange={(event) => updateImage(index, 'imageUrl', event.target.value)} className={inputClass} placeholder="https://.../foto.jpg" aria-label={`URL gambar ${index + 1}`} disabled={Boolean(image.file)} />
+                <GalleryPreview image={image} index={index} />
+                <input value={image.imageUrl || ''} onChange={(event) => updateImage(index, 'imageUrl', event.target.value)} className={inputClass} placeholder="https://.../foto.jpg" aria-label={`URL gambar ${index + 1}`} disabled={Boolean(image.file)} />
               </div>
               <input value={image.altText} onChange={(event) => updateImage(index, 'altText', event.target.value)} className={inputClass} placeholder="Teks alternatif" aria-label={`Teks alternatif gambar ${index + 1}`} />
               <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-dark-200 px-2 text-[11px] font-semibold text-dark-600 hover:border-primary hover:text-primary">
@@ -229,14 +251,19 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
                 <input type="file" accept={IMAGE_ACCEPT} className="sr-only" aria-label={`Unggah gambar galeri ${index + 1}`} onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
                   event.target.value = '';
-                  updateImage(index, 'file', file);
-                  if (file) updateImage(index, 'imageUrl', '');
+                  if (!file) return;
+                  setImageFile(index, file);
                 }} />
               </label>
               <button type="button" onClick={() => removeImage(index)} className="inline-flex items-center justify-center rounded-lg border border-dark-200 px-3 text-dark-600 hover:border-primary hover:text-primary" aria-label={`Hapus gambar ${index + 1}`}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
-              {image.file && <p className="col-span-full text-[11px] text-dark-500 sm:col-span-3">Berkas baru: {image.file.name}</p>}
+              {image.file && (
+                <p className="col-span-full flex flex-wrap items-center gap-2 text-[11px] text-dark-500 sm:col-span-3">
+                  <span>Berkas baru: {image.file.name}</span>
+                  <button type="button" onClick={() => setImageFile(index, null)} className="font-semibold text-primary underline underline-offset-2">Batalkan berkas baru</button>
+                </p>
+              )}
             </div>
           ))}
         </div>

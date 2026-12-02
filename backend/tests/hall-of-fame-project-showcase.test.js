@@ -447,3 +447,54 @@ test('PATCH parsial proyek mempertahankan thumbnail, gambar utama, galeri, dan a
   assert.equal(thumbnailOnly.body.data.gambarUtamaUrl, 'https://cdn.example.test/utama.jpg');
   assert.equal(thumbnailOnly.body.data.images.length, 2);
 });
+
+test('hapus eksplisit satu gambar/galeri tidak menghapus gambar lain', async () => {
+  const created = await admin.request('/api/admin/student-projects', {
+    method: 'POST',
+    body: JSON.stringify(projectPayload({
+      slug: `${PREFIX}proyek-hapus-gambar`,
+      thumbnailUrl: 'https://cdn.example.test/thumb.jpg',
+      gambarUtamaUrl: 'https://cdn.example.test/main.jpg',
+      images: [
+        { imageUrl: 'https://cdn.example.test/g1.jpg', urutan: 0 },
+        { imageUrl: 'https://cdn.example.test/g2.jpg', urutan: 1 },
+        { imageUrl: 'https://cdn.example.test/g3.jpg', urutan: 2 },
+      ],
+    })),
+  });
+  assert.equal(created.status, 201, created.text);
+  const id = created.body.data.id;
+
+  // Ganti hanya gambar utama: thumbnail & galeri tidak berubah.
+  const mainOnly = await admin.request(`/api/admin/student-projects/${id}`, {
+    method: 'PATCH', body: JSON.stringify({ gambarUtamaUrl: 'https://cdn.example.test/main-baru.jpg' }),
+  });
+  assert.equal(mainOnly.status, 200, mainOnly.text);
+  assert.equal(mainOnly.body.data.gambarUtamaUrl, 'https://cdn.example.test/main-baru.jpg');
+  assert.equal(mainOnly.body.data.thumbnailUrl, 'https://cdn.example.test/thumb.jpg');
+  assert.equal(mainOnly.body.data.images.length, 3);
+
+  // Hapus satu gambar galeri: sisa dua tetap, thumbnail & gambar utama tetap.
+  const removeOne = await admin.request(`/api/admin/student-projects/${id}`, {
+    method: 'PATCH', body: JSON.stringify({ images: created.body.data.images.filter((image) => image.imageUrl !== 'https://cdn.example.test/g2.jpg').map(({ imageUrl, altText, urutan }) => ({ imageUrl, altText, urutan })) }),
+  });
+  assert.equal(removeOne.status, 200, removeOne.text);
+  assert.deepEqual(removeOne.body.data.images.map((image) => image.imageUrl), ['https://cdn.example.test/g1.jpg', 'https://cdn.example.test/g3.jpg']);
+  assert.equal(removeOne.body.data.thumbnailUrl, 'https://cdn.example.test/thumb.jpg');
+
+  // Hapus thumbnail eksplisit: hanya thumbnail menjadi null.
+  const clearThumb = await admin.request(`/api/admin/student-projects/${id}`, {
+    method: 'PATCH', body: JSON.stringify({ thumbnailUrl: null }),
+  });
+  assert.equal(clearThumb.status, 200, clearThumb.text);
+  assert.equal(clearThumb.body.data.thumbnailUrl, null);
+  assert.equal(clearThumb.body.data.gambarUtamaUrl, 'https://cdn.example.test/main-baru.jpg');
+  assert.equal(clearThumb.body.data.images.length, 2);
+
+  const clearGallery = await admin.request(`/api/admin/student-projects/${id}`, {
+    method: 'PATCH', body: JSON.stringify({ images: [] }),
+  });
+  assert.equal(clearGallery.status, 200, clearGallery.text);
+  assert.equal(clearGallery.body.data.images.length, 0);
+  assert.equal(clearGallery.body.data.gambarUtamaUrl, 'https://cdn.example.test/main-baru.jpg');
+});

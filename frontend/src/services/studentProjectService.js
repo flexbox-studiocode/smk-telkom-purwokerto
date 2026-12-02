@@ -43,13 +43,22 @@ const normalizeProgram = (value) => value === 'TKJ' ? 'TKJT' : value;
 // `mode` menentukan cakupan payload:
 // - `full` : create (semua field wajib dikirim).
 // - `save` : simpan dari modal edit; perubahan gambar & galeri ikut.
+//
+// Kontrak gambar pada mode `save`:
+// - tanpa berkas baru  -> `thumbnailUrl`/`gambarUtamaUrl` disalin dari state form
+//   (URL lama tetap), jadi tidak pernah mengirim `null` tanpa sengaja.
+// - berkas baru dipilih -> berkas diunggah dulu; URL baru dipakai hanya setelah
+//   unggahan berhasil. Bila unggahan gagal, request update tidak dikirim.
+// - dihapus eksplisit  -> komponen gambar mengosongkan URL sehingga `null`
+//   terkirim dan backend menghapus referensinya.
 const parse = async (data, mode = 'full') => {
   const thumbnailFileUrl = await upload(data.thumbnail_file);
   const mainFileUrl = await upload(data.gambar_utama_file);
   const thumbnailUrl = thumbnailFileUrl || nullable(data.thumbnailUrl);
   const gambarUtamaUrl = mainFileUrl || nullable(data.gambarUtamaUrl);
   const images = [];
-  // Unggahan galeri berurutan menjaga urutan tampil.
+  // Unggahan galeri berurutan menjaga urutan tampil. Gambar existing tetap
+  // memakai URL-nya sendiri sehingga menambah satu foto tidak mengganti galeri.
   for (const [index, image] of (data.images || []).entries()) {
     const imageUrl = (await upload(image.file)) || nullable(image.imageUrl);
     if (imageUrl) images.push({ imageUrl, altText: nullable(image.altText), urutan: image.urutan ?? index });
@@ -69,11 +78,14 @@ const parse = async (data, mode = 'full') => {
   // di server tidak diganti dan URL lama tidak mungkin hilang.
   const initialImages = (data.initialImages || []).map((image) => image.imageUrl).filter(Boolean);
   const nextImages = images.map((image) => image.imageUrl);
+  // Bandingkan panjang dan setiap URL agar mengganti urutan gambar existing
+  // tanpa mengubah isi tetap dianggap perubahan galeri.
   const imagesChanged = nextImages.length !== initialImages.length
     || nextImages.some((url, index) => url !== initialImages[index]);
   const initialMembers = JSON.stringify((data.initialMembers || []).map((member) => [member.nama, member.kelas, member.programKeahlian]).filter(([nama]) => nama));
   const nextMembers = JSON.stringify(members.map((member) => [member.nama, member.kelas, member.programKeahlian]));
-  const membersChanged = mode === 'save' && initialMembers !== nextMembers;
+  // Pada mode `save`, anggota dikirim ulang hanya bila benar-benar berubah.
+  const membersChanged = initialMembers !== nextMembers;
 
   const payload = {
     judul: String(data.judul || '').trim(),

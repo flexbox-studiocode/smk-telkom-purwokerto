@@ -54,10 +54,19 @@ const ThumbnailCropField = ({ label = 'Thumbnail', value, file, onUrlChange, onF
     original.current = draft?.file ?? null;
     previewRequest.current = request.current;
     setPreview(URL.createObjectURL(croppedFile));
+    // URL lama tetap dipertahankan sampai unggahan baru berhasil saat simpan.
     onFileChange(croppedFile);
-    onUrlChange('');
     setDraft(null);
     setCovering(false);
+  };
+
+  const cancelNewFile = () => {
+    request.current += 1;
+    setPreview('');
+    setError('');
+    original.current = null;
+    onFileChange(null);
+    onValidityChange(true);
   };
 
   const clearImage = () => {
@@ -144,7 +153,7 @@ const ThumbnailCropField = ({ label = 'Thumbnail', value, file, onUrlChange, onF
               if (file) onValidityChange(false);
             }}
           />
-          {file && <p className="break-all border-t border-dark-200 px-3 py-2 text-[11px] text-dark-500">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}
+          {file && <p className="break-all border-t border-dark-200 px-3 py-2 text-[11px] text-dark-500">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB <button type="button" onClick={cancelNewFile} className="font-semibold text-primary underline underline-offset-2">Batalkan berkas baru</button></p>}
         </div>
       )}
       {file && !draft && <button type="button" disabled={checking} onClick={() => { onValidityChange(false); const source = original.current || file; setCovering(true); setDraft({ file: source, src: URL.createObjectURL(source), request: ++request.current }); }} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-dark-200 px-3 py-2 text-xs font-semibold text-dark-700 hover:border-primary hover:text-primary"><Crop className="h-4 w-4" aria-hidden="true" />Crop ulang</button>}

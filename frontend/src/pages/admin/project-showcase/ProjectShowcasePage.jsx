@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Code, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { AlertCircle, Code, Eye, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import PageHeader from '../../../components/dashboard/PageHeader';
 import StatusToast from '../../../components/dashboard/StatusToast';
 import ContentImage from '../../../components/ContentImage';
+import ProjectDetailModal from '../../../components/dashboard/ProjectDetailModal';
 import AdminModal from '../shared/AdminModal';
 import ProjectShowcaseForm from './ProjectShowcaseForm';
 import {
@@ -58,6 +59,8 @@ const ProjectShowcasePage = () => {
   const closeModal = () => {
     if (!submitting) setModal(null);
   };
+
+  const detailItem = modal?.type === 'detail' ? modal.item : null;
 
   const handleSave = async (data) => {
     setSubmitting(true);
@@ -194,10 +197,13 @@ const ProjectShowcasePage = () => {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
-                        <button type="button" onClick={() => setModal({ type: 'edit', item })} className="rounded-lg border border-dark-200 p-2 text-dark-600 hover:border-primary hover:text-primary" aria-label={`Edit ${item.judul}`}>
+                        <button type="button" onClick={() => setModal({ type: 'detail', item })} className="rounded-lg border border-dark-200 p-2 text-dark-600 hover:border-primary hover:text-primary" aria-label={`Lihat detail ${item.judul}`} title="Detail">
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button type="button" onClick={() => setModal({ type: 'edit', item })} className="rounded-lg border border-dark-200 p-2 text-dark-600 hover:border-primary hover:text-primary" aria-label={`Edit ${item.judul}`} title="Edit">
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                         </button>
-                        <button type="button" onClick={() => setModal({ type: 'delete', item })} className="rounded-lg border border-dark-200 p-2 text-dark-600 hover:border-primary hover:text-primary" aria-label={`Hapus ${item.judul}`}>
+                        <button type="button" onClick={() => setModal({ type: 'delete', item })} className="rounded-lg border border-dark-200 p-2 text-dark-600 hover:border-primary hover:text-primary" aria-label={`Hapus ${item.judul}`} title="Hapus">
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
@@ -217,6 +223,14 @@ const ProjectShowcasePage = () => {
           <ProjectShowcaseForm key={modal.item?.id || 'new'} initialData={modal.item} onSubmit={handleSave} onCancel={closeModal} submitting={submitting} />
         </AdminModal>
       ) : null}
+
+      {detailItem && (
+        <ProjectDetailModal
+          item={detailItem}
+          onClose={closeModal}
+          onEdit={() => setModal({ type: 'edit', item: detailItem })}
+        />
+      )}
 
       {modal?.type === 'delete' && (
         <AdminModal title="Hapus Proyek" onClose={closeModal} size="max-w-md">
