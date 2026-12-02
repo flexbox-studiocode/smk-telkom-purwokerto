@@ -43,7 +43,13 @@ function frontmatter(def, row) {
   if (image) lines.push(`image: ${yamlString(image)}`);
   if (row.perusahaan) lines.push(`company: ${yamlString(row.perusahaan)}`);
   if (row.penulis) lines.push(`author: ${yamlString(row.penulis)}`);
-  if (row.kategori) lines.push(`event_category: ${yamlString(eventCategoryApiValue(row.kategori))}`);
+  // `kategori` hanya enum pada Event; pada Prestasi berupa teks bebas.
+  if (def.key === 'events' && row.kategori) lines.push(`event_category: ${yamlString(eventCategoryApiValue(row.kategori))}`);
+  if (def.key === 'prestasi') {
+    if (row.kategori) lines.push(`achievement_category: ${yamlString(row.kategori)}`);
+    if (row.tingkat) lines.push(`achievement_level: ${yamlString(row.tingkat)}`);
+    if (row.instagramUrl) lines.push(`instagram_url: ${yamlString(row.instagramUrl)}`);
+  }
   if (row.lokasi) lines.push(`location: ${yamlString(row.lokasi)}`);
   if (row.penyelenggara) lines.push(`organizer: ${yamlString(row.penyelenggara)}`);
   if (row.tipePekerjaan) lines.push(`job_type: ${yamlString(row.tipePekerjaan)}`);
@@ -65,7 +71,21 @@ function bodyFor(def, row) {
     blocks.push(row.ringkasan.trim());
   }
 
-  if (def.key === 'bkk') {
+  if (def.key === 'prestasi') {
+    blocks.push('## Detail Prestasi\n');
+    const detail = [
+      ['Kategori', row.kategori],
+      ['Tingkat', row.tingkat],
+      ['Tanggal', isoDate(row.tanggal)],
+      ['Status', row.status],
+      ['Instagram', row.instagramUrl],
+    ].filter(([, value]) => value !== null && value !== undefined && value !== '');
+    blocks.push(detail.map(([label, value]) => `- **${label}:** ${value}`).join('\n'));
+    if (row.deskripsi) {
+      blocks.push('## Deskripsi\n');
+      blocks.push(row.deskripsi.trim());
+    }
+  } else if (def.key === 'bkk') {
     blocks.push('## Detail Lowongan\n');
     const detail = [
       ['Perusahaan', row.perusahaan],

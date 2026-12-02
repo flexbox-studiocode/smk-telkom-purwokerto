@@ -1,21 +1,52 @@
 // Pemetaan allowlist untuk export konten CMS.
 //
 // SEMUA nama model, tabel, kolom, dan field berasal dari berkas ini. Frontend
-// hanya boleh mengirim kunci kategori (`bkk`, `berita`, `pengumuman`, `events`)
-// dan opsi filter yang sudah divalidasi Zod. Tidak ada nama tabel/kolom mentah
-// dari klien yang pernah menyentuh Prisma atau serializer SQL.
+// hanya boleh mengirim kunci kategori (`prestasi`, `bkk`, `berita`, `pengumuman`,
+// `events`) dan opsi filter yang sudah divalidasi Zod. Tidak ada nama
+// tabel/kolom mentah dari klien yang pernah menyentuh Prisma atau serializer SQL.
 //
 // `field` adalah nama properti Prisma Client, `column` adalah nama kolom
 // database (hasil @map di schema.prisma), dan `type` menentukan cara nilai
 // diserialisasi ke SQL.
 
-export const CATEGORY_KEYS = ['bkk', 'berita', 'pengumuman', 'events'];
+// Urutan ini menentukan urutan kartu di UI dan urutan blok pada berkas export.
+export const CATEGORY_KEYS = ['prestasi', 'bkk', 'berita', 'pengumuman', 'events'];
 
 const datetime = (field, column) => ({ field, column, type: 'datetime' });
 const date = (field, column) => ({ field, column, type: 'date' });
 const text = (field, column = field) => ({ field, column, type: 'string' });
 
 export const CATEGORY_DEFINITIONS = {
+  prestasi: {
+    key: 'prestasi',
+    label: 'Prestasi',
+    model: 'prestasi',
+    table: 'prestasi',
+    // Model Prestasi memakai ContentStatus (draft/published), sama seperti berita.
+    statusFilterable: true,
+    // `tanggal` adalah tanggal prestasi dan nullable; record tanpa tanggal
+    // memakai created_at sebagai fallback saat filter tanggal aktif.
+    datePolicy: { primary: 'tanggal', fallback: 'createdAt' },
+    orderBy: { tanggal: 'desc' },
+    markdownDir: 'prestasi',
+    wordpress: { postType: 'post', categoryName: 'Prestasi', categoryNicename: 'prestasi' },
+    // Field mengikuti model Prestasi di backend/prisma/schema.prisma. Model ini
+    // tidak memiliki kolom ringkasan/konten; isi utamanya ada di `deskripsi`.
+    fields: [
+      { field: 'id', column: 'id', type: 'id' },
+      text('judul'),
+      text('slug'),
+      text('kategori'),
+      text('deskripsi'),
+      text('tingkat'),
+      text('instagramUrl', 'instagram_url'),
+      text('gambarUrl', 'gambar_url'),
+      datetime('tanggal', 'tanggal'),
+      { field: 'status', column: 'status', type: 'enum' },
+      datetime('createdAt', 'created_at'),
+      datetime('updatedAt', 'updated_at'),
+    ],
+  },
   berita: {
     key: 'berita',
     label: 'Berita',
@@ -151,6 +182,20 @@ export function eventCategoryDbValue(value) {
 // Nilai enum kategori Event untuk JSON/WXR (kontrak API memakai hyphen).
 export function eventCategoryApiValue(value) {
   return eventCategoryDbValue(value);
+}
+
+// Label kategori konten (untuk metadata, mis. taksonomi WXR). Untuk kategori
+// prestasi, `kategori` juga berupa teks bebas, jadi helper ini hanya dipakai
+// bila pemanggil memang membutuhkan label taksonomi.
+export function categoryNicename(key) {
+  return CATEGORY_DEFINITIONS[key]?.wordpress?.categoryNicename ?? key;
+}
+
+// Field `kategori` hanya berupa enum pada model Event. Pada model Prestasi,
+// `kategori` adalah teks bebas (mis. "Web Technology"), jadi tidak boleh
+// dinormalisasi seperti enum Event.
+export function isEventCategoryField(def, spec) {
+  return def.key === 'events' && spec.field === 'kategori';
 }
 
 export function getCategoryDefinition(key) {

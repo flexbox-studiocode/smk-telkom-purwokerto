@@ -13,6 +13,7 @@ import {
   Megaphone,
   Newspaper,
   RefreshCw,
+  Trophy,
 } from 'lucide-react';
 import PageHeader from '../../../components/dashboard/PageHeader';
 import { downloadContentExport, getContentExportCounts, saveBlob } from '../../../services/contentExportService';
@@ -20,12 +21,14 @@ import { apiErrorMessage } from '../../../utils/apiError';
 
 // Deskripsi kategori tampil di kartu. Jumlah record selalu datang dari backend.
 const CATEGORY_META = {
+  prestasi: { label: 'Prestasi', icon: Trophy, desc: 'Pencapaian dan prestasi siswa SMK Telkom Purwokerto.' },
   bkk: { label: 'BKK', icon: BriefcaseBusiness, desc: 'Lowongan kerja dan informasi karier.' },
   berita: { label: 'Berita', icon: Newspaper, desc: 'Artikel berita dan kabar sekolah.' },
   pengumuman: { label: 'Pengumuman', icon: Megaphone, desc: 'Pengumuman resmi sekolah.' },
   events: { label: 'Calendar of Events', icon: CalendarDays, desc: 'Agenda dan kalender kegiatan.' },
 };
-const CATEGORY_ORDER = ['bkk', 'berita', 'pengumuman', 'events'];
+// Urutan kartu mengikuti urutan kategori backend.
+const CATEGORY_ORDER = ['prestasi', 'bkk', 'berita', 'pengumuman', 'events'];
 
 const FORMATS = [
   { value: 'sql', label: 'SQL', icon: Database, ext: '.sql', desc: 'Untuk backup dan migrasi database dengan schema kompatibel.' },
@@ -225,7 +228,7 @@ const ExportKontenPage = () => {
           })}
         </div>
         {status === 'draft' || status === 'published' ? (
-          <p className="mt-3 text-[11px] text-dark-500">Filter status hanya berlaku untuk Berita, Pengumuman, dan Calendar of Events. BKK memakai status Aktif/Ditutup sehingga tidak difilter.</p>
+          <p className="mt-3 text-[11px] text-dark-500">Filter status hanya berlaku untuk Prestasi, Berita, Pengumuman, dan Calendar of Events. BKK memakai status Aktif/Ditutup sehingga tidak difilter.</p>
         ) : null}
       </section>
 
@@ -249,7 +252,7 @@ const ExportKontenPage = () => {
           </label>
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-dark-500">
-          Rentang tanggal memakai kolom tanggal utama tiap kategori: Berita memakai tanggal dibuat, Pengumuman memakai tanggal pengumuman (fallback tanggal dibuat), BKK memakai deadline (fallback tanggal dibuat), dan Calendar of Events memakai irisan rentang tanggal mulai–selesai.
+          Rentang tanggal memakai kolom tanggal utama tiap kategori: Prestasi memakai tanggal prestasi (fallback tanggal dibuat), Berita memakai tanggal dibuat, Pengumuman memakai tanggal pengumuman (fallback tanggal dibuat), BKK memakai deadline (fallback tanggal dibuat), dan Calendar of Events memakai irisan rentang tanggal mulai–selesai.
         </p>
         {!statusApplies && (status === 'draft' || status === 'published') && selectedKeys.length > 0 ? (
           <p className="mt-2 text-[11px] text-dark-500">Tidak ada kategori terpilih yang punya status draft/published.</p>

@@ -10,7 +10,7 @@
 // disengaja agar tidak menimpa data diam-diam. Restore ke tabel kosong atau
 // database baru.
 
-import { CATEGORY_DEFINITIONS, CATEGORY_KEYS, eventCategoryDbValue } from './models.js';
+import { CATEGORY_DEFINITIONS, CATEGORY_KEYS, eventCategoryDbValue, isEventCategoryField } from './models.js';
 import { utcDateTimeString } from '../../utils/date.js';
 
 // Escape nilai string untuk literal SQL MySQL/MariaDB:
@@ -31,7 +31,10 @@ function quote(value) {
   return `'${escapeSqlString(value)}'`;
 }
 
-function formatFieldValue(spec, row) {
+// Field `kategori` hanya berupa enum pada model Event. Pada model Prestasi,
+// `kategori` adalah teks bebas (mis. "Web Technology"), jadi tidak boleh
+// dinormalisasi seperti enum Event.
+function formatFieldValue(def, spec, row) {
   const value = row[spec.field];
   if (value === null || value === undefined) return 'NULL';
 
@@ -42,7 +45,7 @@ function formatFieldValue(spec, row) {
     case 'enum':
       // Kategori Event disimpan sebagai identifier underscore di Prisma Client,
       // tetapi nilai kolom database memakai hyphen. Nilai enum lain sama.
-      return quote(spec.field === 'kategori' ? eventCategoryDbValue(value) : value);
+      return quote(isEventCategoryField(def, spec) ? eventCategoryDbValue(value) : value);
     case 'date': {
       const iso = value instanceof Date ? value.toISOString() : String(value);
       return quote(iso.slice(0, 10));
@@ -63,7 +66,7 @@ function formatFieldValue(spec, row) {
 function insertStatement(def, rows) {
   const columns = def.fields.map((spec) => `\`${spec.column}\``).join(', ');
   return rows.map((row) => {
-    const values = def.fields.map((spec) => formatFieldValue(spec, row)).join(', ');
+    const values = def.fields.map((spec) => formatFieldValue(def, spec, row)).join(', ');
     // Nama tabel dan kolom berasal dari definisi server (allowlist), bukan input.
     return `INSERT INTO \`${def.table}\` (${columns}) VALUES (${values});`;
   });

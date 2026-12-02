@@ -5,12 +5,12 @@
 // 8601, null tetap null, dan enum kategori Event dinormalisasi ke bentuk API
 // (hyphen). Tidak ada data auth/secret karena hanya field allowlist yang dipilih.
 
-import { CATEGORY_DEFINITIONS, CATEGORY_KEYS, eventCategoryApiValue } from './models.js';
+import { CATEGORY_DEFINITIONS, CATEGORY_KEYS, eventCategoryApiValue, isEventCategoryField } from './models.js';
 
 export const JSON_EXPORT_FORMAT = 'smktelkom-content-export';
 export const JSON_EXPORT_VERSION = 1;
 
-function serializeValue(spec, row) {
+function serializeValue(def, spec, row) {
   const value = row[spec.field];
   if (value === null || value === undefined) return null;
   switch (spec.type) {
@@ -19,7 +19,7 @@ function serializeValue(spec, row) {
     case 'datetime':
       return new Date(value).toISOString();
     case 'enum':
-      return spec.field === 'kategori' ? eventCategoryApiValue(value) : value;
+      return isEventCategoryField(def, spec) ? eventCategoryApiValue(value) : value;
     case 'json':
       return value;
     default:
@@ -28,7 +28,7 @@ function serializeValue(spec, row) {
 }
 
 function serializeRecord(def, row) {
-  return Object.fromEntries(def.fields.map((spec) => [spec.field, serializeValue(spec, row)]));
+  return Object.fromEntries(def.fields.map((spec) => [spec.field, serializeValue(def, spec, row)]));
 }
 
 /**

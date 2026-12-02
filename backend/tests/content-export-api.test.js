@@ -5,6 +5,7 @@
 // filter rentang tanggal mengisolasi data suite ini dari konten asli.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { inflateRawSync } from 'node:zlib';
 import argon2 from 'argon2';
 
 // Mode tes dibaca oleh route export saat request berjalan (skip rate limit).
@@ -12,6 +13,37 @@ process.env.CONTENT_EXPORT_TEST_MODE = 'true';
 
 const { app } = await import('../src/app.js');
 const { prisma, closeDatabase } = await import('../src/db.js');
+
+// Pembaca ZIP minimal: cukup untuk membaca nama dan isi entri (deflate) pada
+// hasil export Markdown. Memakai End of Central Directory + central directory.
+function readZipEntries(buffer) {
+  let eocd = -1;
+  for (let i = buffer.length - 22; i >= 0; i -= 1) {
+    if (buffer.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  assert.notEqual(eocd, -1, 'EOCD tidak ditemukan');
+  const count = buffer.readUInt16LE(eocd + 10);
+  let offset = buffer.readUInt32LE(eocd + 16);
+  const entries = [];
+  for (let i = 0; i < count; i += 1) {
+    assert.equal(buffer.readUInt32LE(offset), 0x02014b50, 'central header signature');
+    const method = buffer.readUInt16LE(offset + 10);
+    const compressedSize = buffer.readUInt32LE(offset + 20);
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const localOffset = buffer.readUInt32LE(offset + 42);
+    const name = buffer.subarray(offset + 46, offset + 46 + nameLength).toString('utf8');
+    const localNameLength = buffer.readUInt16LE(localOffset + 26);
+    const localExtraLength = buffer.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    const raw = buffer.subarray(dataStart, dataStart + compressedSize);
+    const data = method === 8 ? inflateRawSync(raw) : raw;
+    entries.push({ name, data: data.toString('utf8') });
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
 
 const PREFIX = 'exporttest-';
 const PASSWORD = 'Test-Password-12345';
@@ -123,6 +155,34 @@ async function createFixtures() {
       createdAt: new Date('2099-04-01T02:00:00.000Z'),
     },
   });
+  // Prestasi: satu published (mei) dan satu draft (juni) untuk menguji filter
+  // status dan rentang tanggal pada kolom `tanggal`.
+  await prisma.prestasi.createMany({
+    data: [
+      {
+        judul: `${PREFIX}Prestasi Published`,
+        slug: `${PREFIX}prestasi-published`,
+        kategori: 'Web Technology',
+        deskripsi: '<p>Prestasi nasional 🏆</p>',
+        tingkat: 'Nasional',
+        gambarUrl: 'https://example.test/prestasi.jpg',
+        instagramUrl: 'https://instagram.com/p/contoh',
+        tanggal: new Date('2099-05-11T00:00:00.000Z'),
+        status: 'published',
+        createdAt: new Date('2099-05-12T02:00:00.000Z'),
+      },
+      {
+        judul: `${PREFIX}Prestasi Draft`,
+        slug: `${PREFIX}prestasi-draft`,
+        kategori: 'Robotika',
+        deskripsi: '<p>Draf prestasi</p>',
+        tingkat: null,
+        tanggal: new Date('2099-06-01T00:00:00.000Z'),
+        status: 'draft',
+        createdAt: new Date('2099-06-02T02:00:00.000Z'),
+      },
+    ],
+  });
 }
 
 async function cleanup() {
@@ -130,6 +190,7 @@ async function cleanup() {
   await prisma.pengumuman.deleteMany({ where: { slug: { startsWith: PREFIX } } });
   await prisma.bkk.deleteMany({ where: { perusahaan: { startsWith: PREFIX } } });
   await prisma.event.deleteMany({ where: { judul: { startsWith: PREFIX } } });
+  await prisma.prestasi.deleteMany({ where: { slug: { startsWith: PREFIX } } });
   await prisma.user.deleteMany({ where: { email: { startsWith: PREFIX } } });
 }
 
@@ -169,14 +230,18 @@ test('counts mengembalikan jumlah dari backend sesuai filter tanggal', async () 
   const res = await admin.request(`/api/admin/content-export/counts?${rangeQuery}`);
   assert.equal(res.status, 200, res.text);
   const data = JSON.parse(res.text).data;
+  assert.equal(data.categories.prestasi.count, 2);
   assert.equal(data.categories.berita.count, 2);
   assert.equal(data.categories.pengumuman.count, 1);
   assert.equal(data.categories.bkk.count, 1);
   assert.equal(data.categories.events.count, 1);
-  assert.equal(data.total, 5);
-  // BKK tidak difilter draft/published.
+  assert.equal(data.total, 7);
+  // BKK tidak difilter draft/published; Prestasi mendukung draft/published.
   assert.equal(data.categories.bkk.statusFilterable, false);
   assert.equal(data.categories.berita.statusFilterable, true);
+  assert.equal(data.categories.prestasi.statusFilterable, true);
+  // Urutan kategori mengikuti allowlist backend (Prestasi pertama).
+  assert.deepEqual(Object.keys(data.categories), ['prestasi', 'bkk', 'berita', 'pengumuman', 'events']);
 });
 
 test('counts menerapkan filter status pada kategori yang mendukung', async () => {
@@ -184,11 +249,24 @@ test('counts menerapkan filter status pada kategori yang mendukung', async () =>
   await login(admin, ADMIN_EMAIL);
   const res = await admin.request(`/api/admin/content-export/counts?status=draft&dateFrom=${FROM}&dateTo=${TO}`);
   const data = JSON.parse(res.text).data;
+  assert.equal(data.categories.prestasi.count, 1);
   assert.equal(data.categories.berita.count, 1);
   assert.equal(data.categories.pengumuman.count, 0);
   assert.equal(data.categories.events.count, 0);
   // BKK tetap dihitung karena statusnya enum aktif/ditutup.
   assert.equal(data.categories.bkk.count, 1);
+});
+
+test('filter tanggal Prestasi memakai kolom tanggal dalam rentang', async () => {
+  const admin = makeClient();
+  await login(admin, ADMIN_EMAIL);
+  // Hanya Mei 2099: satu-satunya prestasi pada bulan itu.
+  const res = await admin.request('/api/admin/content-export/counts?status=all&dateFrom=2099-05-01&dateTo=2099-05-31');
+  const data = JSON.parse(res.text).data;
+  assert.equal(data.categories.prestasi.count, 1);
+  // Rentang di luar tanggal prestasi -> kosong.
+  const outer = await admin.request('/api/admin/content-export/counts?status=all&dateFrom=2099-07-01&dateTo=2099-07-31');
+  assert.equal(JSON.parse(outer.text).data.categories.prestasi.count, 0);
 });
 
 test('export JSON memuat kategori terpilih, field benar, tanpa data sensitif', async () => {
@@ -210,6 +288,7 @@ test('export JSON memuat kategori terpilih, field benar, tanpa data sensitif', a
   // Kategori tidak dipilih tetap kosong.
   assert.equal(json.data.bkk.length, 0);
   assert.equal(json.data.pengumuman.length, 0);
+  assert.equal(json.data.prestasi.length, 0);
   // Enum Event dinormalisasi ke bentuk API.
   assert.equal(json.data.events[0].kategori, 'awal-pkl');
   // Unicode utuh.
@@ -265,6 +344,75 @@ test('export WXR mengembalikan XML WXR dengan namespace yang benar', async () =>
   assert.equal((res.text.match(/<item>/g) || []).length, 5);
 });
 
+test('export Prestasi saja berisi data Prestasi tanpa kategori lain (JSON)', async () => {
+  const admin = makeClient();
+  await login(admin, ADMIN_EMAIL);
+  const res = await admin.request('/api/admin/content-export', {
+    method: 'POST',
+    body: JSON.stringify({ categories: ['prestasi'], format: 'json', status: 'all', dateFrom: FROM, dateTo: TO }),
+  });
+  assert.equal(res.status, 200, res.text);
+  const json = JSON.parse(res.text);
+  assert.equal(json.metadata.totalRecords, 2);
+  assert.equal(json.metadata.counts.prestasi, 2);
+  assert.deepEqual(json.filters.categories, ['prestasi']);
+  // Tidak ada record kategori lain.
+  for (const key of ['berita', 'pengumuman', 'bkk', 'events']) {
+    assert.equal(json.data[key].length, 0, `${key} harus kosong`);
+  }
+  const record = json.data.prestasi.find((row) => row.slug === `${PREFIX}prestasi-published`);
+  assert.equal(record.judul, `${PREFIX}Prestasi Published`);
+  assert.equal(record.kategori, 'Web Technology');
+  assert.equal(record.tingkat, 'Nasional');
+  assert.equal(record.instagramUrl, 'https://instagram.com/p/contoh');
+  assert.equal(record.gambarUrl, 'https://example.test/prestasi.jpg');
+  assert.equal(record.status, 'published');
+  assert.equal(record.tanggal, '2099-05-11T00:00:00.000Z');
+  // Tidak ada duplikasi ID.
+  const ids = json.data.prestasi.map((row) => row.id);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('export SQL, Markdown, dan WXR memuat Prestasi bersama kategori lain', async () => {
+  const admin = makeClient();
+  await login(admin, ADMIN_EMAIL);
+
+  const sqlRes = await admin.request('/api/admin/content-export', {
+    method: 'POST',
+    body: JSON.stringify({ categories: ['prestasi', 'berita'], format: 'sql', status: 'all', dateFrom: FROM, dateTo: TO }),
+  });
+  assert.equal(sqlRes.status, 200, sqlRes.text);
+  assert.match(sqlRes.text, /INSERT INTO `prestasi`/);
+  assert.match(sqlRes.text, /INSERT INTO `berita`/);
+  // Kategori Prestasi berupa teks bebas dan deskripsi unicode tetap utuh.
+  assert.ok(sqlRes.text.includes("'Web Technology'"));
+  assert.ok(sqlRes.text.includes('🏆'));
+
+  const mdRes = await admin.request('/api/admin/content-export', {
+    method: 'POST',
+    body: JSON.stringify({ categories: ['prestasi'], format: 'markdown', status: 'all', dateFrom: FROM, dateTo: TO }),
+  });
+  assert.equal(mdRes.status, 200, mdRes.text);
+  assert.equal(mdRes.buffer.readUInt32LE(0), 0x04034b50);
+  // Baca isi ZIP (deflate) untuk memastikan berkas Prestasi benar-benar ada.
+  const mdEntries = readZipEntries(mdRes.buffer);
+  assert.ok(mdEntries.some((entry) => entry.name.startsWith('smktelkom-export/prestasi/')), 'harus ada berkas prestasi');
+  assert.equal(mdEntries.filter((entry) => entry.name.endsWith('.md')).length, 2);
+  const prestasiMd = mdEntries.filter((entry) => entry.name.includes('/prestasi/')).map((entry) => entry.data);
+  assert.ok(prestasiMd.some((md) => md.includes('achievement_level')), 'frontmatter prestasi harus ikut');
+  assert.ok(prestasiMd.some((md) => md.includes('Web Technology')));
+
+  const wxrRes = await admin.request('/api/admin/content-export', {
+    method: 'POST',
+    body: JSON.stringify({ categories: ['prestasi'], format: 'wordpress_wxr', status: 'all', dateFrom: FROM, dateTo: TO }),
+  });
+  assert.equal(wxrRes.status, 200, wxrRes.text);
+  assert.equal((wxrRes.text.match(/<item>/g) || []).length, 2);
+  assert.ok(wxrRes.text.includes('<category domain="category" nicename="prestasi">'));
+  assert.ok(wxrRes.text.includes('smktelkom_achievement_level'));
+  assert.ok(wxrRes.text.includes(`${PREFIX}prestasi-published`));
+});
+
 test('kategori atau format di luar allowlist ditolak', async () => {
   const admin = makeClient();
   await login(admin, ADMIN_EMAIL);
@@ -285,7 +433,7 @@ test('field sensitif di luar allowlist tidak pernah diekspor meski ada di tabel 
   await login(admin, ADMIN_EMAIL);
   const res = await admin.request('/api/admin/content-export', {
     method: 'POST',
-    body: JSON.stringify({ categories: ['berita', 'pengumuman', 'bkk', 'events'], format: 'json', status: 'all', dateFrom: FROM, dateTo: TO }),
+    body: JSON.stringify({ categories: ['prestasi', 'berita', 'pengumuman', 'bkk', 'events'], format: 'json', status: 'all', dateFrom: FROM, dateTo: TO }),
   });
   const text = res.text;
   for (const forbidden of ['session', 'tokenHash', 'token_hash', 'encryptedApiKey', 'encrypted_api_key', 'passwordHash', 'nexa']) {

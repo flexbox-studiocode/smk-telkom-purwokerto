@@ -11,7 +11,17 @@ import { hashToken, randomToken } from '../utils/crypto.js';
 import { sendResetEmail, sendVerificationEmail } from '../services/emailService.js';
 
 export const authRouter = express.Router();
-const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
+// Batas login 10 permintaan / 15 menit untuk_IP. Pada mode tes batas dinaikkan
+// agar suite integrasi dapat membuat sesi berulang tanpa terkena 429.
+const isTestMode = () => String(process.env.NODE_ENV || '').toLowerCase() === 'test'
+  || String(process.env.CONTENT_EXPORT_TEST_MODE || '').toLowerCase() === 'true';
+const loginLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skip: () => isTestMode(),
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/' };
 
 function verificationData(user) {

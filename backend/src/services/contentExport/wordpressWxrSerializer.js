@@ -65,13 +65,25 @@ function postSlug(def, row) {
 }
 
 function postLink(def, row) {
-  const pathByCategory = { berita: 'berita', pengumuman: 'pengumuman', bkk: 'bkk', events: 'kalender' };
+  const pathByCategory = { prestasi: 'prestasi', berita: 'berita', pengumuman: 'pengumuman', bkk: 'bkk', events: 'kalender' };
   const base = `${SITE_URL}/${pathByCategory[def.key] || ''}`.replace(/\/$/, '');
   return row.slug ? `${base}/${row.slug}` : base;
 }
 
 function buildContentHtml(def, row) {
   const image = row.gambarUrl || row.logoUrl;
+  if (def.key === 'prestasi') {
+    const parts = [
+      row.kategori ? `<p><strong>Kategori:</strong> ${xmlEscape(row.kategori)}</p>` : '',
+      row.tingkat ? `<p><strong>Tingkat:</strong> ${xmlEscape(row.tingkat)}</p>` : '',
+      row.tanggal ? `<p><strong>Tanggal:</strong> ${xmlEscape(row.tanggal.toISOString().slice(0, 10))}</p>` : '',
+      row.instagramUrl ? `<p><strong>Instagram:</strong> <a href="${xmlEscape(row.instagramUrl)}">${xmlEscape(row.instagramUrl)}</a></p>` : '',
+    ].filter(Boolean);
+    if (row.deskripsi) parts.push(`<div>${row.deskripsi}</div>`);
+    if (image) parts.push(`<p><img src="${xmlEscape(image)}" alt="${xmlEscape(row.judul)}" /></p>`);
+    return parts.join('\n');
+  }
+
   if (def.key === 'bkk') {
     const parts = [
       `<p><strong>Perusahaan:</strong> ${xmlEscape(row.perusahaan)}</p>`,
@@ -111,6 +123,7 @@ function buildContentHtml(def, row) {
 
 function excerptFor(def, row) {
   if (def.key === 'bkk') return row.deskripsi || '';
+  if (def.key === 'prestasi') return row.kategori || row.tingkat || '';
   return row.ringkasan || '';
 }
 
@@ -127,6 +140,12 @@ function extraMeta(def, row) {
   metas.push((postmeta('smktelkom_source_id', row.id)));
   metas.push(postmeta('smktelkom_source_category', def.key));
 
+  if (def.key === 'prestasi') {
+    if (row.kategori) metas.push(postmeta('smktelkom_achievement_category', row.kategori));
+    if (row.tingkat) metas.push(postmeta('smktelkom_achievement_level', row.tingkat));
+    if (row.tanggal) metas.push(postmeta('smktelkom_achievement_date', row.tanggal.toISOString().slice(0, 10)));
+    if (row.instagramUrl) metas.push(postmeta('smktelkom_achievement_instagram_url', row.instagramUrl));
+  }
   if (def.key === 'bkk') {
     metas.push(postmeta('smktelkom_bkk_status', row.status));
     if (row.deadline) metas.push(postmeta('smktelkom_bkk_deadline', row.deadline.toISOString()));

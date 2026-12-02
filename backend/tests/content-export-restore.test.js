@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import mysql from 'mysql2/promise';
 import { serializeSql } from '../src/services/contentExport/sqlSerializer.js';
 
-const TABLES = ['berita', 'pengumuman', 'bkk', 'events'];
+const TABLES = ['prestasi', 'berita', 'pengumuman', 'bkk', 'events'];
 
 const beritaRow = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -69,8 +69,36 @@ const eventRow = {
   createdAt: new Date('2099-06-01T02:00:00.000Z'),
   updatedAt: new Date('2099-06-01T02:00:00.000Z'),
 };
+const prestasiRow = {
+  id: '55555555-5555-4555-8555-555555555555',
+  judul: 'Tim Robotika Juara 1',
+  slug: 'tim-robotika-juara-1',
+  kategori: 'Web Technology',
+  deskripsi: "Prestasi 'nasional' & 🏆\nbaris dua",
+  tingkat: 'Nasional',
+  instagramUrl: 'https://instagram.com/p/contoh',
+  gambarUrl: null,
+  tanggal: new Date('2099-05-11T00:00:00.000Z'),
+  status: 'published',
+  createdAt: new Date('2099-05-12T02:00:00.000Z'),
+  updatedAt: new Date('2099-05-13T02:00:00.000Z'),
+};
 
 const DDL = {
+  prestasi: `CREATE TABLE prestasi (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    judul VARCHAR(255) NOT NULL,
+    slug VARCHAR(255) NOT NULL,
+    kategori VARCHAR(120) NULL,
+    deskripsi TEXT NOT NULL,
+    gambar_url VARCHAR(2048) NULL,
+    instagram_url VARCHAR(2048) NULL,
+    tingkat VARCHAR(120) NULL,
+    tanggal DATETIME(3) NULL,
+    status ENUM('draft','published') NOT NULL,
+    created_at DATETIME(3) NOT NULL,
+    updated_at DATETIME(3) NOT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   berita: `CREATE TABLE berita (
     id CHAR(36) NOT NULL PRIMARY KEY,
     judul VARCHAR(255) NOT NULL,
@@ -196,8 +224,8 @@ test('SQL export dapat di-restore ke database uji terpisah', async (t) => {
   }
 
   const sql = serializeSql({
-    rowsByCategory: { berita: [beritaRow], pengumuman: [pengumumanRow], bkk: [bkkRow], events: [eventRow] },
-    categories: ['berita', 'pengumuman', 'bkk', 'events'],
+    rowsByCategory: { prestasi: [prestasiRow], berita: [beritaRow], pengumuman: [pengumumanRow], bkk: [bkkRow], events: [eventRow] },
+    categories: ['prestasi', 'berita', 'pengumuman', 'bkk', 'events'],
     filters: { status: 'all', dateFrom: null, dateTo: null },
     exportedAt: new Date('2099-01-01T00:00:00.000Z'),
   });
@@ -210,14 +238,23 @@ test('SQL export dapat di-restore ke database uji terpisah', async (t) => {
     // Jalankan seluruh dump hasil serializer apa adanya.
     await connection.query(sql);
 
+    const [[prestasiCount]] = await connection.query('SELECT COUNT(*) AS n FROM prestasi');
     const [[beritaCount]] = await connection.query('SELECT COUNT(*) AS n FROM berita');
     const [[pengumumanCount]] = await connection.query('SELECT COUNT(*) AS n FROM pengumuman');
     const [[bkkCount]] = await connection.query('SELECT COUNT(*) AS n FROM bkk');
     const [[eventCount]] = await connection.query('SELECT COUNT(*) AS n FROM events');
+    assert.equal(Number(prestasiCount.n), 1);
     assert.equal(Number(beritaCount.n), 1);
     assert.equal(Number(pengumumanCount.n), 1);
     assert.equal(Number(bkkCount.n), 1);
     assert.equal(Number(eventCount.n), 1);
+
+    const [[prestasi]] = await connection.query("SELECT kategori, deskripsi, tingkat, instagram_url, DATE_FORMAT(tanggal, '%Y-%m-%d') AS t FROM prestasi");
+    assert.equal(prestasi.kategori, 'Web Technology', 'kategori Prestasi teks bebas tetap utuh');
+    assert.equal(prestasi.deskripsi, prestasiRow.deskripsi, 'kutip, emoji, newline utuh');
+    assert.equal(prestasi.tingkat, 'Nasional');
+    assert.equal(prestasi.instagram_url, 'https://instagram.com/p/contoh');
+    assert.equal(prestasi.t, '2099-05-11');
 
     const [[berita]] = await connection.query('SELECT judul, ringkasan, konten, gambar_url FROM berita');
     assert.equal(berita.judul, beritaRow.judul, 'kutip dan backslash utuh');

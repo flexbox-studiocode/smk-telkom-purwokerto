@@ -80,13 +80,31 @@ const eventRow = {
   updatedAt: new Date('2026-06-01T02:00:00.000Z'),
 };
 
+// Prestasi tidak punya ringkasan/konten; isi utamanya `deskripsi` dan `kategori`
+// berupa teks bebas (bukan enum), jadi tidak boleh dinormalisasi seperti Event.
+const prestasiRow = {
+  id: '55555555-5555-4555-8555-555555555555',
+  judul: 'Tim Robotika Juara 1 KRI 2026',
+  slug: 'tim-robotika-juara-1-kri-2026',
+  kategori: 'Web Technology',
+  deskripsi: '<p>Prestasi <b>nasional</b> & membanggakan 🏆</p>',
+  tingkat: 'Nasional',
+  instagramUrl: 'https://instagram.com/p/contoh',
+  gambarUrl: 'https://example.test/prestasi.jpg',
+  tanggal: new Date('2026-05-11T00:00:00.000Z'),
+  status: 'published',
+  createdAt: new Date('2026-05-12T02:00:00.000Z'),
+  updatedAt: new Date('2026-05-13T02:00:00.000Z'),
+};
+
 const rowsByCategory = {
+  prestasi: [prestasiRow],
   berita: [beritaRow],
   pengumuman: [pengumumanRow],
   bkk: [bkkRow],
   events: [eventRow],
 };
-const allCategories = ['berita', 'pengumuman', 'bkk', 'events'];
+const allCategories = ['berita', 'pengumuman', 'bkk', 'events', 'prestasi'];
 
 // ── SQL ──
 
@@ -110,6 +128,15 @@ test('serializeSql menulis SET NAMES, transaksi, kolom eksplisit, dan escape ben
   assert.ok(sql.includes('🎉'));
 });
 
+test('serializeSql menulis Prestasi dengan kolom dan kategori teks bebas utuh', () => {
+  const sql = serializeSql({ rowsByCategory: { prestasi: [prestasiRow] }, categories: ['prestasi'], filters, exportedAt });
+  assert.match(sql, /INSERT INTO `prestasi` \(`id`, `judul`, `slug`, `kategori`, `deskripsi`, `tingkat`, `instagram_url`, `gambar_url`, `tanggal`, `status`, `created_at`, `updated_at`\)/);
+  // Kategori Prestasi adalah teks bebas, tidak boleh diubah seperti enum Event.
+  assert.ok(sql.includes("'Web Technology'"));
+  assert.ok(sql.includes("'Nasional'"));
+  assert.ok(sql.includes('🏆'));
+});
+
 test('serializeSql memakai nilai enum Event dari database (hyphen)', () => {
   const sql = serializeSql({ rowsByCategory: { events: [eventRow] }, categories: ['events'], filters, exportedAt });
   assert.ok(sql.includes("'awal-pkl'"), 'kategori harus berupa nilai kolom database');
@@ -122,6 +149,7 @@ test('serializeSql hanya menulis kategori yang dipilih', () => {
   assert.doesNotMatch(sql, /INSERT INTO `pengumuman`/);
   assert.doesNotMatch(sql, /INSERT INTO `bkk`/);
   assert.doesNotMatch(sql, /INSERT INTO `events`/);
+  assert.doesNotMatch(sql, /INSERT INTO `prestasi`/);
 });
 
 // ── JSON ──
@@ -148,9 +176,14 @@ test('serializeJson menghasilkan struktur berversi dan dapat diparse', () => {
   assert.equal(json.data.pengumuman[0].tanggal, null);
   // Enum kategori Event dinormalisasi ke bentuk API (hyphen).
   assert.equal(json.data.events[0].kategori, 'awal-pkl');
+  // Kategori Prestasi adalah teks bebas, jadi dipertahankan apa adanya.
+  assert.equal(json.data.prestasi[0].kategori, 'Web Technology');
+  assert.equal(json.data.prestasi[0].tingkat, 'Nasional');
+  assert.equal(json.data.prestasi[0].instagramUrl, 'https://instagram.com/p/contoh');
+  assert.equal(json.data.prestasi[0].tanggal, '2026-05-11T00:00:00.000Z');
   // Metadata benar.
-  assert.equal(json.metadata.totalRecords, 4);
-  assert.deepEqual(json.metadata.counts, { bkk: 1, berita: 1, pengumuman: 1, events: 1 });
+  assert.equal(json.metadata.totalRecords, 5);
+  assert.deepEqual(json.metadata.counts, { prestasi: 1, bkk: 1, berita: 1, pengumuman: 1, events: 1 });
   // Emoji utuh.
   assert.ok(json.data.berita[0].ringkasan.includes('🎉'));
 });
@@ -222,13 +255,15 @@ test('serializeMarkdownZip berisi manifest dan satu .md per record', () => {
   assert.ok(names.some((n) => n.startsWith('smktelkom-export/pengumuman/') && n.endsWith('.md')));
   assert.ok(names.some((n) => n.startsWith('smktelkom-export/bkk/') && n.endsWith('.md')));
   assert.ok(names.some((n) => n.startsWith('smktelkom-export/events/') && n.endsWith('.md')));
+  assert.ok(names.some((n) => n.startsWith('smktelkom-export/prestasi/') && n.endsWith('.md')));
   // Tidak ada entri yang membawa ".." atau absolut.
   for (const name of names) {
     assert.ok(!name.includes('..'), `${name} tidak boleh mengandung ..`);
     assert.ok(!name.startsWith('/'), `${name} tidak boleh absolut`);
   }
   const manifest = JSON.parse(entries.find((e) => e.name.endsWith('manifest.json')).data);
-  assert.equal(manifest.files.length, 4);
+  assert.equal(manifest.files.length, 5);
+  assert.equal(manifest.counts.prestasi, 1);
   assert.equal(manifest.counts.berita, 1);
 });
 
@@ -248,6 +283,14 @@ test('Setiap markdown memiliki frontmatter YAML valid dan konten utuh', () => {
   // Event menampilkan kategori API (hyphen), bukan enum Prisma.
   const eventMd = entries.find((e) => e.name.includes('/events/')).data;
   assert.ok(eventMd.includes('awal-pkl'));
+  // Prestasi punya frontmatter khusus dan deskripsi utuh.
+  const prestasiMd = entries.find((e) => e.name.includes('/prestasi/')).data;
+  assert.ok(prestasiMd.includes('achievement_level: "Nasional"'));
+  assert.ok(prestasiMd.includes('achievement_category: "Web Technology"'));
+  assert.ok(prestasiMd.includes('## Detail Prestasi'));
+  assert.ok(prestasiMd.includes('Prestasi <b>nasional</b> & membanggakan 🏆'));
+  // Event tidak boleh punya frontmatter kategori prestasi.
+  assert.ok(!eventMd.includes('achievement_category'));
 });
 
 // ── WordPress WXR ──
@@ -285,8 +328,8 @@ test('serializeWordPressWxr membentuk dokumen XML well-formed dengan namespace W
   assert.match(xml, /xmlns:content="http:\/\/purl\.org\/rss\/1\.0\/modules\/content\/"/);
   assert.match(xml, /xmlns:excerpt="http:\/\/wordpress\.org\/export\/1\.2\/excerpt\/"/);
   assert.match(xml, /<wp:wxr_version>1\.2<\/wp:wxr_version>/);
-  assert.equal((xml.match(/<item>/g) || []).length, 4);
-  assert.equal((xml.match(/<wp:post_type><!\[CDATA\[post\]\]><\/wp:post_type>/g) || []).length, 4);
+  assert.equal((xml.match(/<item>/g) || []).length, 5);
+  assert.equal((xml.match(/<wp:post_type><!\[CDATA\[post\]\]><\/wp:post_type>/g) || []).length, 5);
 });
 
 test('serializeWordPressWxr mempertahankan status, slug, dan tanggal', () => {
@@ -318,6 +361,27 @@ test('BKK diekspor sebagai publish dengan status asli di postmeta', () => {
   assert.ok(xml.includes('<category domain="category" nicename="bkk">'));
 });
 
+test('Prestasi menjadi post WordPress dengan kategori dan tanggal prestasi', () => {
+  const xml = serializeWordPressWxr({ rowsByCategory: { prestasi: [prestasiRow] }, categories: ['prestasi'], filters, exportedAt });
+  assertWellFormedXml(xml);
+  assert.match(xml, /<wp:post_name><!\[CDATA\[tim-robotika-juara-1-kri-2026\]\]><\/wp:post_name>/);
+  assert.match(xml, /<wp:post_status><!\[CDATA\[publish\]\]><\/wp:post_status>/);
+  assert.ok(xml.includes('<category domain="category" nicename="prestasi">'));
+  assert.ok(xml.includes('smktelkom_achievement_level'));
+  assert.ok(xml.includes('Nasional'));
+  assert.ok(xml.includes('smktelkom_achievement_date'));
+  assert.ok(xml.includes('2026-05-11'));
+  assert.ok(xml.includes('smktelkom_achievement_instagram_url'));
+  // Teks bebas tidak diubah menjadi bentuk enum.
+  assert.ok(xml.includes('Web Technology'));
+  // Deskripsi dan gambar (URL saja) ikut ke dalam konten.
+  assert.ok(xml.includes('Prestasi <b>nasional</b> &amp; membanggakan 🏆') || xml.includes('Prestasi <b>nasional</b> & membanggakan 🏆'));
+  assert.ok(xml.includes('https://example.test/prestasi.jpg'));
+  // Tidak ada kategori prestasi untuk Event.
+  const xmlEvents = serializeWordPressWxr({ rowsByCategory: { events: [eventRow] }, categories: ['events'], filters, exportedAt });
+  assert.ok(!xmlEvents.includes('smktelkom_achievement_level'));
+});
+
 // ── Filter tanggal ──
 
 test('buildWhere memakai kolom tanggal yang tepat per model', () => {
@@ -331,6 +395,11 @@ test('buildWhere memakai kolom tanggal yang tepat per model', () => {
   const bkk = buildWhere(CATEGORY_DEFINITIONS.bkk, { status: 'all', dateFrom: '2026-01-01', dateTo: null });
   assert.ok(bkk.OR[0].deadline.gte);
 
+  const prestasi = buildWhere(CATEGORY_DEFINITIONS.prestasi, { status: 'all', dateFrom: '2026-01-01', dateTo: '2026-01-31' });
+  assert.ok(prestasi.OR, 'prestasi memakai OR tanggal/createdAt');
+  assert.equal(prestasi.OR[0].tanggal.gte.toISOString(), '2026-01-01T00:00:00.000Z');
+  assert.equal(prestasi.OR[0].tanggal.lt.toISOString(), '2026-02-01T00:00:00.000Z');
+
   const events = buildWhere(CATEGORY_DEFINITIONS.events, { status: 'all', dateFrom: '2026-01-01', dateTo: '2026-01-31' });
   assert.ok(Array.isArray(events.AND));
   // Irisan rentang: mulai < batas atas, selesai/mulai >= batas bawah.
@@ -342,11 +411,13 @@ test('buildWhere memakai kolom tanggal yang tepat per model', () => {
   assert.ok(berita.createdAt.gte);
 });
 
-test('buildWhere tidak memaksakan status pada BKK tetapi menerapkannya pada berita', () => {
+test('buildWhere tidak memaksakan status pada BKK tetapi menerapkannya pada berita & prestasi', () => {
   const bkk = buildWhere(CATEGORY_DEFINITIONS.bkk, { status: 'draft', dateFrom: null, dateTo: null });
   assert.equal(bkk.status, undefined, 'BKK memakai enum aktif/ditutup');
   const berita = buildWhere(CATEGORY_DEFINITIONS.berita, { status: 'draft', dateFrom: null, dateTo: null });
   assert.equal(berita.status, 'draft');
+  const prestasi = buildWhere(CATEGORY_DEFINITIONS.prestasi, { status: 'published', dateFrom: null, dateTo: null });
+  assert.equal(prestasi.status, 'published', 'Prestasi memakai ContentStatus draft/published');
 });
 
 // ── Nama file ──
