@@ -22,6 +22,7 @@ export const emptyStudentProject = {
   urutan: 0,
   status: 'draft',
   images: [],
+  members: [],
 };
 
 const nullable = (value) => {
@@ -46,6 +47,15 @@ const parse = async (data) => {
     const imageUrl = (await upload(image.file)) || nullable(image.imageUrl);
     if (imageUrl) images.push({ imageUrl, altText: nullable(image.altText), urutan: image.urutan ?? index });
   }
+  // Anggota tim disimpan sebagai relasi terpisah; urutan mengikuti posisi baris.
+  const members = (data.members || [])
+    .map((member, index) => ({
+      nama: String(member.nama || '').trim(),
+      kelas: nullable(member.kelas),
+      programKeahlian: nullable(member.programKeahlian),
+      urutan: Number(member.urutan ?? index) || 0,
+    }))
+    .filter((member) => member.nama);
   return {
     judul: String(data.judul || '').trim(),
     slug: String(data.slug || '').trim(),
@@ -65,6 +75,7 @@ const parse = async (data) => {
     urutan: Number(data.urutan) || 0,
     status: data.status === 'published' ? 'published' : 'draft',
     images,
+    members,
   };
 };
 

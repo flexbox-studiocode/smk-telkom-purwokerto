@@ -32,7 +32,7 @@ const JurusanShowcaseSection = () => {
               {item.kategori && <span className="absolute bottom-2 left-2 rounded bg-primary px-2 py-1 text-[9px] font-bold text-white">{item.kategori}</span>}
             </div>
             <h3 className="px-4 pt-3 font-heading text-sm font-bold leading-snug text-dark-900">{item.judul}</h3>
-            <p className="px-4 pb-4 pt-2 text-xs leading-relaxed text-dark-500">{item.ringkasan || item.namaTim || item.namaSiswa || ''}</p>
+            <p className="px-4 pb-4 pt-2 text-xs leading-relaxed text-dark-500">{item.ringkasan || item.namaTim || (item.members?.length > 1 ? `Dikerjakan oleh ${item.members.length} siswa` : item.members?.[0]?.nama) || item.namaSiswa || ''}</p>
           </Link>
         )} />
       </div>

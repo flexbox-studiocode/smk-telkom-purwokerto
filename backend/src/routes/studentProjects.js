@@ -11,7 +11,10 @@ studentProjectsRouter.use((req, res, next) => {
   if (req.baseUrl.startsWith('/api/admin/')) return requireAuth(req, res, () => requireAdmin(req, res, next));
   return next();
 });
-const include = { images: { orderBy: [{ urutan: 'asc' }, { createdAt: 'asc' }] } };
+const include = {
+  images: { orderBy: [{ urutan: 'asc' }, { createdAt: 'asc' }] },
+  members: { orderBy: [{ urutan: 'asc' }, { createdAt: 'asc' }, { nama: 'asc' }] },
+};
 const publicWhere = { status: 'published' };
 const baseWhere = (query, isAdmin) => ({
   ...(isAdmin ? (query.status && ['draft', 'published'].includes(query.status) ? { status: query.status } : {}) : publicWhere),
@@ -24,7 +27,22 @@ const baseWhere = (query, isAdmin) => ({
   ] } : {}),
 });
 const orderBy = [{ urutan: 'asc' }, { tanggal: 'desc' }, { createdAt: 'desc' }];
-const toProjectData = ({ images = [], ...data }) => ({ data, images: { create: images.map((image) => ({ imageUrl: image.imageUrl, altText: image.altText ?? null, urutan: image.urutan })) } });
+
+// Memisahkan data proyek dari relasi anggota & galeri. Bila `members` kosong
+// tetapi ada kolom legacy `namaSiswa`, dibuat satu anggota agar data lama tetap
+// terbaca sebagai anggota (bukan string koma).
+function toProjectData(input) {
+  const { images, members, namaSiswa, kelas, programKeahlian, ...data } = input;
+  let memberRows = members;
+  if ((memberRows === undefined || memberRows.length === 0) && namaSiswa?.trim()) {
+    memberRows = [{ nama: namaSiswa.trim(), kelas: kelas ?? null, programKeahlian: programKeahlian ?? null, urutan: 0 }];
+  }
+  return {
+    data,
+    images: images === undefined ? undefined : { create: images.map((image) => ({ imageUrl: image.imageUrl, altText: image.altText ?? null, urutan: image.urutan })) },
+    members: memberRows === undefined ? undefined : { create: memberRows.map((member) => ({ nama: member.nama, kelas: member.kelas ?? null, programKeahlian: member.programKeahlian ?? null, urutan: member.urutan })) },
+  };
+}
 
 studentProjectsRouter.get('/', optionalAuth, asyncHandler(async (req, res) => {
   const { page, limit, skip } = parsePagination(req.query);
@@ -44,16 +62,26 @@ studentProjectsRouter.get('/:slug', optionalAuth, asyncHandler(async (req, res) 
 studentProjectsRouter.use(requireAuth, requireAdmin);
 studentProjectsRouter.post('/', asyncHandler(async (req, res) => {
   const input = studentProjectSchema.parse(req.body);
-  const { data, images } = toProjectData(input);
-  res.status(201).json({ data: await prisma.studentProject.create({ data: { ...data, images } , include }) });
+  const { data, images, members } = toProjectData(input);
+  res.status(201).json({ data: await prisma.studentProject.create({ data: { ...data, ...(images ? { images } : {}), ...(members ? { members } : {}) }, include }) });
 }));
+
+// Update proyek + anggota bersifat atomik: anggota lama diganti dengan kumpulan
+// terbaru di dalam satu transaksi. Bila proses gagal, tidak ada separuh data.
 studentProjectsRouter.patch('/:id', asyncHandler(async (req, res) => {
-  const input = studentProjectSchema.partial().parse(req.body);
-  const { images, ...data } = input;
+  const input = studentProjectSchema.parse(req.body);
+  const { data, images, members } = toProjectData(input);
+  const hasMembers = members !== undefined;
   const updated = await prisma.$transaction(async (tx) => {
+    const existing = await tx.studentProject.findUnique({ where: { id: req.params.id }, select: { id: true } });
+    if (!existing) throw notFound();
     if (images !== undefined) {
       await tx.studentProjectImage.deleteMany({ where: { projectId: req.params.id } });
-      data.images = { create: images.map((image) => ({ imageUrl: image.imageUrl, altText: image.altText ?? null, urutan: image.urutan })) };
+      data.images = images;
+    }
+    if (hasMembers) {
+      await tx.studentProjectMember.deleteMany({ where: { projectId: req.params.id } });
+      data.members = members;
     }
     return tx.studentProject.update({ where: { id: req.params.id }, data, include });
   });

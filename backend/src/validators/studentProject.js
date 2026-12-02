@@ -16,6 +16,13 @@ const imageSchema = z.object({
   urutan: z.coerce.number().int().min(0).max(100000).default(0),
 }).strict();
 
+export const studentProjectMemberSchema = z.object({
+  nama: z.string().trim().min(1, 'Nama anggota wajib diisi.').max(180),
+  kelas: optionalText(60),
+  programKeahlian: optionalText(120),
+  urutan: z.coerce.number().int().min(0).max(100000).default(0),
+}).strict();
+
 export const studentProjectSchema = z.object({
   judul: z.string().trim().min(1).max(255),
   slug,
@@ -23,6 +30,8 @@ export const studentProjectSchema = z.object({
   gambarUtamaUrl: httpUrl,
   ringkasan: optionalText(10000),
   deskripsi: z.string().trim().min(1).max(100000),
+  // Kolom legacy tetap diterima untuk kompatibilitas data/migrasi, tetapi form
+  // dan API baru memakai `members`.
   namaSiswa: optionalText(180),
   namaTim: optionalText(180),
   kelas: optionalText(60),
@@ -35,4 +44,5 @@ export const studentProjectSchema = z.object({
   urutan: z.coerce.number().int().min(0).max(100000).default(0),
   status: z.enum(['draft', 'published']).default('draft'),
   images: z.array(imageSchema).max(30).default([]),
+  members: z.array(studentProjectMemberSchema).max(100).default([]),
 }).strict();

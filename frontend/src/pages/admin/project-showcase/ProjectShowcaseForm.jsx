@@ -20,6 +20,11 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
     status: initialData?.status === 'published' ? 'published' : 'draft',
     teknologi: Array.isArray(initialData?.teknologi) ? initialData.teknologi.join(', ') : (initialData?.teknologi || ''),
     images: (initialData?.images || []).map((image) => ({ imageUrl: image.imageUrl || '', altText: image.altText || '' })),
+    members: (initialData?.members || []).map((member) => ({
+      nama: member.nama || '',
+      kelas: member.kelas || '',
+      programKeahlian: member.programKeahlian || '',
+    })),
   }));
   const [slugEdited, setSlugEdited] = useState(Boolean(initialData?.id));
   const [errors, setErrors] = useState({});
@@ -46,6 +51,16 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
   const addImage = () => update('images', [...form.images, { imageUrl: '', altText: '' }]);
   const removeImage = (index) => update('images', form.images.filter((_, i) => i !== index));
 
+  const updateMember = (index, field, value) => {
+    setForm((current) => ({
+      ...current,
+      members: current.members.map((member, i) => (i === index ? { ...member, [field]: value } : member)),
+    }));
+    setErrors((current) => ({ ...current, members: '' }));
+  };
+  const addMember = () => update('members', [...form.members, { nama: '', kelas: '', programKeahlian: '' }]);
+  const removeMember = (index) => update('members', form.members.filter((_, i) => i !== index));
+
   const validate = () => {
     const next = {};
     if (!form.judul.trim()) next.judul = 'Judul proyek wajib diisi.';
@@ -54,6 +69,7 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
     if (!form.deskripsi.trim()) next.deskripsi = 'Deskripsi wajib diisi.';
     if (form.demoUrl?.trim() && !isValidExternalUrl(form.demoUrl.trim())) next.demoUrl = 'Gunakan URL HTTP/HTTPS yang valid.';
     if (form.repositoryUrl?.trim() && !isValidExternalUrl(form.repositoryUrl.trim())) next.repositoryUrl = 'Gunakan URL HTTP/HTTPS yang valid.';
+    if (form.members.some((member) => !member.nama.trim())) next.members = 'Nama anggota wajib diisi atau hapus baris yang kosong.';
     return next;
   };
 
@@ -71,6 +87,9 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
       thumbnail_file: thumbnailFile,
       gambar_utama_file: mainFile,
       images: form.images.filter((image) => image.imageUrl?.trim()),
+      members: form.members
+        .filter((member) => member.nama.trim())
+        .map((member, index) => ({ ...member, urutan: index })),
     });
     if (submitError) setErrors({ submit: submitError });
   };
@@ -113,18 +132,33 @@ const ProjectShowcaseForm = ({ initialData, onSubmit, onCancel, submitting }) =>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
-          <label htmlFor="project-siswa" className={labelClass}>Nama siswa</label>
-          <input id="project-siswa" value={form.namaSiswa || ''} onChange={(event) => update('namaSiswa', event.target.value)} className={inputClass} />
-        </div>
-        <div>
-          <label htmlFor="project-tim" className={labelClass}>Nama tim</label>
-          <input id="project-tim" value={form.namaTim || ''} onChange={(event) => update('namaTim', event.target.value)} className={inputClass} />
-        </div>
-        <div>
-          <label htmlFor="project-kelas" className={labelClass}>Kelas</label>
-          <input id="project-kelas" value={form.kelas || ''} onChange={(event) => update('kelas', event.target.value)} className={inputClass} placeholder="XI RPL 1" />
+          <label htmlFor="project-tim" className={labelClass}>Nama tim (opsional)</label>
+          <input id="project-tim" value={form.namaTim || ''} onChange={(event) => update('namaTim', event.target.value)} className={inputClass} placeholder="Flexbox" />
         </div>
       </div>
+
+      <fieldset className="rounded-xl border border-dark-200 p-4">
+        <legend className="px-1 text-xs font-semibold text-dark-700">Anggota Tim / Siswa</legend>
+        <p className="mb-3 text-[11px] text-dark-500">Tambahkan setiap siswa yang mengerjakan proyek. Urutan mengikuti baris.</p>
+        <div className="space-y-3">
+          {form.members.map((member, index) => (
+            <div key={index} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+              <input value={member.nama} onChange={(event) => updateMember(index, 'nama', event.target.value)} className={inputClass} placeholder="Nama anggota" aria-label={`Nama anggota ${index + 1}`} />
+              <input value={member.kelas} onChange={(event) => updateMember(index, 'kelas', event.target.value)} className={inputClass} placeholder="Kelas" aria-label={`Kelas anggota ${index + 1}`} />
+              <input value={member.programKeahlian} onChange={(event) => updateMember(index, 'programKeahlian', event.target.value)} className={inputClass} placeholder="Program keahlian" aria-label={`Program keahlian anggota ${index + 1}`} />
+              <button type="button" onClick={() => removeMember(index)} className="inline-flex items-center justify-center rounded-lg border border-dark-200 px-3 text-dark-600 hover:border-primary hover:text-primary" aria-label={`Hapus anggota ${index + 1}`}>
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+          {form.members.length === 0 && <p className="text-[11px] text-dark-500">Belum ada anggota.</p>}
+        </div>
+        {errors.members && <p className="mt-2 text-xs text-primary-700">{errors.members}</p>}
+        <button type="button" onClick={addMember} className="mt-3 inline-flex items-center gap-2 rounded-lg border border-dark-200 bg-white px-3 py-2 text-xs font-bold text-dark-700 hover:border-primary hover:text-primary">
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Tambah Anggota
+        </button>
+      </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <SimpleImageField label="Thumbnail" value={form.thumbnailUrl} file={thumbnailFile} onUrlChange={(value) => update('thumbnailUrl', value)} onFileChange={setThumbnailFile} disabled={submitting} />
