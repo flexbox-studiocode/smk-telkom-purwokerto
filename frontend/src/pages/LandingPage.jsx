@@ -13,7 +13,7 @@ import JurusanFaqSection from '../components/jurusan/JurusanFaqSection';
 const FacilitiesSection = lazy(() => import('../components/FacilitiesSection'));
 const PartnersSection = lazy(() => import('../components/PartnersSection'));
 const AchievementsSection = lazy(() => import('../components/AchievementsSection'));
-const HallOfFameSection = lazy(() => import('../components/prestasi/PrestasiPerjalananSection'));
+const HallOfFameSection = lazy(() => import('../components/hall-of-fame/HallOfFameSection'));
 
 const SectionFallback = () => <div className="py-12 bg-white" />;
 

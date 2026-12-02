@@ -25,6 +25,8 @@ import { turnstileRouter } from './routes/turnstile.js';
 import { configRouter } from './routes/config.js';
 import { wordpressAdminRouter } from './routes/wordpress.js';
 import { contentExportRouter } from './routes/contentExport.js';
+import { hallOfFameRouter } from './routes/hallOfFame.js';
+import { studentProjectsRouter } from './routes/studentProjects.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -73,6 +75,9 @@ app.use('/api/berita', createContentRouter('berita'));
 app.use('/api/pengumuman', createContentRouter('pengumuman'));
 app.use('/api/prestasi', createContentRouter('prestasi'));
 app.use('/api/bkk', createContentRouter('bkk'));
+app.use('/api/hall-of-fame', hallOfFameRouter);
+app.use('/api/student-projects', studentProjectsRouter);
+app.use('/api/admin/student-projects', studentProjectsRouter);
 // SPMB internal: mutasi alur pendaftaran ditolak (503 SPMB_DISABLED) saat
 // fitur nonaktif. Pembacaan historis tetap tersedia untuk admin berwenang.
 app.use('/api/admin/ppdb', blockSpmbMutations);

@@ -253,6 +253,11 @@ body {
 .motion-dialog[open] > div { animation: motion-dialog-enter 0.18s ease-out both; }
 .motion-dialog[open]::backdrop { animation: motion-fade-in 0.18s ease-out both; }
 
+/* Notifikasi hasil aksi admin (simpan/publikasi/audit). Fade + slide ringan,
+   tidak menutupi form, dan otomatis mati lewat aturan prefers-reduced-motion
+   global di bawah. */
+.status-toast { animation: motion-fade-up 0.2s ease-out both; }
+
 @keyframes partners-bergerak {
   from {
     transform: translateX(-25%);

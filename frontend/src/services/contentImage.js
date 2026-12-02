@@ -11,3 +11,21 @@ export async function withUploadedImage(data, field) {
   if (!uploaded?.url) throw new Error('Unggahan gambar tidak mengembalikan URL.');
   return { ...rest, [field]: uploaded.url };
 }
+
+// Versi banyak gambar: mengunggah setiap berkas (satu request per berkas) lalu
+// mengganti kolom URL-nya dengan hasil unggahan. Kolom berkas tidak pernah ikut
+// ke payload JSON. `pairs` berisi pasangan [kolomBerkas, kolomUrl].
+export async function withUploadedImages(data, pairs) {
+  if (!data || typeof data !== 'object') return data;
+  const payload = { ...data };
+  for (const [fileField, urlField] of pairs) {
+    const file = payload[fileField];
+    delete payload[fileField];
+    if (!file) continue;
+    // Unggahan berurutan menjaga urutan galeri.
+    const uploaded = await api.upload('/api/uploads/content', file);
+    if (!uploaded?.url) throw new Error('Unggahan gambar tidak mengembalikan URL.');
+    payload[urlField] = uploaded.url;
+  }
+  return payload;
+}

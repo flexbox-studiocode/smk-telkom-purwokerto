@@ -10,7 +10,7 @@
 // diserialisasi ke SQL.
 
 // Urutan ini menentukan urutan kartu di UI dan urutan blok pada berkas export.
-export const CATEGORY_KEYS = ['prestasi', 'bkk', 'berita', 'pengumuman', 'events'];
+export const CATEGORY_KEYS = ['prestasi', 'bkk', 'berita', 'pengumuman', 'events', 'hall_of_fame', 'project_showcase'];
 
 const datetime = (field, column) => ({ field, column, type: 'datetime' });
 const date = (field, column) => ({ field, column, type: 'date' });
@@ -157,6 +157,47 @@ export const CATEGORY_DEFINITIONS = {
       { field: 'status', column: 'status', type: 'enum' },
       datetime('createdAt', 'created_at'),
       datetime('updatedAt', 'updated_at'),
+    ],
+  },
+  hall_of_fame: {
+    key: 'hall_of_fame',
+    label: 'Hall of Fame',
+    model: 'hallOfFame',
+    table: 'hall_of_fame',
+    statusFilterable: true,
+    datePolicy: { primary: 'createdAt', fallback: null },
+    orderBy: [{ urutan: 'asc' }, { nama: 'asc' }],
+    markdownDir: 'hall-of-fame',
+    wordpress: { postType: 'post', categoryName: 'Hall of Fame', categoryNicename: 'hall-of-fame' },
+    fields: [
+      { field: 'id', column: 'id', type: 'id' },
+      text('nama'), text('slug'), text('fotoUrl', 'foto_url'),
+      { field: 'tahunLulus', column: 'tahun_lulus', type: 'int' },
+      text('programKeahlian', 'program_keahlian'), text('jabatanSekarang', 'jabatan_sekarang'),
+      text('namaInstansi', 'nama_instansi'), text('logoInstansiUrl', 'logo_instansi_url'),
+      text('deskripsi'), text('linkedinUrl', 'linkedin_url'),
+      { field: 'urutan', column: 'urutan', type: 'int' },
+      { field: 'status', column: 'status', type: 'enum' },
+      datetime('createdAt', 'created_at'), datetime('updatedAt', 'updated_at'),
+    ],
+  },
+  project_showcase: {
+    key: 'project_showcase',
+    label: 'Project Showcase Siswa',
+    model: 'studentProject',
+    table: 'student_projects',
+    statusFilterable: true,
+    datePolicy: { primary: 'tanggal', fallback: 'createdAt' },
+    orderBy: [{ urutan: 'asc' }, { tanggal: 'desc' }, { createdAt: 'desc' }],
+    markdownDir: 'project-showcase',
+    wordpress: { postType: 'post', categoryName: 'Project Showcase Siswa', categoryNicename: 'project-showcase-siswa' },
+    fields: [
+      { field: 'id', column: 'id', type: 'id' },
+      text('judul'), text('slug'), text('thumbnailUrl', 'thumbnail_url'), text('gambarUtamaUrl', 'gambar_utama_url'),
+      text('ringkasan'), text('deskripsi'), text('namaSiswa', 'nama_siswa'), text('namaTim', 'nama_tim'), text('kelas'),
+      text('programKeahlian', 'program_keahlian'), text('kategori'), text('teknologi'), text('demoUrl', 'demo_url'), text('repositoryUrl', 'repository_url'),
+      datetime('tanggal', 'tanggal'), { field: 'urutan', column: 'urutan', type: 'int' },
+      { field: 'status', column: 'status', type: 'enum' }, datetime('createdAt', 'created_at'), datetime('updatedAt', 'updated_at'),
     ],
   },
 };

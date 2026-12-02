@@ -21,6 +21,7 @@ const PengumumanPage = lazy(() => import('./pages/PengumumanPage'));
 const KalenderPage = lazy(() => import('./pages/KalenderPage'));
 const SpmbPage = lazy(() => import('./pages/SpmbPage'));
 const JurusanDetailPage = lazy(() => import('./pages/JurusanDetailPage'));
+const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage'));
 const PrestasiDetailPage = lazy(() => import('./pages/PrestasiDetailPage'));
 const BeritaDetailPage = lazy(() => import('./pages/BeritaDetailPage'));
 const PengumumanDetailPage = lazy(() => import('./pages/PengumumanDetailPage'));
@@ -58,6 +59,8 @@ const WordPressLibraryPage = lazy(() => import('./pages/admin/wordpress/WordPres
 const WordPressAuditPage = lazy(() => import('./pages/admin/wordpress/WordPressAuditPage'));
 const AdminBkkPage = lazy(() => import('./pages/admin/bkk/BkkPage'));
 const KalenderAdminPage = lazy(() => import('./pages/admin/kalender/KalenderAdminPage'));
+const HallOfFameAdminPage = lazy(() => import('./pages/admin/hall-of-fame/HallOfFamePage'));
+const ProjectShowcaseAdminPage = lazy(() => import('./pages/admin/project-showcase/ProjectShowcasePage'));
 const AiSettingsPage = lazy(() => import('./pages/admin/ai/AiSettingsPage'));
 const NexaUsersPage = lazy(() => import('./pages/admin/nexa/NexaUsersPage'));
 const ExportKontenPage = lazy(() => import('./pages/admin/export-konten/ExportKontenPage'));
@@ -172,7 +175,7 @@ const App = () => {
         <Route path="/bkk/roadmap/:slug" element={<DetailPelengkapPage jenis="roadmap" />} />
         <Route path="/jurusan/faq" element={<JurusanFaqPage />} />
         <Route path="/jurusan/perbandingan" element={<JurusanPerbandinganPage />} />
-        <Route path="/jurusan/project/:slug" element={<DetailPelengkapPage jenis="project" />} />
+        <Route path="/jurusan/project/:slug" element={<ProjectDetailPage />} />
         <Route path="/profil-sekolah/guru/:slug" element={<GuruDetailPage />} />
         <Route path="/tentang/guru/:slug" element={<LegacyProfileGuruRedirect />} />
         <Route path="/ketentuan-spmb" element={<KetentuanPpdbPage />} />
@@ -251,6 +254,8 @@ const App = () => {
               <Route path="wordpress/audit/:id" element={<WordPressAuditPage />} />
               <Route path="bkk" element={<AdminBkkPage />} />
               <Route path="kalender" element={<KalenderAdminPage />} />
+              <Route path="hall-of-fame" element={<HallOfFameAdminPage />} />
+              <Route path="project-showcase" element={<ProjectShowcaseAdminPage />} />
               <Route path="export-konten" element={<ExportKontenPage />} />
               <Route path="pengaturan-ai" element={<AiSettingsPage />} />
               <Route path="data-pengguna-nexa" element={<NexaUsersPage />} />

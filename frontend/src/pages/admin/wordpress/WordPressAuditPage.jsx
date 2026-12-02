@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, AlertCircle, ClipboardCheck, Eye, Save, Send, Sparkles } from 'lucide-react';
+import { ArrowLeft, ClipboardCheck, Eye, Save, Send, Sparkles } from 'lucide-react';
 import PageHeader from '../../../components/dashboard/PageHeader';
+import StatusToast from '../../../components/dashboard/StatusToast';
 import RichTextEditor from '../../../components/dashboard/RichTextEditor';
 import RichContent from '../../../components/RichContent';
 import {
@@ -48,6 +49,7 @@ function AuditEditor({ itemId }) {
   const [form, setForm] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState(null);
   const [feedback, setFeedback] = useState(null);
 
   const load = useCallback(async () => {
@@ -72,19 +74,38 @@ function AuditEditor({ itemId }) {
     }
     return true;
   };
+  // Simpan Perubahan hanya menulis ke arsip (belum menyentuh CMS). Dipakai saat
+  // editor ingin melanjutkan audit nanti tanpa membuat draft publik.
   const save = async () => {
     if (!validate()) return;
-    setBusy(true); setFeedback(null);
+    setBusy(true); setBusyAction('save'); setFeedback(null);
     try {
       await updateWordPressArchiveItem(itemId, { ...form, summary: form.summary.trim() || null });
       await load();
-      setFeedback({ type: 'success', message: 'Perubahan audit tersimpan sebagai draft (belum diubah di CMS).' });
+      setFeedback({ type: 'success', message: 'Perubahan arsip tersimpan. Konten belum dibuat di CMS.' });
     } catch (error) { setFeedback({ type: 'error', message: apiErrorMessage(error, 'Perubahan gagal disimpan.') }); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setBusyAction(null); }
   };
+
+  const saveDraft = async () => {
+    if (!validate()) return;
+    setBusy(true); setBusyAction('draft'); setFeedback(null);
+    try {
+      await updateWordPressArchiveItem(itemId, { ...form, summary: form.summary.trim() || null });
+      await importWordPressArchiveItem(itemId, { status: 'draft' });
+      await load();
+      setFeedback({ type: 'success', message: 'Konten berhasil disimpan sebagai draft di CMS.' });
+    } catch (error) {
+      setFeedback({ type: 'error', message: apiErrorMessage(error, 'Draft gagal disimpan. Periksa field wajib dan target konten.', {
+        already_imported: 'Item sudah pernah diimpor. Kelola perubahannya dari menu konten tujuan.',
+        duplicate: 'Slug sudah dipakai konten lain. Ubah slug lalu coba lagi.',
+      }) });
+    } finally { setBusy(false); setBusyAction(null); }
+  };
+
   const publish = async () => {
     if (!validate()) return;
-    setBusy(true); setFeedback(null);
+    setBusy(true); setBusyAction('publish'); setFeedback(null);
     try {
       await updateWordPressArchiveItem(itemId, { ...form, summary: form.summary.trim() || null });
       await importWordPressArchiveItem(itemId, { status: 'published' });
@@ -95,7 +116,7 @@ function AuditEditor({ itemId }) {
         already_imported: 'Item sudah pernah diterbitkan. Kelola perubahannya dari menu konten tujuan.',
         duplicate: 'Slug sudah dipakai konten lain. Ubah slug lalu coba lagi.',
       }) });
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setBusyAction(null); }
   };
 
   if (loading) return <p className="rounded-2xl border border-dark-100 bg-white p-10 text-center text-sm text-dark-500">Memuat item audit...</p>;
@@ -109,7 +130,7 @@ function AuditEditor({ itemId }) {
           <ClipboardCheck className="h-6 w-6 text-primary" />
           <div><h2 className="font-heading text-lg font-extrabold text-dark-900">Editor Audit</h2><p className="text-xs text-dark-500">Semua perubahan aman: arsip sumber tidak pernah diubah.</p></div>
         </div>
-        {feedback && <div className={`mb-4 flex gap-2 rounded-lg border px-3 py-2 text-xs ${feedback.type === 'success' ? 'border-green-200 bg-green-50 text-green-700' : 'border-primary-200 bg-primary-50 text-primary-800'}`} role="status"><AlertCircle className="h-4 w-4 shrink-0" />{feedback.message}</div>}
+        {feedback && <div className="fixed bottom-5 right-5 z-[60] w-full max-w-sm"><StatusToast toast={feedback} onClose={() => setFeedback(null)} /></div>}
 
         <label className={labelClass} htmlFor="audit-title">Judul</label>
         <input id="audit-title" className={inputClass} value={form.title} onChange={(e) => update('title', e.target.value)} disabled={imported} />
@@ -129,8 +150,9 @@ function AuditEditor({ itemId }) {
           <p className="mt-5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">Item ini sudah diimpor ke CMS. Perubahan lanjutan dilakukan dari menu konten tujuan.</p>
         ) : (
           <div className="mt-5 flex flex-wrap justify-end gap-2">
-            <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex items-center gap-2 rounded-lg border border-dark-200 px-4 py-2.5 text-xs font-bold text-dark-700 disabled:opacity-50"><Save className="h-4 w-4" />Simpan Draft</button>
-            <button type="button" disabled={busy || form.targetType === 'needs_review'} onClick={() => void publish()} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50"><Send className="h-4 w-4" />Terbitkan</button>
+            <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex items-center gap-2 rounded-lg border border-dark-200 px-4 py-2.5 text-xs font-bold text-dark-700 disabled:opacity-50"><Save className="h-4 w-4" />{busyAction === 'save' ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
+            <button type="button" disabled={busy || form.targetType === 'needs_review'} onClick={() => void saveDraft()} className="inline-flex items-center gap-2 rounded-lg border border-primary px-4 py-2.5 text-xs font-bold text-primary disabled:opacity-50"><Save className="h-4 w-4" />{busyAction === 'draft' ? 'Menyimpan draft...' : 'Simpan Draft'}</button>
+            <button type="button" disabled={busy || form.targetType === 'needs_review'} onClick={() => void publish()} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50"><Send className="h-4 w-4" />{busyAction === 'publish' ? 'Menerbitkan...' : 'Terbitkan'}</button>
           </div>
         )}
       </div>

@@ -853,3 +853,76 @@ model NexaAuditLog {
   @@index([createdAt])
   @@map("nexa_audit_logs")
 }
+
+// ── Hall of Fame ──
+// Alumni berprestasi / dengan pencapaian karier. Terpisah dari Prestasi (yang
+// mencatat pencapaian kompetisi) dan dari Project Showcase (karya siswa).
+model HallOfFame {
+  id              String        @id @default(uuid()) @db.Char(36)
+  nama            String        @db.VarChar(180)
+  slug            String        @unique @db.VarChar(255)
+  fotoUrl         String?       @map("foto_url") @db.VarChar(2048)
+  tahunLulus      Int?          @map("tahun_lulus")
+  programKeahlian String?       @map("program_keahlian") @db.VarChar(120)
+  jabatanSekarang String?       @map("jabatan_sekarang") @db.VarChar(180)
+  namaInstansi    String?       @map("nama_instansi") @db.VarChar(180)
+  logoInstansiUrl String?       @map("logo_instansi_url") @db.VarChar(2048)
+  deskripsi       String?       @db.Text
+  linkedinUrl     String?       @map("linkedin_url") @db.VarChar(2048)
+  urutan          Int           @default(0)
+  status          ContentStatus @default(draft)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@index([status, urutan])
+  @@index([urutan])
+  @@index([tahunLulus])
+  @@map("hall_of_fame")
+}
+
+// ── Project Showcase Siswa ──
+// Karya/proyek siswa. Galeri disimpan sebagai model terpisah agar foto tambahan
+// tetap ternormalisasi (bukan JSON blob) dan ikut ter-export dengan FK valid.
+model StudentProject {
+  id              String                @id @default(uuid()) @db.Char(36)
+  judul           String                @db.VarChar(255)
+  slug            String                @unique @db.VarChar(255)
+  thumbnailUrl    String?               @map("thumbnail_url") @db.VarChar(2048)
+  gambarUtamaUrl  String?               @map("gambar_utama_url") @db.VarChar(2048)
+  ringkasan       String?               @db.Text
+  deskripsi       String                @db.LongText
+  namaSiswa       String?               @map("nama_siswa") @db.VarChar(180)
+  namaTim         String?               @map("nama_tim") @db.VarChar(180)
+  kelas           String?               @db.VarChar(60)
+  programKeahlian String?               @map("program_keahlian") @db.VarChar(120)
+  kategori        String?               @db.VarChar(120)
+  teknologi       String?               @db.Text
+  demoUrl         String?               @map("demo_url") @db.VarChar(2048)
+  repositoryUrl   String?               @map("repository_url") @db.VarChar(2048)
+  tanggal         DateTime?
+  urutan          Int                   @default(0)
+  status          ContentStatus         @default(draft)
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+  images          StudentProjectImage[]
+
+  @@index([status, tanggal])
+  @@index([tanggal])
+  @@index([kategori])
+  @@index([programKeahlian])
+  @@index([urutan])
+  @@map("student_projects")
+}
+
+model StudentProjectImage {
+  id        String         @id @default(uuid()) @db.Char(36)
+  projectId String         @map("project_id") @db.Char(36)
+  imageUrl  String         @map("image_url") @db.VarChar(2048)
+  altText   String?        @map("alt_text") @db.VarChar(255)
+  urutan    Int            @default(0)
+  createdAt DateTime       @default(now()) @map("created_at")
+  project   StudentProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, urutan])
+  @@map("student_project_images")
+}

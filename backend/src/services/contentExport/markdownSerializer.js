@@ -33,7 +33,7 @@ const yamlString = (value) => JSON.stringify(value ?? '');
 
 function frontmatter(def, row) {
   const lines = ['---'];
-  lines.push(`title: ${yamlString(row.judul || row.posisi || 'Tanpa judul')}`);
+  lines.push(`title: ${yamlString(row.judul || row.nama || row.posisi || 'Tanpa judul')}`);
   lines.push(`category: ${yamlString(def.label)}`);
   if (row.slug) lines.push(`slug: ${yamlString(row.slug)}`);
   const date = recordDate(def, row);
@@ -43,6 +43,22 @@ function frontmatter(def, row) {
   if (image) lines.push(`image: ${yamlString(image)}`);
   if (row.perusahaan) lines.push(`company: ${yamlString(row.perusahaan)}`);
   if (row.penulis) lines.push(`author: ${yamlString(row.penulis)}`);
+  if (def.key === 'hall_of_fame') {
+    if (row.tahunLulus) lines.push(`graduation_year: ${yamlString(row.tahunLulus)}`);
+    if (row.programKeahlian) lines.push(`program: ${yamlString(row.programKeahlian)}`);
+    if (row.jabatanSekarang) lines.push(`current_position: ${yamlString(row.jabatanSekarang)}`);
+    if (row.namaInstansi) lines.push(`institution: ${yamlString(row.namaInstansi)}`);
+    if (row.fotoUrl) lines.push(`image: ${yamlString(row.fotoUrl)}`);
+  }
+  if (def.key === 'project_showcase') {
+    if (row.kategori) lines.push(`project_category: ${yamlString(row.kategori)}`);
+    if (row.programKeahlian) lines.push(`program: ${yamlString(row.programKeahlian)}`);
+    if (row.namaSiswa) lines.push(`student: ${yamlString(row.namaSiswa)}`);
+    if (row.namaTim) lines.push(`team: ${yamlString(row.namaTim)}`);
+    if (row.demoUrl) lines.push(`demo_url: ${yamlString(row.demoUrl)}`);
+    if (row.repositoryUrl) lines.push(`repository_url: ${yamlString(row.repositoryUrl)}`);
+    if (row.thumbnailUrl) lines.push(`image: ${yamlString(row.thumbnailUrl)}`);
+  }
   // `kategori` hanya enum pada Event; pada Prestasi berupa teks bebas.
   if (def.key === 'events' && row.kategori) lines.push(`event_category: ${yamlString(eventCategoryApiValue(row.kategori))}`);
   if (def.key === 'prestasi') {
@@ -63,7 +79,7 @@ function frontmatter(def, row) {
 
 function bodyFor(def, row) {
   const blocks = [];
-  const title = row.judul || (row.posisi ? `${row.posisi} - ${row.perusahaan}` : 'Tanpa judul');
+  const title = row.judul || row.nama || (row.posisi ? `${row.posisi} - ${row.perusahaan}` : 'Tanpa judul');
   blocks.push(`# ${title}`);
 
   if (row.ringkasan) {
@@ -119,6 +135,18 @@ function bodyFor(def, row) {
       blocks.push('## Deskripsi\n');
       blocks.push(row.deskripsi.trim());
     }
+  } else if (def.key === 'hall_of_fame') {
+    blocks.push('## Detail Alumni\n');
+    const detail = [['Nama', row.nama], ['Tahun Lulus', row.tahunLulus], ['Program Keahlian', row.programKeahlian], ['Jabatan', row.jabatanSekarang], ['Instansi', row.namaInstansi], ['LinkedIn', row.linkedinUrl], ['Status', row.status]].filter(([, value]) => value !== null && value !== undefined && value !== '');
+    blocks.push(detail.map(([label, value]) => `- **${label}:** ${value}`).join('\n'));
+    if (row.deskripsi) blocks.push(row.deskripsi.trim());
+    if (row.fotoUrl) blocks.push(`![${row.nama}](${row.fotoUrl})`);
+  } else if (def.key === 'project_showcase') {
+    blocks.push('## Detail Proyek\n');
+    const detail = [['Kategori', row.kategori], ['Program Keahlian', row.programKeahlian], ['Siswa', row.namaSiswa], ['Tim', row.namaTim], ['Kelas', row.kelas], ['Teknologi', row.teknologi], ['Demo', row.demoUrl], ['Repository', row.repositoryUrl], ['Status', row.status]].filter(([, value]) => value !== null && value !== undefined && value !== '');
+    blocks.push(detail.map(([label, value]) => `- **${label}:** ${value}`).join('\n'));
+    if (row.deskripsi) blocks.push(row.deskripsi.trim());
+    if (row.gambarUtamaUrl) blocks.push(`![${row.judul}](${row.gambarUtamaUrl})`);
   } else if (row.konten) {
     blocks.push('## Konten\n');
     // Konten disimpan sebagai HTML dari editor rich text. Dipertahankan apa
@@ -135,7 +163,7 @@ function bodyFor(def, row) {
 }
 
 function safeFileBase(def, row) {
-  const title = row.judul || [row.posisi, row.perusahaan].filter(Boolean).join('-') || row.id;
+  const title = row.judul || row.nama || [row.posisi, row.perusahaan].filter(Boolean).join('-') || row.id;
   const base = slugify(title, def.key).slice(0, 80).replace(/-+$/g, '') || def.key;
   const idSuffix = String(row.id || '').slice(0, 8) || 'record';
   return `${base}-${idSuffix}`;
@@ -168,7 +196,7 @@ export function serializeMarkdownZip({ rowsByCategory, categories, filters, expo
         category: key,
         label: def.label,
         id: row.id,
-        title: row.judul || row.posisi || null,
+        title: row.judul || row.nama || row.posisi || null,
         path: path.slice(ROOT_DIR.length + 1),
       });
     }

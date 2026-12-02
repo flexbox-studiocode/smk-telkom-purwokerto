@@ -2370,14 +2370,16 @@ export const adminMenu = [
     label: 'Konten Sekolah',
     icon: 'schoolContent',
     // Urutan submenu disengaja dan wajib dipertahankan: Prestasi, Berita,
-    // Pengumuman, BKK, Calendar of Events, Export Konten. Jangan diurutkan
-    // berdasarkan alfabet.
+    // Pengumuman, BKK, Calendar of Events, Hall of Fame, Project Showcase
+    // Siswa, Export Konten. Jangan diurutkan berdasarkan alfabet.
     children: [
       { label: 'Prestasi', to: '/dashboard/prestasi', icon: 'prestasi' },
       { label: 'Berita', to: '/dashboard/berita', icon: 'berita' },
       { label: 'Pengumuman', to: '/dashboard/pengumuman', icon: 'pengumuman' },
       { label: 'BKK', to: '/dashboard/bkk', icon: 'bkk' },
       { label: 'Calendar of Events', to: '/dashboard/kalender', icon: 'kalender' },
+      { label: 'Hall of Fame', to: '/dashboard/hall-of-fame', icon: 'hallOfFame' },
+      { label: 'Project Showcase Siswa', to: '/dashboard/project-showcase', icon: 'projectShowcase' },
       { label: 'Export Konten', to: '/dashboard/export-konten', icon: 'contentExport' },
     ],
   },

@@ -196,8 +196,10 @@ wordpressAdminRouter.post('/archive/:id/skip', asyncHandler(async (req, res) => 
   res.json({ data: jsonSafe(await skipArchiveItem(parseId(req.params.id), { actorId: req.user.id, reviewNotes: req.body?.reviewNotes })) });
 }));
 
+// Status publikasi divalidasi di route (allowlist), bukan diteruskan mentah:
+// nilai lain ditolak 400 sebelum transaksi import dijalankan.
 wordpressAdminRouter.post('/archive/:id/import', asyncHandler(async (req, res) => {
-  const status = req.body?.status ?? 'draft';
+  const status = enumQuery(req.body?.status ?? 'draft', ['draft', 'published'], 'status');
   res.status(201).json({ data: jsonSafe(await importToPublicContent(parseId(req.params.id), req.user.id, status)) });
 }));
 

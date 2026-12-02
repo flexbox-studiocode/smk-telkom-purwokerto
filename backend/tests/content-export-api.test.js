@@ -241,7 +241,7 @@ test('counts mengembalikan jumlah dari backend sesuai filter tanggal', async () 
   assert.equal(data.categories.berita.statusFilterable, true);
   assert.equal(data.categories.prestasi.statusFilterable, true);
   // Urutan kategori mengikuti allowlist backend (Prestasi pertama).
-  assert.deepEqual(Object.keys(data.categories), ['prestasi', 'bkk', 'berita', 'pengumuman', 'events']);
+  assert.deepEqual(Object.keys(data.categories), ['prestasi', 'bkk', 'berita', 'pengumuman', 'events', 'hall_of_fame', 'project_showcase']);
 });
 
 test('counts menerapkan filter status pada kategori yang mendukung', async () => {

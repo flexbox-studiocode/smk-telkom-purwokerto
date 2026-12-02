@@ -14,6 +14,8 @@ import {
   Newspaper,
   RefreshCw,
   Trophy,
+  Award,
+  Code,
 } from 'lucide-react';
 import PageHeader from '../../../components/dashboard/PageHeader';
 import { downloadContentExport, getContentExportCounts, saveBlob } from '../../../services/contentExportService';
@@ -26,9 +28,11 @@ const CATEGORY_META = {
   berita: { label: 'Berita', icon: Newspaper, desc: 'Artikel berita dan kabar sekolah.' },
   pengumuman: { label: 'Pengumuman', icon: Megaphone, desc: 'Pengumuman resmi sekolah.' },
   events: { label: 'Calendar of Events', icon: CalendarDays, desc: 'Agenda dan kalender kegiatan.' },
+  hall_of_fame: { label: 'Hall of Fame', icon: Award, desc: 'Profil alumni berprestasi dan pencapaian karier.' },
+  project_showcase: { label: 'Project Showcase Siswa', icon: Code, desc: 'Karya dan proyek unggulan siswa.' },
 };
-// Urutan kartu mengikuti urutan kategori backend.
-const CATEGORY_ORDER = ['prestasi', 'bkk', 'berita', 'pengumuman', 'events'];
+// Urutan kartu mengikuti kebutuhan UI export.
+const CATEGORY_ORDER = ['prestasi', 'bkk', 'berita', 'pengumuman', 'events', 'hall_of_fame', 'project_showcase'];
 
 const FORMATS = [
   { value: 'sql', label: 'SQL', icon: Database, ext: '.sql', desc: 'Untuk backup dan migrasi database dengan schema kompatibel.' },

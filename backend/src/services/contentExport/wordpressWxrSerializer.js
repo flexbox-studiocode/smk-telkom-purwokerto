@@ -60,18 +60,46 @@ function postStatus(def, row) {
 
 function postSlug(def, row) {
   if (row.slug) return row.slug;
-  const title = row.judul || [row.posisi, row.perusahaan].filter(Boolean).join(' ');
+  const title = row.judul || row.nama || [row.posisi, row.perusahaan].filter(Boolean).join(' ');
   return slugify(title || def.key, def.key).slice(0, 200);
 }
 
 function postLink(def, row) {
-  const pathByCategory = { prestasi: 'prestasi', berita: 'berita', pengumuman: 'pengumuman', bkk: 'bkk', events: 'kalender' };
+  const pathByCategory = { prestasi: 'prestasi', berita: 'berita', pengumuman: 'pengumuman', bkk: 'bkk', events: 'kalender', hall_of_fame: 'hall-of-fame', project_showcase: 'jurusan/project' };
   const base = `${SITE_URL}/${pathByCategory[def.key] || ''}`.replace(/\/$/, '');
   return row.slug ? `${base}/${row.slug}` : base;
 }
 
 function buildContentHtml(def, row) {
-  const image = row.gambarUrl || row.logoUrl;
+  const image = row.gambarUrl || row.logoUrl || row.fotoUrl || row.thumbnailUrl || row.gambarUtamaUrl;
+  if (def.key === 'hall_of_fame') {
+    const parts = [
+      `<p><strong>Nama:</strong> ${xmlEscape(row.nama)}</p>`,
+      row.tahunLulus ? `<p><strong>Tahun Lulus:</strong> ${xmlEscape(row.tahunLulus)}</p>` : '',
+      row.programKeahlian ? `<p><strong>Program Keahlian:</strong> ${xmlEscape(row.programKeahlian)}</p>` : '',
+      row.jabatanSekarang ? `<p><strong>Jabatan:</strong> ${xmlEscape(row.jabatanSekarang)}</p>` : '',
+      row.namaInstansi ? `<p><strong>Instansi:</strong> ${xmlEscape(row.namaInstansi)}</p>` : '',
+      row.linkedinUrl ? `<p><strong>LinkedIn:</strong> <a href="${xmlEscape(row.linkedinUrl)}">${xmlEscape(row.linkedinUrl)}</a></p>` : '',
+    ].filter(Boolean);
+    if (row.deskripsi) parts.push(`<div>${row.deskripsi}</div>`);
+    if (image) parts.push(`<p><img src="${xmlEscape(image)}" alt="${xmlEscape(row.nama)}" /></p>`);
+    return parts.join('\n');
+  }
+  if (def.key === 'project_showcase') {
+    const parts = [
+      row.kategori ? `<p><strong>Kategori:</strong> ${xmlEscape(row.kategori)}</p>` : '',
+      row.programKeahlian ? `<p><strong>Program Keahlian:</strong> ${xmlEscape(row.programKeahlian)}</p>` : '',
+      row.namaSiswa ? `<p><strong>Siswa:</strong> ${xmlEscape(row.namaSiswa)}</p>` : '',
+      row.namaTim ? `<p><strong>Tim:</strong> ${xmlEscape(row.namaTim)}</p>` : '',
+      row.teknologi ? `<p><strong>Teknologi:</strong> ${xmlEscape(row.teknologi)}</p>` : '',
+      row.demoUrl ? `<p><strong>Demo:</strong> <a href="${xmlEscape(row.demoUrl)}">${xmlEscape(row.demoUrl)}</a></p>` : '',
+      row.repositoryUrl ? `<p><strong>Repository:</strong> <a href="${xmlEscape(row.repositoryUrl)}">${xmlEscape(row.repositoryUrl)}</a></p>` : '',
+    ].filter(Boolean);
+    if (row.ringkasan) parts.push(`<p>${row.ringkasan}</p>`);
+    if (row.deskripsi) parts.push(`<div>${row.deskripsi}</div>`);
+    if (image) parts.push(`<p><img src="${xmlEscape(image)}" alt="${xmlEscape(row.judul)}" /></p>`);
+    return parts.join('\n');
+  }
   if (def.key === 'prestasi') {
     const parts = [
       row.kategori ? `<p><strong>Kategori:</strong> ${xmlEscape(row.kategori)}</p>` : '',
@@ -124,6 +152,8 @@ function buildContentHtml(def, row) {
 function excerptFor(def, row) {
   if (def.key === 'bkk') return row.deskripsi || '';
   if (def.key === 'prestasi') return row.kategori || row.tingkat || '';
+  if (def.key === 'hall_of_fame') return row.jabatanSekarang || row.namaInstansi || '';
+  if (def.key === 'project_showcase') return row.ringkasan || row.kategori || '';
   return row.ringkasan || '';
 }
 
@@ -134,7 +164,7 @@ function postmeta(key, value) {
 
 function extraMeta(def, row) {
   const metas = [];
-  const image = row.gambarUrl || row.logoUrl;
+  const image = row.gambarUrl || row.logoUrl || row.fotoUrl || row.thumbnailUrl || row.gambarUtamaUrl;
   if (image) metas.push(postmeta('smktelkom_image_url', image));
   if (row.slug) metas.push(postmeta('smktelkom_source_slug', row.slug));
   metas.push((postmeta('smktelkom_source_id', row.id)));
@@ -153,6 +183,22 @@ function extraMeta(def, row) {
     if (row.tipePekerjaan) metas.push(postmeta('smktelkom_bkk_job_type', row.tipePekerjaan));
     if (row.lokasi) metas.push(postmeta('smktelkom_bkk_location', row.lokasi));
   }
+  if (def.key === 'hall_of_fame') {
+    if (row.tahunLulus) metas.push(postmeta('smktelkom_alumni_graduation_year', row.tahunLulus));
+    if (row.programKeahlian) metas.push(postmeta('smktelkom_alumni_program', row.programKeahlian));
+    if (row.jabatanSekarang) metas.push(postmeta('smktelkom_alumni_position', row.jabatanSekarang));
+    if (row.namaInstansi) metas.push(postmeta('smktelkom_alumni_institution', row.namaInstansi));
+    if (row.linkedinUrl) metas.push(postmeta('smktelkom_alumni_linkedin_url', row.linkedinUrl));
+  }
+  if (def.key === 'project_showcase') {
+    if (row.kategori) metas.push(postmeta('smktelkom_project_category', row.kategori));
+    if (row.programKeahlian) metas.push(postmeta('smktelkom_project_program', row.programKeahlian));
+    if (row.namaSiswa) metas.push(postmeta('smktelkom_project_student', row.namaSiswa));
+    if (row.namaTim) metas.push(postmeta('smktelkom_project_team', row.namaTim));
+    if (row.teknologi) metas.push(postmeta('smktelkom_project_technology', row.teknologi));
+    if (row.demoUrl) metas.push(postmeta('smktelkom_project_demo_url', row.demoUrl));
+    if (row.repositoryUrl) metas.push(postmeta('smktelkom_project_repository_url', row.repositoryUrl));
+  }
   if (def.key === 'events') {
     if (row.kategori) metas.push(postmeta('smktelkom_event_category', eventCategoryApiValue(row.kategori)));
     if (row.tanggalMulai) metas.push(postmeta('smktelkom_event_start_date', row.tanggalMulai.toISOString().slice(0, 10)));
@@ -170,7 +216,7 @@ function itemXml(def, row, postId) {
   const date = recordDate(def, row);
   const pubDate = date ? new Date(date).toUTCString() : new Date().toUTCString();
   const link = postLink(def, row);
-  const title = row.judul || [row.posisi, row.perusahaan].filter(Boolean).join(' - ') || 'Tanpa judul';
+  const title = row.judul || row.nama || [row.posisi, row.perusahaan].filter(Boolean).join(' - ') || 'Tanpa judul';
   const lines = [];
   lines.push('  <item>');
   lines.push(`    <title>${xmlEscape(title)}</title>`);
