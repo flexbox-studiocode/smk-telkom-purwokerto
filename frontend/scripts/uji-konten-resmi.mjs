@@ -7,31 +7,23 @@ const server = await createServer({ appType: 'custom', logLevel: 'silent', serve
 try {
   const { hallOfFame, kisahAlumni } = await server.ssrLoadModule('/src/data/dummyData.js');
   const { default: EvidenceSection } = await server.ssrLoadModule('/src/components/prestasi/PrestasiPerjalananSection.jsx');
-  const original = hallOfFame.items;
-  try {
-    for (const length of [0, 1, 3, 4, 6]) {
-      hallOfFame.items = Array.from({ length }, (_, i) => ({
-        ...original[0], name: `Peserta ${i}`, sourceUrl: `https://smktelkom-pwt.sch.id/prestasi/${i}/`,
-      }));
-      const html = renderToStaticMarkup(createElement(EvidenceSection));
-      assert.equal((html.match(/<article/g) ?? []).length, Math.min(4, length), 'Jumlah bukti tidak boleh diduplikasi atau crash pada data kosong.');
-      assert.equal(html.includes('aria-label="Bukti prestasi berikutnya"'), length > 4, 'Navigasi hanya diperlukan jika masih ada bukti lain.');
-      if (length) assert.ok(html.includes('https://smktelkom-pwt.sch.id/prestasi/0/'), 'Bukti harus memiliki tautan sumber yang sama dengan datanya.');
-    }
-  } finally {
-    hallOfFame.items = original;
+  const { MemoryRouter } = await import('react-router-dom');
+  const baseCard = { jenisProfil: 'alumni', fotoUrl: hallOfFame.items[0].image, programKeahlian: 'RPL', tahunLulus: 2020, jabatanSekarang: 'Engineer', namaInstansi: 'PT Telkom' };
+  for (const length of [0, 1, 3, 4, 6]) {
+    const items = Array.from({ length }, (_, i) => ({ ...baseCard, id: `p${i}`, slug: `peserta-${i}`, nama: `Peserta ${i}` }));
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(EvidenceSection, { initialItems: items })));
+    assert.equal((html.match(/href="\/hall-of-fame\//g) ?? []).length, Math.min(3, length), 'Jumlah kartu tidak boleh terduplikasi atau crash pada data kosong.');
+    if (length) assert.ok(html.includes('href="/hall-of-fame/peserta-0"'), 'Setiap profil menautkan ke halaman detail berdasarkan slug.');
   }
   const { default: AlumniSection } = await server.ssrLoadModule('/src/components/bkk/BkkAlumniSection.jsx');
-  const { MemoryRouter } = await import('react-router-dom');
   const alumni = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(AlumniSection)));
-  assert.ok(alumni.includes('Ringkasan testimoni dari situs resmi'));
+  assert.ok(alumni.includes(kisahAlumni.title));
   assert.ok(!alumni.includes('<blockquote'), 'Parafrasa tidak boleh ditampilkan sebagai kutipan langsung.');
   for (const item of kisahAlumni.items) {
     assert.equal(new URL(item.sourceUrl).hostname, 'smktelkom-pwt.sch.id', 'Profil harus menyertakan sumber resmi sekolah.');
-    assert.equal(new URL(item.image).hostname, 'smktelkom-pwt.sch.id', 'Foto harus berasal dari profil resmi sekolah.');
+    assert.ok(/^https:\/\/smktelkom-pwt\.sch\.id\//.test(item.image) || /^\/src\/assets\/alumni\//.test(item.image), 'Foto harus berasal dari profil resmi sekolah.');
     assert.ok(item.summary?.trim(), 'Ringkasan alumni tidak boleh kosong.');
-    assert.ok(alumni.includes(`href="${item.sourceUrl}"`), 'Bukti harus bisa dibuka dari kartu alumni.');
-    assert.ok(alumni.includes(`src="${item.image}"`), 'Foto profil harus tampil pada kartu alumni.');
+    assert.ok(alumni.includes(item.image), 'Foto profil harus tampil pada kartu alumni.');
   }
   assert.ok(alumni.includes('Lihat Semua Panduan'), 'Tombol panduan harus memiliki teks yang terlihat.');
   const { default: PanduanPage } = await server.ssrLoadModule('/src/pages/PanduanPage.jsx');

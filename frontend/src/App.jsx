@@ -14,6 +14,7 @@ const GuruPage = lazy(() => import('./pages/GuruPage'));
 const GuruDetailPage = lazy(() => import('./pages/GuruDetailPage'));
 const JurusanPage = lazy(() => import('./pages/JurusanPage'));
 const PrestasiPage = lazy(() => import('./pages/PrestasiPage'));
+const HallOfFameDetailPage = lazy(() => import('./pages/HallOfFameDetailPage'));
 const BkkPage = lazy(() => import('./pages/BkkPage'));
 const SinergiPage = lazy(() => import('./pages/SinergiPage'));
 const BeritaPage = lazy(() => import('./pages/BeritaPage'));
@@ -84,7 +85,7 @@ const PageMetadata = () => {
     const key = Object.keys(PAGE_META).find((entry) => path === entry || (['/dashboard', '/spmb'].includes(entry) && path.startsWith(`${entry}/`)));
     // Detail components own metadata after validating the item. Do not overwrite
     // a current-route prerender canonical with transient noindex while data loads.
-    if (!key && /^\/(berita|prestasi|pengumuman|jurusan|galeri|bkk|profil-sekolah)\//.test(path)) {
+    if (!key && /^\/(berita|prestasi|pengumuman|jurusan|galeri|bkk|profil-sekolah|hall-of-fame)\//.test(path)) {
       const canonical = document.querySelector('link[rel="canonical"]')?.href;
       if (canonical && new URL(canonical).pathname === path) return;
       if (document.querySelector('main h1')) return;
@@ -151,6 +152,7 @@ const App = () => {
         <Route path="/tentang" element={<Navigate to="/profil-sekolah" replace />} />
         <Route path="/jurusan" element={<JurusanPage />} />
         <Route path="/prestasi" element={<PrestasiPage />} />
+        <Route path="/hall-of-fame/:slug" element={<HallOfFameDetailPage />} />
         <Route path="/bkk" element={<BkkPage />} />
         <Route path="/sinergi" element={<SinergiPage />} />
         <Route path="/layanan/digits" element={<SinergiPage title="DIGITS" category="Layanan" backHref={null} />} />

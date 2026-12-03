@@ -66,6 +66,18 @@ try {
       degraded = true;
     }
   }
+  // Hall of Fame detail pages are slug-based and share the public read service
+  // used by the home carousel and the /prestasi section.
+  publicContent['hall-of-fame'] = [];
+  if (!offline) {
+    const { getHallOfFame } = await server.ssrLoadModule('/src/services/hallOfFameService.js');
+    try { publicContent['hall-of-fame'] = (await getHallOfFame({ limit: 100 })).data; }
+    catch (cause) {
+      if (!resilient) throw new Error('SEO: cannot prerender published hall-of-fame; aborting instead of deploying loading-only pages.', { cause });
+      console.warn(`SEO: [resilient] public hall-of-fame unavailable at build time (${cause?.message || cause}); prerendering empty feed.`);
+      degraded = true;
+    }
+  }
   let spmbData = { items: [], stats: null }, events = [];
   if (!offline) {
     const { getSpmbInformation, getSpmbStatistics } = await server.ssrLoadModule('/src/services/spmbInformationService.js');
@@ -82,6 +94,7 @@ try {
   }
   const pages = {};
   for (const name of ['Landing', 'Berita', 'Pengumuman', 'Prestasi', 'Bkk', 'Spmb', 'Kalender']) pages[name] = (await server.ssrLoadModule(`/src/pages/${name}Page.jsx`)).default;
+  const { default: HallOfFameDetailPage } = await server.ssrLoadModule('/src/pages/HallOfFameDetailPage.jsx');
   const { default: KoleksiPage } = await server.ssrLoadModule('/src/pages/KoleksiPage.jsx');
   const collections = {
     '/pengumuman/populer': 'pengumuman-populer',
@@ -119,6 +132,8 @@ try {
       if (item) content = h(DetailLayout, { item, backTo: `/${type}`, backLabel: name }, h(detailContent[type], { item, relatedItems: publicContent[type].filter(entry => entry.slug !== item.slug).slice(0, 3) }));
     }
     if (collections[pathname]) content = h(KoleksiPage, { jenis: collections[pathname], initialItems: publicContent[pathname.split('/')[1]] });
+    const hallItem = publicContent['hall-of-fame']?.find(entry => pathname === `/hall-of-fame/${entry.slug}`);
+    if (hallItem) content = h(HallOfFameDetailPage, { initialPerson: hallItem });
     const stream = renderToPipeableStream(h(MemoryRouter, { initialEntries: [pathname] }, h(LanguageProvider, null, content)), {
       onAllReady() { stream.pipe(output); }, onError: reject,
     });
@@ -158,6 +173,7 @@ try {
     if (/^\/jurusan\/[^/]+$/.test(route)) collect('src/pages/JurusanDetailPage.jsx');
     if (route === '/kalender') collect('src/pages/KalenderPage.jsx');
     if (route === '/spmb') collect('src/pages/SpmbPage.jsx');
+    if (/^\/hall-of-fame\/[^/]+$/.test(route)) collect('src/pages/HallOfFameDetailPage.jsx');
     return [...css].filter(file => !template.includes(`href="/${file}"`)).map(file => `<link rel="stylesheet" data-seo-style href="/${file}" />`).join('');
   };
   const breadcrumbsFrom = (html, route) => {

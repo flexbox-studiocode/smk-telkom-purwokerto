@@ -20,21 +20,26 @@ try {
     createElement(MemoryRouter, null, createElement(LanguageContext.Provider, {
       value: { language, locale: language === 'en' ? 'en-US' : 'id-ID', t: (text, variables) => translate(text, language, variables) },
     }, createElement(Component, props))));
+  const hallOfFameData = hallOfFame.items;
   assert.deepEqual(hallOfFame.items.map(({ name, image }) => ({ name, image })), kisahAlumni.items.map(({ name, image }) => ({ name, image })));
+  const toCard = (index) => ({
+    id: `card-${index}`, slug: `alumni-${index}`, nama: `Alumni ${index}`, jenisProfil: 'alumni',
+    fotoUrl: hallOfFameData[0].image, programKeahlian: 'RPL', tahunLulus: 2020, jabatanSekarang: 'Engineer', namaInstansi: 'PT Telkom',
+  });
   for (const length of [0, 1, 3, 4, 6]) {
-    const items = Array.from({ length }, (_, index) => ({ ...hallOfFame.items[0], name: 'Alumni ' + index }));
-    const html = render(Hall, { items });
-    assert.equal((html.match(/<article/g) || []).length, Math.min(4, length));
-    assert.equal((html.match(/<button/g) || []).length, length ? 2 : 0);
-    assert.equal((html.match(/ disabled=""/g) || []).length, length && length <= 4 ? 2 : 0);
-    if (!length) assert.ok(html.includes('Profil alumni belum tersedia.'));
+    const items = Array.from({ length }, (_, index) => toCard(index));
+    const html = render(Hall, { initialItems: items });
+    // Satu kartu = satu tautan detail; data yang belum dimuat tidak menampilkan kartu.
+    assert.equal((html.match(/href="\/hall-of-fame\//g) || []).length, Math.min(3, length));
+    assert.equal((html.match(/<button/g) || []).length, length > 3 ? 2 : 0);
+    if (!length) assert.ok(html.includes('Profil Hall of Fame belum tersedia.'));
     else assert.ok(html.includes('aria-live="polite"'));
   }
-  const hall = render(Hall);
-  for (const person of hallOfFame.items) {
+  const hall = render(Hall, { initialItems: hallOfFameData.map((person, index) => ({ ...toCard(index), fotoUrl: person.image })) });
+  for (const person of hallOfFameData) {
     assert.ok(hall.includes(person.image), 'Keep the photo paired with its alumni identity.');
-    assert.ok(hall.includes(person.sourceUrl), 'Keep the official profile source accessible.');
   }
+  assert.ok(hall.includes('href="/hall-of-fame/alumni-0"'), 'Setiap kartu menautkan ke halaman detail profilnya.');
   for (const language of ['id', 'en']) {
     const support = render(Support, {}, language);
     assert.ok(support.includes(videoHighlight.video.poster), 'Use the existing matching video poster.');

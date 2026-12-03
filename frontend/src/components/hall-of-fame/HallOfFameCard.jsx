@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import ContentImage from '../ContentImage';
 
 // Satu sumber markup card Hall of Fame untuk halaman publik dan preview admin.
@@ -34,8 +35,8 @@ const HallOfFameCard = ({ person, variant = 'public' }) => {
     .join(' · ');
   const showDetails = Boolean(achievement || person.namaInstansi || person.logoInstansiUrl);
 
-  return (
-    <article className={styles.card}>
+  const content = (
+    <>
       <ContentImage
         variant="orang"
         src={person.fotoUrl}
@@ -62,8 +63,11 @@ const HallOfFameCard = ({ person, variant = 'public' }) => {
           )}
         </div>
       )}
-    </article>
+    </>
   );
+
+  if (variant === 'preview' || !person.slug) return <article className={styles.card}>{content}</article>;
+  return <Link to={`/hall-of-fame/${encodeURIComponent(person.slug)}`} aria-label={`Lihat profil ${person.nama}`} className={`${styles.card} transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white`}>{content}</Link>;
 };
 
 export default HallOfFameCard;
