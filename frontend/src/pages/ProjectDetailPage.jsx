@@ -37,7 +37,7 @@ const ProjectDetailPage = () => {
 
   return (
     <MainLayout>
-      <main className="bg-white py-8 lg:py-12">
+      <div className="bg-white py-8 lg:py-12">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <h1 className="sr-only">{item?.judul || 'Project Showcase Siswa'}</h1>
           {loading || error ? <PublicDataState loading={loading} error={error} onRetry={() => window.location.reload()} emptyMessage="Proyek tidak ditemukan." /> : item && (
@@ -60,7 +60,7 @@ const ProjectDetailPage = () => {
             </article>
           )}
         </div>
-      </main>
+      </div>
     </MainLayout>
   );
 };
