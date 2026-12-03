@@ -229,7 +229,7 @@ export default {
   'Teknik Jaringan Akses Telekomunikasi (TJAT)': 'Telecommunication Access Network Engineering (TJAT)',
   'Menguasai pengembangan aplikasi, web, mobile, dan sistem informasi berbasis teknologi terkini.': 'Master application, web, mobile, and information system development with current technology.',
   'Belajar desain game, pemrograman, dan produksi game hingga menjadi game developer profesional.': 'Learn game design, programming, and production to become a professional game developer.',
-  'Mempelajari instalasi, konfigurasi, dan manajemen jaringan komputer dan server secara profesional.': 'Learn professional installation, configuration, and management of computer networks and servers.',
+  'Mempelajari jaringan komputer, server, dan keamanan siber melalui praktik langsung di laboratorium.': 'Learn computer networks, servers, and cybersecurity through hands-on practice in the lab.',
   'Menguasai teknologi jaringan akses telekomunikasi dan infrastruktur jaringan modern.': 'Master telecommunication access networks and modern network infrastructure.',
   'Prestasi Membanggakan': 'Achievements We Are Proud Of',
   'Bukti nyata dari semangat dan kerja\nkeras siswa kami': 'A testament to our students’\npassion and hard work',

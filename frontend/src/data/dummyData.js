@@ -15,7 +15,7 @@ import jurusanTkj from '../assets/drive/jurusan-tkj.webp';
 import jurusanTjat from '../assets/drive/jurusan-tjat.webp';
 import jurusanRplCard from '../assets/drive/jurusan-rpl-card.webp';
 import jurusanPgCard from '../assets/drive/jurusan-pg-card.webp';
-import jurusanTkjCard from '../assets/drive/jurusan-tkj-card.webp';
+import jurusanTkjCard from '../assets/drive/jurusan-tkj-card-siswa.webp';
 import jurusanTjatCard from '../assets/drive/jurusan-tjat-card.webp';
 import showcaseIot from '../assets/drive/pameran-proyek-iot.png';
 import showcaseSmartHome from '../assets/drive/proyek-garasi-otomatis.png';
@@ -240,7 +240,7 @@ export const jurusanData = {
     {
       icon: 'network',
       name: 'Teknik Komputer dan Jaringan (TKJ)',
-      desc: 'Mempelajari instalasi, konfigurasi, dan manajemen jaringan komputer dan server secara profesional.',
+      desc: 'Mempelajari jaringan komputer, server, dan keamanan siber melalui praktik langsung di laboratorium.',
       image: jurusanTkjCard,
       slug: 'tkj',
     },
