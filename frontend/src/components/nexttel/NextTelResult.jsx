@@ -23,7 +23,7 @@ const NextTelResult = ({ result, explanation, loading, error, onRetry, onRestart
 
   return (
     <div className="nexttel-result">
-      <HeroBreadcrumb current="Hasil tes minat" parent="NextTel AI" parentTo="/nexttel" />
+      <HeroBreadcrumb current="Hasil tes minat" parent="NextTel AI" parentTo="" />
       <div className="nexttel-result__tags"><span>#NextGen</span><span>#GlobalTechnopreneur</span></div>
       <div className="nexttel-result__banner">
         <svg className="nexttel-result__artwork" viewBox="0 0 1694 237" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

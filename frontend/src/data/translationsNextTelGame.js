@@ -16,6 +16,7 @@ export default {
   'Misi {current} dari {total}': 'Mission {current} of {total}',
   'Pengenalan misi': 'Mission briefing',
   'Kembali': 'Back',
+  'Kembali ke Beranda NextTel': 'Back to NextTel Home',
   'Lanjut': 'Next',
   'Next Stage': 'Next Stage',
   'Lihat Hasil': 'See Results',
