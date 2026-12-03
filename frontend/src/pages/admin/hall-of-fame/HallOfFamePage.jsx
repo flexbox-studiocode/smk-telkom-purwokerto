@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Award, Eye, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { AlertCircle, Award, Download, Eye, FileDown, LoaderCircle, Pencil, Plus, Printer, RefreshCw, Search, Trash2 } from 'lucide-react';
 import PageHeader from '../../../components/dashboard/PageHeader';
 import StatusToast from '../../../components/dashboard/StatusToast';
 import ContentImage from '../../../components/ContentImage';
-import HallOfFameCard from '../../../components/hall-of-fame/HallOfFameCard';
+import HallOfFameExportCard from '../../../components/hall-of-fame/HallOfFameExportCard';
+import HallOfFameCardPreview from '../../../components/hall-of-fame/HallOfFameCardPreview';
 import AdminModal from '../shared/AdminModal';
+import { hallOfFameCardPdf, hallOfFameCardPng, downloadBlob, downloadDataUrl, printHallOfFameCard } from '../../../utils/hallOfFameCardExport';
 import HallOfFameForm from './HallOfFameForm';
 import {
   createHallOfFame, deleteHallOfFame, getHallOfFame, updateHallOfFame,
@@ -28,6 +30,8 @@ const HallOfFamePage = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [modal, setModal] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [exporting, setExporting] = useState('');
+  const [exportError, setExportError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,7 +62,29 @@ const HallOfFamePage = () => {
   }, [items, query, statusFilter]);
 
   const closeModal = () => {
-    if (!submitting) setModal(null);
+    if (!submitting && !exporting) setModal(null);
+  };
+
+  const exportFilenameBase = (item) => {
+    const slug = String(item.slug || item.nama || 'profil').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'profil';
+    return `hall-of-fame-${slug}`;
+  };
+
+  const runExport = async (format) => {
+    const exportCard = document.getElementById('hof-card-export-source');
+    if (!exportCard || exporting) return;
+    setExporting(format);
+    setExportError('');
+    try {
+      const base = exportFilenameBase(modal.item);
+      if (format === 'png') downloadDataUrl(await hallOfFameCardPng(exportCard), `${base}.png`);
+      else if (format === 'pdf') downloadBlob(await hallOfFameCardPdf(exportCard), `${base}.pdf`);
+      else await printHallOfFameCard(exportCard);
+    } catch (error) {
+      setExportError(error?.message || 'Kartu gagal disiapkan. Silakan coba lagi.');
+    } finally {
+      setExporting('');
+    }
   };
 
   const handleSave = async (data) => {
@@ -223,7 +249,7 @@ const HallOfFamePage = () => {
       ) : null}
 
       {modal?.type === 'preview' && (
-        <AdminModal title="Preview Card" description="Bentuk card yang tampil di halaman utama. Mode hanya-baca." onClose={closeModal} size="max-w-md">
+        <AdminModal title="Preview Card" description="Pratinjau kartu profil untuk publikasi. Unduh PNG/PDF atau cetak langsung." onClose={closeModal} size="max-w-md">
           <div className="flex flex-col items-center">
             <div className="flex flex-wrap justify-center gap-2">
               <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${modal.item.status === 'published' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
@@ -233,9 +259,25 @@ const HallOfFamePage = () => {
                 {modal.item.jenisProfil === 'pelajar' ? 'Pelajar' : 'Alumni'}
               </span>
             </div>
-            <div className="mt-4 w-full max-w-[19rem]">
-              <HallOfFameCard person={modal.item} variant="preview" />
+            <div className="mt-4 w-full">
+              <HallOfFameCardPreview person={modal.item} />
             </div>
+            <div className="absolute left-[-99999px] top-0" aria-hidden="true">
+              <HallOfFameExportCard person={modal.item} id="hof-card-export-source" />
+            </div>
+            <div className="mt-5 grid w-full grid-cols-3 gap-2">
+              {[
+                ['png', Download, 'Download PNG'],
+                ['pdf', FileDown, 'Download PDF'],
+                ['print', Printer, 'Cetak'],
+              ].map(([format, Icon, label]) => (
+                <button key={format} type="button" onClick={() => void runExport(format)} disabled={Boolean(exporting)} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-dark-200 bg-white px-2 py-2 text-xs font-bold text-dark-700 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50">
+                  {exporting === format ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Icon className="h-4 w-4" aria-hidden="true" />}
+                  <span>{exporting === format ? 'Menyiapkan...' : label}</span>
+                </button>
+              ))}
+            </div>
+            {exportError && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-center text-xs leading-relaxed text-red-700">{exportError}</p>}
             <p className="mt-4 text-center text-xs text-dark-500">
               {modal.item.status === 'published' ? 'Profil ini sudah tampil di website publik.' : 'Profil draft belum tampil di website publik.'}
             </p>
