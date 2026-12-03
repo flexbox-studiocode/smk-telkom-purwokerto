@@ -4,7 +4,7 @@ import HallOfFameExportCard from './HallOfFameExportCard';
 const CARD_WIDTH = 720;
 const CARD_HEIGHT = 900;
 
-// Menampilkan kartu 720Ã—960 pada lebar modal berapa pun dengan skala proporsional.
+// Menampilkan kartu 720×900 pada lebar modal berapa pun dengan skala proporsional.
 // Node sumber export tetap kartu berukuran penuh di tempat lain.
 export default function HallOfFameCardPreview({ person }) {
   const wrapRef = useRef(null);

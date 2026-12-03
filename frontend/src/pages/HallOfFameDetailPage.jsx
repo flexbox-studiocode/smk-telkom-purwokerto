@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft, Building2, CalendarDays, GraduationCap, Link2, Sparkles,
 } from 'lucide-react';
@@ -8,6 +8,7 @@ import ContentImage from '../components/ContentImage';
 import PublicDataState from '../components/PublicDataState';
 import RichContent from '../components/RichContent';
 import { getHallOfFame, getHallOfFameBySlug } from '../services/hallOfFameService';
+import { resolveHallOfFameOrigin } from '../components/hall-of-fame/hallOfFameNavigation';
 import { applyPageMetadata } from '../utils/seo';
 import { richTextToPlain } from '../utils/richText';
 
@@ -21,6 +22,10 @@ const FACT_ICONS = {
 
 const HallOfFameDetailPage = ({ initialPerson = null }) => {
   const { slug } = useParams();
+  const location = useLocation();
+  // Tombol kembali mengikuti halaman asal profil dibuka. State yang tidak valid
+  // (URL eksternal, path sembarang, atau pengunjung langsung) jatuh ke Beranda.
+  const origin = resolveHallOfFameOrigin(location.state?.from);
   const [person, setPerson] = useState(initialPerson);
   const [status, setStatus] = useState(initialPerson ? 'ready' : 'loading');
   const [related, setRelated] = useState([]);
@@ -77,7 +82,12 @@ const HallOfFameDetailPage = ({ initialPerson = null }) => {
         <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-sm font-medium text-dark-500">
           <Link to="/" className="rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d] hover:text-[#cd091d]">Beranda</Link>
           <span aria-hidden="true">/</span>
-          <Link to="/prestasi" className="rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d] hover:text-[#cd091d]">Hall of Fame</Link>
+          <Link
+            to={origin.path === '/' ? '/#hall-of-fame' : origin.path}
+            className="rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d] hover:text-[#cd091d]"
+          >
+            Hall of Fame
+          </Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page" className="text-dark-900">{person?.nama || 'Detail profil'}</span>
         </nav>
@@ -165,9 +175,12 @@ const HallOfFameDetailPage = ({ initialPerson = null }) => {
                   )}
 
                   <div className="mt-6 hidden lg:block">
-                    <Link to="/prestasi" className="inline-flex items-center gap-2 text-sm font-semibold text-dark-500 transition-colors hover:text-[#cd091d]">
+                    <Link
+                      to={origin.path}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-red-200 bg-white px-5 py-2.5 text-sm font-bold text-[#a8071a] transition-colors hover:border-[#cd091d] hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d] active:bg-red-100"
+                    >
                       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                      Kembali ke daftar Hall of Fame
+                      {origin.label}
                     </Link>
                   </div>
                 </div>
@@ -201,6 +214,7 @@ const HallOfFameDetailPage = ({ initialPerson = null }) => {
                     <li key={item.id || item.slug}>
                       <Link
                         to={`/hall-of-fame/${encodeURIComponent(item.slug)}`}
+                        state={{ from: origin.path }}
                         className="group flex items-center gap-4 rounded-2xl border border-dark-100 bg-white p-3 transition-all hover:-translate-y-0.5 hover:border-red-200 hover:shadow-[0_16px_40px_-28px_rgba(15,23,42,0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d]"
                       >
                         <ContentImage
@@ -224,9 +238,12 @@ const HallOfFameDetailPage = ({ initialPerson = null }) => {
             )}
 
             <p className="text-center text-sm lg:hidden">
-              <Link to="/prestasi" className="inline-flex items-center gap-2 font-semibold text-[#cd091d] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d]">
+              <Link
+                to={origin.path}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-red-200 bg-white px-5 py-2.5 font-bold text-[#a8071a] transition-colors hover:border-[#cd091d] hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d] active:bg-red-100"
+              >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                Lihat semua Hall of Fame
+                {origin.label}
               </Link>
             </p>
           </div>

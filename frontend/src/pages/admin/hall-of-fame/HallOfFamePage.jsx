@@ -249,7 +249,7 @@ const HallOfFamePage = () => {
       ) : null}
 
       {modal?.type === 'preview' && (
-        <AdminModal title="Preview Card" description="Pratinjau kartu profil untuk publikasi. Unduh PNG/PDF atau cetak langsung." onClose={closeModal} size="max-w-md">
+        <AdminModal title="Preview Card" description="Pratinjau kartu profil untuk publikasi. Unduh PNG/PDF atau cetak langsung." onClose={closeModal} size="max-w-lg">
           <div className="flex flex-col items-center">
             <div className="flex flex-wrap justify-center gap-2">
               <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${modal.item.status === 'published' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
@@ -265,7 +265,7 @@ const HallOfFamePage = () => {
             <div className="absolute left-[-99999px] top-0" aria-hidden="true">
               <HallOfFameExportCard person={modal.item} id="hof-card-export-source" />
             </div>
-            <div className="mt-5 grid w-full grid-cols-3 gap-2">
+            <div className="mt-5 grid w-full grid-cols-1 gap-2 sm:grid-cols-3">
               {[
                 ['png', Download, 'Download PNG'],
                 ['pdf', FileDown, 'Download PDF'],

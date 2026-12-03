@@ -28,6 +28,24 @@ assert.match(cardCss, /@page\s*\{\s*size:\s*152\.4mm 190\.5mm/);
 assert.match(cardCss, /#hall-of-fame-print-root/);
 assert.match(cardCss, /print-color-adjust:\s*exact/);
 
+// --- Foto profil tidak terpotong: dekorasi dipisah dari wrapper foto ---
+assert.match(card, /hof-card__decor/, 'header punya layer dekorasi terpisah');
+assert.match(cardCss, /\.hof-card__decor\s*\{[^}]*overflow:\s*hidden/s, 'dekorasi yang dikurung, bukan header');
+const headerRule = cardCss.match(/\.hof-card__header\s*\{[^}]*\}/s)?.[0] || '';
+assert.doesNotMatch(headerRule, /overflow:\s*hidden/, 'header tidak boleh overflow:hidden (memotong foto)');
+assert.match(cardCss, /\.hof-card__photo-wrap\s*\{[^}]*bottom:\s*-118px/s, 'foto overlap batas header/body');
+assert.match(cardCss, /\.hof-card__photo\s*\{[^}]*object-position:\s*50%\s+25%/s, 'framing foto aman, bukan top');
+assert.match(cardCss, /\.hof-card__body\s*\{[^}]*padding:\s*156px/s, 'body memberi ruang untuk foto');
+assert.match(card, /photoPosition = '50% 25%'/, 'object-position bisa dikustom per export');
+assert.match(card, /style=\{\{ objectPosition: photoPosition \}\}/);
+
+// --- Gradasi identitas sekolah ---
+assert.match(cardCss, /--hof-deep:\s*#9f001a/);
+assert.match(cardCss, /--hof-red:\s*#c8102e/);
+assert.match(cardCss, /--hof-soft:\s*#e31b36/);
+assert.match(cardCss, /\.hof-card__header\s*\{[^}]*linear-gradient\(135deg/s, 'header memakai gradient');
+assert.match(cardCss, /\.hof-card__footer\s*\{[^}]*linear-gradient/s, 'footer memakai gradient');
+
 // --- Service export: PNG 3x, PDF tanpa A4 kosong, print hanya kartu ---
 const service = await read('../src/utils/hallOfFameCardExport.js');
 assert.match(service, /pixelRatio:\s*3/, 'PNG minimal 3x ukuran visual');

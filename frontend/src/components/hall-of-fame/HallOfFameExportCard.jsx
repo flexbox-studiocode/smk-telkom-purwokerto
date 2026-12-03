@@ -4,7 +4,10 @@ import './hall-of-fame-card.css';
 
 // Satu komponen kartu Hall of Fame untuk preview admin, export PNG/PDF, dan print.
 // Boleh dipakai lebih dari satu instance sekaligus (portal berbeda).
-export default function HallOfFameExportCard({ person, id }) {
+//
+// `photoPosition` mengatur framing foto (object-position) tanpa mengubah data
+// profil. Default 50% 25% menjaga kepala/wajah tetap utuh pada foto portrait.
+export default function HallOfFameExportCard({ person, id, photoPosition = '50% 25%' }) {
   const isPelajar = person.jenisProfil === 'pelajar';
   const typeLabel = isPelajar ? 'PELAJAR' : 'ALUMNI';
   const metaParts = [
@@ -25,6 +28,8 @@ export default function HallOfFameExportCard({ person, id }) {
     >
       {/* Header merah */}
       <header className="hof-card__header">
+        {/* Dekorasi dikurung di layer sendiri agar tidak memotong foto. */}
+        <div className="hof-card__decor" aria-hidden="true" />
         <div className="hof-card__brand">
           <span className="hof-card__brand-logo" aria-hidden="true">
             <img src={schoolLogo} alt="" width={88} height={88} />
@@ -42,6 +47,7 @@ export default function HallOfFameExportCard({ person, id }) {
             src={person.fotoUrl}
             alt={person.nama}
             className="hof-card__photo"
+            style={{ objectPosition: photoPosition }}
           />
         </div>
       </header>

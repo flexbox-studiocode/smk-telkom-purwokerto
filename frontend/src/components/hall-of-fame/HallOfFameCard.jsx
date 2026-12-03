@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import ContentImage from '../ContentImage';
+import { hallOfFameLinkState } from './hallOfFameNavigation';
 
 // Satu sumber markup card Hall of Fame untuk halaman publik dan preview admin.
 // `public` memakai ukuran container-query milik karosel landing; `preview`
@@ -25,7 +26,10 @@ const VARIANTS = {
   },
 };
 
-const HallOfFameCard = ({ person, variant = 'public' }) => {
+// `origin` adalah pathname halaman asal (mis. '/' dari Beranda, '/prestasi' dari
+// Prestasi). Hanya rute internal yang diizinkan yang akan diteruskan sebagai
+// location state; nilai lain diabaikan sehingga bukan kanal redirect.
+const HallOfFameCard = ({ person, variant = 'public', origin = null }) => {
   const styles = VARIANTS[variant] ?? VARIANTS.public;
   const achievement = person.jenisProfil === 'pelajar'
     ? (person.aktivitasSekarang || person.prestasi)
@@ -66,8 +70,18 @@ const HallOfFameCard = ({ person, variant = 'public' }) => {
     </>
   );
 
+  // Preview admin tidak pernah navigasi ke profil publik.
   if (variant === 'preview' || !person.slug) return <article className={styles.card}>{content}</article>;
-  return <Link to={`/hall-of-fame/${encodeURIComponent(person.slug)}`} aria-label={`Lihat profil ${person.nama}`} className={`${styles.card} transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white`}>{content}</Link>;
+  return (
+    <Link
+      to={`/hall-of-fame/${encodeURIComponent(person.slug)}`}
+      state={hallOfFameLinkState(origin)}
+      aria-label={`Lihat profil ${person.nama}`}
+      className={`${styles.card} transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white`}
+    >
+      {content}
+    </Link>
+  );
 };
 
 export default HallOfFameCard;

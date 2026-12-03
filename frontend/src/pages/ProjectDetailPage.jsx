@@ -202,12 +202,15 @@ const ProjectDetailPage = () => {
                 </section>
               )}
 
-              <p className="text-center text-sm">
-                <Link to="/jurusan" className="inline-flex items-center gap-2 font-semibold text-[#cd091d] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d]">
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <div className="pt-4 sm:pt-6">
+                <Link
+                  to="/jurusan"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#cd091d] px-6 py-3 text-sm font-bold text-white shadow-[0_14px_30px_-14px_rgba(205,9,29,0.7)] transition-colors hover:bg-[#a8071a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d] active:bg-[#8f0616] sm:w-auto"
+                >
+                  <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                   Kembali ke Jurusan
                 </Link>
-              </p>
+              </div>
             </div>
           )}
         </div>

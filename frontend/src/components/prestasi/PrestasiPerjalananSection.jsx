@@ -77,7 +77,7 @@ const PrestasiPerjalananSection = ({ initialItems }) => {
               move(event.key === 'ArrowLeft' ? -1 : 1);
             }
           }} className="mx-auto flex w-[75%] items-stretch justify-center gap-5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:w-[80%] lg:w-full lg:gap-[3.1453cqw]">
-            {shown.map((person) => <HallOfFameCard key={person.id || person.slug} person={person} variant="public" />)}
+            {shown.map((person) => <HallOfFameCard key={person.id || person.slug} person={person} variant="public" origin="/prestasi" />)}
           </div>
           {canMove && [-1, 1].map((step) => (
             <button key={step} type="button" onClick={() => move(step)} disabled={step < 0 ? !canPrev : !canNext} aria-controls="hall-of-fame-cards" aria-label={t(step < 0 ? 'Alumni sebelumnya' : 'Alumni berikutnya')} className={`absolute top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-default disabled:opacity-60 lg:size-[3.9046cqw] ${step < 0 ? 'left-0 lg:-left-[0.1627cqw]' : 'right-0 lg:-right-[0.1627cqw]'}`}>

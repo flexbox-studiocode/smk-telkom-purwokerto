@@ -30,6 +30,15 @@ assert.match(source, /\.join\(' · '\)/);
 assert.match(source, /new Set\(/);
 assert.match(source, /loading="lazy"/, 'galeri memakai lazy loading');
 assert.match(source, /Kembali ke Jurusan/);
+// Tombol kembali ke Jurusan: link React Router bertema merah, bukan teks polos.
+assert.match(source, /to="\/jurusan"/, 'memakai Link internal ke /jurusan');
+assert.doesNotMatch(source, /window\.location\s*=\s*['"]\/jurusan/, 'tidak memakai window.location untuk navigasi internal');
+assert.match(source, /bg-\[#cd091d\]/, 'tombol memakai merah utama');
+assert.match(source, /items-center[^"]*rounded-full/, 'tombol rounded-full');
+assert.match(source, /min-h-11/, 'tinggi tombol minimal 44px');
+assert.match(source, /hover:bg-\[#a8071a\]/, 'hover memakai merah lebih gelap');
+assert.match(source, /focus-visible:outline/, 'focus-visible jelas');
+assert.match(source, /active:bg-\[#8f0616\]/, 'active state tersedia');
 
 // Kondisi data kosong tetap aman: section hanya muncul bila ada isi.
 assert.match(source, /members\.length > 0 &&/);

@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "animasi:uji": "node scripts/uji-animasi.mjs",
     "hero:uji": "node scripts/uji-floating-hero-structure.mjs",
-    "hall-of-fame:uji": "node scripts/uji-hall-carousel.mjs",
+    "hall-of-fame:uji": "node scripts/uji-hall-carousel.mjs && node scripts/uji-hall-navigation.mjs",
     "hall-of-fame:export:uji": "node scripts/uji-hall-export.mjs",
     "project-detail:uji": "node scripts/uji-project-detail.mjs",
     "mobile:uji": "node scripts/uji-mobile-layout.mjs",
