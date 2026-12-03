@@ -32,7 +32,7 @@ try {
     ['Profil Sekolah', '/profil-sekolah'], ['Fasilitas Sekolah', '/fasilitas'], ['Profil Guru', '/profil-sekolah/guru'], ['Ekstrakurikuler', '/ekstrakurikuler'],
   ]);
   assert.deepEqual(navLinks[5].children.map(({ label, href }) => [label, href]), [['Berita', '/berita'], ['Pengumuman', '/pengumuman'], ['Kalender Kegiatan', '/kalender'], ['Informasi SPMB', '/spmb']]);
-  assert.deepEqual(navLinks[4].children.map(({ label, href }) => [label, href]), [['BKK', '/bkk'], ['Sinergi', '/sinergi']]);
+  assert.deepEqual(navLinks[4].children.map(({ label, href }) => [label, href]), [['BKK', '/bkk']]);
   assert.deepEqual(navLinks[6].children.map(({ label }) => label), ['Mylms', 'STARRY', 'DIGITS', 'SAKU', 'BISA', 'JUARA', 'LIONS', 'ADUAN']);
   assert.equal(translate('Layanan', 'en'), 'Services');
   assert.equal(translate('Submenu Layanan', 'en'), 'Services submenu');
