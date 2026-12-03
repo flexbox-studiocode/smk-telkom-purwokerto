@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { isChunkLoadError, isReloadPending, reloadOnceForStaleChunk } from '../src/utils/staleChunkReload.js';
+import { RELOAD_PENDING_MS, isChunkLoadError, isReloadPending, reloadOnceForStaleChunk } from '../src/utils/staleChunkReload.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
@@ -55,9 +55,11 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 let reloads = 0;
 const location = { reload: () => { reloads++; } };
 const storage = memory();
-assert.equal(isReloadPending(), false);
+assert.equal(isReloadPending(1_000_000), false);
 assert.equal(reloadOnceForStaleChunk({ storage, location, now: 1_000_000, online: true }), true);
-assert.equal(isReloadPending(), true);
+assert.equal(isReloadPending(1_000_000 + 1000), true);
+// A reload the user cancelled (beforeunload "stay") must not leave a permanent loading screen.
+assert.equal(isReloadPending(1_000_000 + RELOAD_PENDING_MS), false);
 assert.equal(reloadOnceForStaleChunk({ storage, location, now: 1_000_000 + 60_000, online: true }), false, 'second failure right after reload must not reload again');
 assert.equal(reloadOnceForStaleChunk({ storage, location, now: 1_000_000 + 6 * 60_000, online: true }), true, 'a later deploy may reload again');
 assert.equal(reloadOnceForStaleChunk({ storage: memory(), location, now: 1, online: false }), false);
