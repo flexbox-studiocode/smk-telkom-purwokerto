@@ -197,7 +197,7 @@ try {
     links(trail);
     return items.length >= 2 ? items : undefined;
   };
-  const head = metadata => `<title>${escape(metadata.title)}</title>
+  const head = (metadata, image = OG_IMAGE) => `<title>${escape(metadata.title)}</title>
     <meta name="description" content="${escape(metadata.description)}" />
     <meta name="robots" content="${metadata.indexable && !offline ? 'index, follow' : 'noindex, follow'}" />
     ${metadata.indexable ? `<link rel="canonical" href="${metadata.url}" />` : ''}
@@ -205,12 +205,12 @@ try {
     <meta property="og:description" content="${escape(metadata.description)}" />
     <meta property="og:type" content="${metadata.ogType}" />
     <meta property="og:url" content="${metadata.url}" />
-    <meta property="og:image" content="${OG_IMAGE}" />
+    <meta property="og:image" content="${escape(image)}" />
     <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escape(metadata.title)}" />
     <meta name="twitter:description" content="${escape(metadata.description)}" />
-    <meta name="twitter:image" content="${OG_IMAGE}" />
+    <meta name="twitter:image" content="${escape(image)}" />
     <script type="application/ld+json" data-school-schema>${JSON.stringify(metadata.jsonLd).replace(/</g, '\\u003c')}</script>`;
   for (const route of routes) {
     if (route.includes('..') || route.includes('\\') || new URL(route, SITE_URL).pathname !== route) throw new Error(`Invalid public route: ${route}`);
@@ -221,12 +221,14 @@ try {
     const description = PAGE_META[route]?.[1] || detailDescription({ title: plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)[1]), lead: plain(html.match(/<h1\b[\s\S]*?<\/h1>[\s\S]*?<p\b[^>]*>([\s\S]*?)<\/p>/)?.[1] || '') });
     const breadcrumbs = breadcrumbsFrom(html, route);
     const article = publicContent.berita?.find(item => route === `/berita/${item.slug}`);
+    const hallProfile = publicContent['hall-of-fame']?.find(item => route === `/hall-of-fame/${item.slug}`);
     // When the resilient build could not reach the public data source, dynamic-content routes contain
     // loading placeholders at build time. Mark them noindex so search engines never index loading shells;
     // the SPA fetches live content at runtime. Static routes keep their normal indexability.
     const dynamicRoute = route === '/' || ['/berita', '/pengumuman', '/prestasi', '/bkk', '/spmb', '/kalender'].some(base => route === base || route.startsWith(`${base}/`));
     const indexable = !(degraded && dynamicRoute);
     const metadata = pageMetadata({ pathname: route, title, description, school, breadcrumbs, article: article ? articleMetadata(article) : undefined, indexable });
+    const profileImage = hallProfile?.fotoUrl && /^https?:\/\//.test(hallProfile.fotoUrl) ? hallProfile.fotoUrl : OG_IMAGE;
     // SSR uses source asset URLs; map them to the exact files emitted by the client build.
     html = html.replace(/\/src\/assets\/[^"'\s<>)]+/g, url => {
       const asset = manifest[url.slice(1).split('?')[0]];
@@ -241,7 +243,7 @@ try {
     ));
     const directory = route === '/' ? dist : path.join(dist, route.slice(1));
     await mkdir(directory, { recursive: true });
-    await writeFile(path.join(directory, 'index.html'), template.replace('</head>', `${head(metadata)}${stylesFor(route)}</head>`).replace('<div id="root"></div>', `<div id="root">${html}</div>`));
+    await writeFile(path.join(directory, 'index.html'), template.replace('</head>', `${head(metadata, profileImage)}${stylesFor(route)}</head>`).replace('<div id="root"></div>', `<div id="root">${html}</div>`));
   }
   // Unknown URLs and account screens start non-indexable; validated public detail data updates metadata in the browser.
   await writeFile(path.join(dist, 'app.html'), template.replace('</head>', `${head(pageMetadata({ pathname: '/', title: 'SMK Telkom Purwokerto', description: 'Website SMK Telkom Purwokerto.', indexable: false }))}</head>`));
