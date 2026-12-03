@@ -38,6 +38,9 @@ try {
     try {
       const missing = new Set();
       const carousel = render(Facilities, language, missing);
+      assert.ok(carousel.includes(language === 'en'
+        ? 'This laboratory is used for hands-on learning in the installation, configuration, measurement, and planning of telecommunications networks, particularly fiber optic networks.'
+        : 'Laboratorium ini digunakan untuk praktik mempelajari instalasi, konfigurasi, pengukuran, dan perencanaan jaringan telekomunikasi, khususnya fiber optik.'), 'Deskripsi Laboratorium Jaringan di carousel.');
       assert.equal((carousel.match(/data-facility-card/g) ?? []).length, 0);
       assert.ok(carousel.includes('href="/fasilitas"'));
       const html = render(FacilitiesPage, language, missing);

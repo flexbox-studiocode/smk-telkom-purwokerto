@@ -111,3 +111,17 @@
 .facilities-indicators button { font-size: clamp(.75rem, 1.299vw, 1.5rem); font-weight: 700; line-height: normal; }
 
 .facility-slide [data-slide-preview][data-classroom] { font-weight: 800; }
+
+/* A long caption anchored at the bottom hides the photo on narrower cards, so there it grows downwards. */
+@media (max-width: 79.999rem) {
+  .facility-slide [data-long-caption] { top: 55%; bottom: auto; }
+}
+
+@media (min-width: 40rem) and (max-width: 79.999rem) {
+  .facility-slide [data-long-caption] { left: min(7%, calc(50% - 10rem)); width: max(86%, 20rem); }
+}
+
+/* Room below the phone carousel for that caption; constant across slides so autoplay never shifts the page. */
+@media (max-width: 39.999rem) {
+  .facilities-stage { margin-bottom: clamp(6.25rem, calc(34rem - 115vw), 11rem); }
+}
