@@ -120,7 +120,8 @@ export const navLinks = [
     label: 'Karier',
     children: [
       { label: 'BKK', href: '/bkk' },
-      { label: 'Sinergi', href: '/sinergi', comingSoon: true },
+      // Sinergi disembunyikan sementara dari navbar; hapus komentar baris berikut untuk menampilkannya lagi.
+      // { label: 'Sinergi', href: '/sinergi', comingSoon: true },
     ],
   },
   {
