@@ -6,9 +6,12 @@ const KEY = 'stale-chunk-reload-at';
 // reload is a broken deploy or network, so the caller shows the retry screen instead of looping.
 const WINDOW_MS = 5 * 60 * 1000;
 
-let pending = false;
 // While a reload is underway, error boundaries show a loading state rather than an error screen.
-export const isReloadPending = () => pending;
+// It expires because the reload may never happen: forms with unsaved data (PPDB, admin settings)
+// ask via beforeunload, and the user may choose to stay; they then get the retry screen.
+export const RELOAD_PENDING_MS = 10 * 1000;
+let pendingAt = -Infinity;
+export const isReloadPending = (now = Date.now()) => now - pendingAt < RELOAD_PENDING_MS;
 
 export const isChunkLoadError = (error) =>
   /ChunkLoadError|Loading chunk|Loading CSS chunk|dynamically imported module|module script|Importing a module script|Unable to preload CSS/i.test(`${error?.name} ${error?.message}`);
@@ -23,7 +26,7 @@ export function reloadOnceForStaleChunk({ storage = globalThis.sessionStorage, l
   } catch {
     return false; // No storage means no loop guard: never auto-reload.
   }
-  pending = true;
+  pendingAt = now;
   location.reload();
   return true;
 }

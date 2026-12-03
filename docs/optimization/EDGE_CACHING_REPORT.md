@@ -139,6 +139,7 @@ bukan kecepatan. Perubahan ini memperbaiki kebenaran tanpa menurunkan kecepatan 
 | Header per jenis resource (server tiruan `.htaccess` baru) | Sesuai tabel §3; 9 file NextTel yang dulu immutable kini 1 jam |
 | Stale chunk 1× (tab lama, deploy baru), desktop | Lama: layar "Halaman Gagal Dimuat", 0 reload. Baru: tepat 1 reload otomatis, `/berita` tampil |
 | Stale chunk permanen (deploy rusak), mobile | Baru: tepat 1 reload, lalu layar retry; tidak ada loop |
+| Stale chunk saat ada formulir belum tersimpan (`beforeunload`) dan pengguna memilih tetap | Tidak ada reload; setelah 10 detik tampil layar retry "Halaman Gagal Dimuat" (bukan loading tanpa akhir) |
 | HTML berubah setelah deploy | Navigasi biasa berikutnya menerima HTML baru (200), tanpa hard refresh |
 | ID/EN, desktop & mobile | Pergantian bahasa + navigasi antarroute benar; 0 page error; 0 aset statis gagal |
 | Data pribadi di shared cache | API live semua `private, no-store`; HTML tidak berisi data pengguna |
