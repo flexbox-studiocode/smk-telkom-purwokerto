@@ -123,11 +123,12 @@ try {
       onAllReady() { stream.pipe(output); }, onError: reject,
     });
   });
+  // /jurusan/project/:slug is CMS-backed (ProjectDetailPage); prerendering dummy slugs only emits identical loading shells.
   const staticDetails = [
     ['/jurusan', data.jurusanDetail], ['/profil-sekolah/guru', profilGuruDetail],
     ['/galeri', data.galeriDetail], ['/berita/agenda', data.agendaDetail],
     ['/bkk/panduan', data.panduanDetail], ['/bkk/pkl', data.pklDetailLengkap],
-    ['/bkk/roadmap', data.roadmapDetail], ['/jurusan/project', data.projectDetail],
+    ['/bkk/roadmap', data.roadmapDetail],
   ];
   const routes = [...new Set([
     ...Object.keys(PAGE_META).filter(route => !['/login', '/dashboard'].includes(route)),
