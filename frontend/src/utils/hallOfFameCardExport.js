@@ -113,6 +113,51 @@ export function downloadBlob(blob, filename) {
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
 }
 
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Gambar kartu gagal dibaca.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+// Menunggu satu gambar kloning benar-benar siap dilukis (selesai dimuat + sudah
+// ter-decode). Gagal muat tidak melempar: ContentImage sudah menyediakan
+// placeholder, sedangkan print harus tetap berjalan.
+async function ensureImageReady(image) {
+  if (!image.complete) {
+    await new Promise((resolve) => {
+      image.addEventListener('load', resolve, { once: true });
+      image.addEventListener('error', resolve, { once: true });
+    });
+  }
+  if (image.naturalWidth === 0) return false;
+  try { await image.decode?.(); } catch { /* decode opsional; gambar sudah dimuat. */ }
+  return true;
+}
+
+// Print melukis DOM (bukan canvas seperti PNG/PDF), jadi setiap <img> hasil
+// kloning memicu pemuatan ulang. Gambar same-origin diubah menjadi data URL
+// agar dialog cetak tidak pernah membekukan layout saat gambar masih kosong;
+// gambar lintas origin tanpa CORS cukup menunggu selesai dimuat.
+async function prepareImagesForPrint(root) {
+  const images = [...root.querySelectorAll('img')];
+  await Promise.all(images.map(async (image) => {
+    const src = image.currentSrc || image.src;
+    if (src && !src.startsWith('data:') && !src.startsWith('blob:')) {
+      try {
+        const url = new URL(src, window.location.href);
+        if (url.origin === window.location.origin) {
+          const response = await fetch(url.href, { credentials: 'omit' });
+          if (response.ok) image.src = await blobToDataUrl(await response.blob());
+        }
+      } catch { /* Fallback: pakai src asli, lalu tunggu decode di bawah. */ }
+    }
+    await ensureImageReady(image);
+  }));
+}
+
 export async function printHallOfFameCard(card) {
   await waitForHallOfFameCard(card);
   const root = document.createElement('div');
@@ -121,7 +166,14 @@ export async function printHallOfFameCard(card) {
   document.body.appendChild(root);
   const cleanup = () => root.remove();
   window.addEventListener('afterprint', cleanup, { once: true });
-  window.print();
   // Browser tertentu tidak memicu afterprint saat dialog dibatalkan.
   window.setTimeout(cleanup, 120000);
+  // Kloning menghasilkan elemen <img> baru; tunggu semuanya dimuat dan
+  // ter-decode sebelum membuka dialog, supaya foto & logo tidak kosong di
+  // Print Preview. Tidak memakai setTimeout tetap: kita menunggu event gambar.
+  await prepareImagesForPrint(root);
+  await loadFonts();
+  await nextFrame();
+  await nextFrame();
+  window.print();
 }

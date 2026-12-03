@@ -92,5 +92,27 @@
   body { margin: 0 !important; background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body > * { display: none !important; }
   #hall-of-fame-print-root { display: block !important; position: static !important; width: 720px !important; margin: 0 !important; }
-  #hall-of-fame-print-root .hof-card { display: flex !important; width: 720px !important; min-height: 900px !important; page-break-inside: avoid; }
+  #hall-of-fame-print-root .hof-card {
+    display: flex !important;
+    width: 720px !important;
+    min-height: 900px !important;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Gambar tidak boleh disembunyikan atau dibuat transparan oleh aturan print;
+     overlay dekorasi tetap di bawah foto (z-index kartu tidak berubah). */
+  #hall-of-fame-print-root .hof-card img {
+    visibility: visible !important;
+    opacity: 1 !important;
+    max-width: none;
+  }
+  #hall-of-fame-print-root .hof-card__photo {
+    object-fit: cover;
+    object-position: 50% 25%;
+  }
+  #hall-of-fame-print-root .hof-card__brand-logo img,
+  #hall-of-fame-print-root .hof-card__instansi-img {
+    object-fit: contain;
+  }
 }

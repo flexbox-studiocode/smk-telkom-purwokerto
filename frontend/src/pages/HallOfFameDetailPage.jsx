@@ -174,15 +174,6 @@ const HallOfFameDetailPage = ({ initialPerson = null }) => {
                     </div>
                   )}
 
-                  <div className="mt-6 hidden lg:block">
-                    <Link
-                      to={origin.path}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-red-200 bg-white px-5 py-2.5 text-sm font-bold text-[#a8071a] transition-colors hover:border-[#cd091d] hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d] active:bg-red-100"
-                    >
-                      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                      {origin.label}
-                    </Link>
-                  </div>
                 </div>
               </div>
 
@@ -237,15 +228,17 @@ const HallOfFameDetailPage = ({ initialPerson = null }) => {
               </section>
             )}
 
-            <p className="text-center text-sm lg:hidden">
+            {/* Navigasi kembali berdiri sendiri setelah seluruh card (profil, informasi,
+                profil lainnya) selesai dirender. Jangan dipindah ke dalam card mana pun. */}
+            <nav aria-label="Navigasi kembali" className="flex justify-center pt-2 pb-2 sm:pt-4">
               <Link
                 to={origin.path}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-red-200 bg-white px-5 py-2.5 font-bold text-[#a8071a] transition-colors hover:border-[#cd091d] hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d] active:bg-red-100"
+                className="inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-full border border-[#cd091d] bg-white px-6 py-3 text-sm font-bold text-[#cd091d] transition-colors duration-200 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cd091d] active:bg-red-100 sm:w-auto sm:max-w-none sm:px-7 sm:text-base"
               >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {origin.label}
               </Link>
-            </p>
+            </nav>
           </div>
         )}
       </div>
