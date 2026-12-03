@@ -20,7 +20,7 @@ const REQUIREMENT = {
 
 // Game mode: intro → missions 1–8 → result. State lives in the engine reducer and is saved to localStorage,
 // so refreshing, going back or switching language never loses progress.
-export default function NextTelGame({ onExit, onQuiz }) {
+export default function NextTelGame({ onQuiz }) {
   const { t } = useLanguage();
   const [state, dispatch] = useReducer(gameReducer, null, () => loadState(gameStorage()));
   const topRef = useRef(null);
@@ -39,7 +39,7 @@ export default function NextTelGame({ onExit, onQuiz }) {
   } else if (state.screen === 'intro') {
     const resume = hasProgress(state);
     screen = (
-      <GameStage scene="campus" layout="intro" mood="happy" onBack={onExit}
+      <GameStage scene="campus" layout="intro" mood="happy"
         dialog="Beep-boop! Aku Nextel. Yuk selesaikan 8 misi singkat buat nemuin jurusan impianmu di Stematel!"
         footer={<>
           <button type="button" className="ntg-btn-red" onClick={() => dispatch({ type: 'start' })}>{resume ? t('Lanjutkan Misi {n}', { n: Math.min(state.index, reachable(state.answers)) + 1 }) : t('Mulai Misi')}</button>
@@ -75,5 +75,5 @@ export default function NextTelGame({ onExit, onQuiz }) {
     }
   }
 
-  return <div ref={topRef} className="ntg-root scroll-mt-24">{screen}</div>;
+  return <div ref={topRef} className="ntg-root scroll-mt-40">{screen}</div>;
 }

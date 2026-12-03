@@ -35,6 +35,14 @@
 .ntg button:disabled, .ntg button[aria-disabled='true'] { cursor: not-allowed; }
 .ntg :focus-visible { outline: 3px solid #ffd54a; outline-offset: 3px; }
 
+/* ---------- back to NextTel home: page-level, outside .ntg so it also sits above the Quiz screens.
+   Red with a hard pixel shadow, so it never reads as the dark in-stage "Kembali" (previous step). */
+.nexttel-home { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 20px; padding: 8px 16px; border: 0; border-left: 6px solid #f2c2c5; background: #c72028; color: #fff; font-family: 'Pixelify Sans', ui-monospace, monospace; font-size: 17px; font-weight: 600; letter-spacing: .02em; line-height: 1.2; text-align: left; box-shadow: 0 4px 0 #4a0b10; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: none; transition: background-color .2s, box-shadow .06s, translate .06s; }
+.nexttel-home img { flex: none; width: 20px; height: auto; image-rendering: pixelated; }
+.nexttel-home:hover { background: #a8161d; }
+.nexttel-home:active { translate: 0 2px; box-shadow: 0 2px 0 #4a0b10; }
+.nexttel-home:focus-visible { outline: 3px solid #2b2b2b; outline-offset: 3px; }
+
 /* ---------- frame */
 .ntg-frame { position: relative; isolation: isolate; }
 .ntg-edge { display: block; width: 100%; height: auto; }
@@ -445,6 +453,11 @@ button.ntg-block:disabled { opacity: .45; }
   .ntg-rating__scale { grid-column: 1 / -1; }
 }
 
+/* 320px: the wrapped receiver label grew tall enough to cover optic B. */
+@media (max-width: 359px) {
+  .ntg-optic__out-label { padding: 2px 4px; font-size: 12px; line-height: 1.1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ntg-drone, .ntg-code__drone[data-jump='true'], .ntg-dialog { animation: none; }
   .ntg *, .ntg-mode * { transition: none !important; }
@@ -455,7 +468,7 @@ button.ntg-block:disabled { opacity: .45; }
 @media (min-width: 1024px) {
   /* Two columns on the 1605-wide stage: Nextel's dialog (0–930) and the mission panel (930–1605). Both stay in flow,
      so a long dialog or a tall panel grows the stage instead of overlapping. */
-  .ntg-scene { container-type: inline-size; display: grid; grid-template-columns: 57.94% minmax(0, 1fr); align-items: start; padding: 0 0 2.5%; aspect-ratio: 1605 / var(--scene-h, 666); }
+  .ntg-scene { container-type: inline-size; display: grid; grid-template-columns: 57.94% minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; padding: 0 0 2.5%; aspect-ratio: 1605 / var(--scene-h, 666); }
   .ntg-scene > * { --u: calc(100cqw / 1605); }
   .ntg-scene--panel { --scene-h: 780; }
   .ntg-scene--code { --scene-h: 800; }
@@ -465,21 +478,22 @@ button.ntg-block:disabled { opacity: .45; }
   .ntg-progress__badge, .ntg-progress__bar { min-width: 0; min-height: 0; }
   .ntg-progress__badge { font-size: calc(var(--u) * 34); }
   .ntg-progress__bar { margin-top: calc(var(--u) * 24); margin-left: calc(var(--u) * -32); }
-  .ntg-actions { position: absolute; right: calc(var(--u) * 30); top: calc(var(--u) * 25); }
+  /* Its own grid row above the cards/panel: out of flow, the panel started underneath the Kembali button and covered it. */
+  .ntg-actions { position: relative; z-index: 1; grid-column: 2; grid-row: 1; justify-self: end; margin: calc(var(--u) * 25) calc(var(--u) * 30) 0 0; }
   .ntg-btn-dark { min-height: 0; font-size: calc(var(--u) * 36); }
   .ntg-drone { position: absolute; left: calc(var(--u) * -50); top: calc(var(--u) * 80); width: calc(var(--u) * 500); margin: 0; }
-  .ntg-talk { grid-column: 1; grid-row: 1; padding: calc(var(--u) * 350) 0 0 calc(var(--u) * 193); width: calc(var(--u) * 913); gap: calc(var(--u) * 34); }
+  .ntg-talk { grid-column: 1; grid-row: 1 / span 2; padding: calc(var(--u) * 350) 0 0 calc(var(--u) * 193); width: calc(var(--u) * 913); gap: calc(var(--u) * 34); }
   .ntg-dialog__name { width: calc(var(--u) * 435); height: calc(var(--u) * 68); font-size: calc(var(--u) * 42); }
   .ntg-dialog__box { font-size: calc(var(--u) * 30); }
   .ntg-scene--intro .ntg-drone { left: calc(var(--u) * -57); top: calc(var(--u) * 53); width: calc(var(--u) * 541); }
   .ntg-scene--intro .ntg-talk { grid-column: 1 / -1; width: calc(var(--u) * 1395); }
   .ntg-scene--intro .ntg-dialog__box { padding-right: calc(var(--u) * 120); }
-  .ntg-cards { grid-column: 2; grid-row: 1; margin: calc(var(--u) * 117) 0 0 calc(var(--u) * 55); width: calc(var(--u) * 535); gap: calc(var(--u) * 30) calc(var(--u) * 75); }
+  .ntg-cards { grid-column: 2; grid-row: 2; margin: calc(var(--u) * 37) 0 0 calc(var(--u) * 55); width: calc(var(--u) * 535); gap: calc(var(--u) * 30) calc(var(--u) * 75); }
   .ntg-cards > :nth-child(-n + 2) { translate: calc(var(--u) * 22) 0; }
   .ntg-card__label { font-size: calc(var(--u) * 20); }
   .ntg-card__tag { font-size: calc(var(--u) * 40); }
   /* In flow, so a tall panel (M6) stretches the stage instead of spilling out of it. */
-  .ntg-panel { grid-column: 2; grid-row: 1; margin: calc(var(--u) * 50) calc(var(--u) * 35) 0 0; }
+  .ntg-panel { grid-column: 2; grid-row: 2; margin: calc(var(--u) * 18) calc(var(--u) * 35) 0 0; }
   .ntg-panel__title { font-size: calc(var(--u) * 34); }
   .ntg-btn-red { min-height: 0; font-size: calc(var(--u) * 52); padding: calc(var(--u) * 12) calc(var(--u) * 28); }
   .ntg-live { font-size: calc(var(--u) * 22); }
@@ -506,7 +520,7 @@ button.ntg-block:disabled { opacity: .45; }
   .ntg-result__content { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); max-width: 1000px; margin: 0 auto; gap: 40px 50px; }
   .ntg-result__why-card { grid-column: 1 / -1; }
   .ntg-result__laurel { display: block; position: absolute; z-index: 0; top: 90px; width: 300px; height: auto; }
-  .ntg-result__laurel--left { left: calc(50% - 650px); clip-path: inset(0 50% 0 0); }
-  .ntg-result__laurel--right { right: calc(50% - 650px); clip-path: inset(0 0 0 50%); }
+  .ntg-result__laurel--left { left: max(-32px, calc(50% - 650px)); clip-path: inset(0 50% 0 0); }
+  .ntg-result__laurel--right { right: max(-32px, calc(50% - 650px)); clip-path: inset(0 0 0 50%); }
   .ntg-result__drone { display: block; position: absolute; z-index: 2; left: -30px; top: auto; bottom: 40px; width: 300px; }
 }

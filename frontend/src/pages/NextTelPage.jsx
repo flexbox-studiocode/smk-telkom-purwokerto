@@ -6,6 +6,7 @@ import NextTelQuestionnaire from '../components/nexttel/NextTelQuestionnaire';
 import NextTelResult from '../components/nexttel/NextTelResult';
 import NextTelModeSelect from '../components/nexttel/NextTelModeSelect';
 import NextTelGame from '../components/nexttel/game/NextTelGame';
+import { asset } from '../components/nexttel/game/assets';
 import { hasProgress, loadState, reachable } from '../features/nexttel-game/engine.mjs';
 import { hasilFallbackNextTel, jelaskanRekomendasiNextTel, PESAN_NEXTTEL_GAGAL } from '../services/nexttel';
 import { hitungHasilNextTel } from '../../../backend/src/modules/nexttel/scoring.mjs';
@@ -17,7 +18,7 @@ import '../styles/nexttel-game.css';
 const savedGame = () => { try { return loadState(window.localStorage); } catch { return null; } };
 
 const NextTelPage = () => {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   // The page opens on the mode choice; a game that was in progress reopens straight away after a refresh.
   const [mode, setMode] = useState(() => { const game = savedGame(); return game && game.screen !== 'intro' ? 'game' : 'select'; });
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -73,14 +74,20 @@ const NextTelPage = () => {
   };
   const resumeStep = () => { const game = savedGame(); return game && hasProgress(game) ? (game.screen === 'result' ? 8 : Math.min(game.index, reachable(game.answers)) + 1) : null; };
   const restart = () => { controllerRef.current?.abort(); controllerRef.current = null; setMode('intro'); setResult(null); setExplanation(null); setError(null); setLoading(false); };
+  const keBeranda = () => { restart(); setMode('select'); };
 
   return (
     <MainLayout showSupportSections={false} showMarquees={false}>
       <section className={`nexttel-page nexttel-page--${mode}`}>
         <div className="nexttel-page__container">
+          {mode !== 'select' && (
+            <button type="button" className="nexttel-home" onClick={keBeranda}>
+              <img src={asset('icon-back.png')} width="144" height="144" alt="" />{t('Kembali ke Beranda NextTel')}
+            </button>
+          )}
           {mode === 'intro' && <NextTelIntro onStart={mulai} />}
           {mode === 'select' && <NextTelModeSelect onQuiz={() => setMode('intro')}onGame={() => setMode('game')} resumeStep={resumeStep()} />}
-          {mode === 'game' && <NextTelGame onExit={() => setMode('select')} onQuiz={mulai} />}
+          {mode === 'game' && <NextTelGame onQuiz={mulai} />}
           {mode === 'questionnaire' && error && <p role="alert" className="mb-4 text-sm text-primary">{error}</p>}
           {mode === 'questionnaire' && <NextTelQuestionnaire questions={QUESTIONS} currentIndex={currentIndex} answers={answers} onAnswer={jawab} onNext={lanjut} onBack={() => setCurrentIndex((value) => Math.max(0, value - 1))} />}
           {mode === 'result' && result && <NextTelResult result={result} explanation={explanation} loading={loading} error={error} onRetry={selesai} onRestart={restart} />}
