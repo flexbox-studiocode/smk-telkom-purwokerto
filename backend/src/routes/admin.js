@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
+import { requireNexaPermission } from '../middleware/nexaPermission.js';
 import { asyncHandler, badRequest, HttpError, parsePagination } from '../utils/http.js';
 import { AI_CONFIG_ENCRYPTION_VERSION, decryptAiApiKey, encryptAiApiKey } from '../services/aiConfigCrypto.js';
 import { listAiProviderModels, normalizeProvider, testAiProviderConnection, validateProviderConfig, verifyAiProviderApiKey } from '../services/aiProvider.js';
@@ -61,7 +62,7 @@ const nexaUserPublic = (row, { detail = false } = {}) => ({
   ...(detail ? { phone: row.phone, consentAt: row.consentAt, consentVersion: row.consentVersion, updatedAt: row.updatedAt } : {}),
 });
 
-adminRouter.get('/nexa-users', asyncHandler(async (req, res) => {
+adminRouter.get('/nexa-users', requireNexaPermission('nexa.users.read'), asyncHandler(async (req, res) => {
   const query = nexaUserQuerySchema.parse(req.query);
   const { page, limit, skip } = parsePagination(query);
   const where = {
@@ -75,7 +76,7 @@ adminRouter.get('/nexa-users', asyncHandler(async (req, res) => {
   res.json({ data: rows.map((row) => nexaUserPublic(row)), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 }));
 
-adminRouter.get('/nexa-users/:id', asyncHandler(async (req, res) => {
+adminRouter.get('/nexa-users/:id', requireNexaPermission('nexa.users.read'), asyncHandler(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
   const row = await prisma.nexaUser.findUnique({ where: { id } });
   if (!row) throw new HttpError(404, 'Data pengguna NEXA tidak ditemukan.', 'not_found');
@@ -84,7 +85,7 @@ adminRouter.get('/nexa-users/:id', asyncHandler(async (req, res) => {
 
 // Deletion is transactional: revoke sessions first, remove conversations/messages,
 // then remove profile. Usage/provider logs remain minimal audit history with FK set null.
-adminRouter.delete('/nexa-users/:id', asyncHandler(async (req, res) => {
+adminRouter.delete('/nexa-users/:id', requireNexaPermission('nexa.users.delete'), asyncHandler(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
   const row = await prisma.nexaUser.findUnique({ where: { id }, select: { id: true, fullName: true } });
   if (!row) throw new HttpError(404, 'Data pengguna NEXA tidak ditemukan.', 'not_found');

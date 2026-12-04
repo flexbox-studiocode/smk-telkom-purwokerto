@@ -28,6 +28,7 @@ import { wordpressAdminRouter } from './routes/wordpress.js';
 import { contentExportRouter } from './routes/contentExport.js';
 import { hallOfFameRouter } from './routes/hallOfFame.js';
 import { studentProjectsRouter } from './routes/studentProjects.js';
+import { nexaKnowledgeRouter } from './routes/nexaKnowledge.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -85,6 +86,7 @@ app.use('/api/admin/ppdb', blockSpmbMutations);
 app.use('/api/admin/wordpress', wordpressAdminRouter);
 // Export konten CMS: allowlist kategori/format, hanya admin, tanpa cache publik.
 app.use('/api/admin/content-export', contentExportRouter);
+app.use('/api/admin/nexa-knowledge', nexaKnowledgeRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/ppdb', blockSpmbMutations, ppdbRouter);
 app.use('/api/events', eventsRouter);

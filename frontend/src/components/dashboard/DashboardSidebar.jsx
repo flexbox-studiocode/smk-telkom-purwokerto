@@ -20,6 +20,7 @@ import {
   Download,
   Trophy,
   Bot,
+  BrainCircuit,
   Users,
 } from 'lucide-react';
 import Logo from '../Logo';
@@ -49,7 +50,9 @@ const ikon = {
   wordpressLibrary: Library,
   wordpressAudit: ClipboardCheck,
   pengaturanAi: Bot,
+  menuAi: BrainCircuit,
   dataPenggunaNexa: Users,
+  knowledgeNexa: Library,
 };
 
 // Status aktif grup menu dihitung dari satu hook useLocation, sehingga tidak ada

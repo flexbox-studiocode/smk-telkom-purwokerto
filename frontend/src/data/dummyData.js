@@ -2386,8 +2386,15 @@ export const adminMenu = [
   },
   { label: 'Manajemen SPMB', to: '/dashboard/spmb', icon: 'ppdb' },
   { label: 'Informasi SPMB', to: '/dashboard/informasi-spmb', icon: 'informasiSpmb' },
-  { label: 'Data Pengguna NEXA', to: '/dashboard/data-pengguna-nexa', icon: 'dataPenggunaNexa' },
-  { label: 'Pengaturan AI', to: '/dashboard/pengaturan-ai', icon: 'pengaturanAi' },
+  {
+    label: 'Menu AI',
+    icon: 'menuAi',
+    children: [
+      { label: 'Data Pengguna NEXA', to: '/dashboard/data-pengguna-nexa', icon: 'dataPenggunaNexa' },
+      { label: 'Pengaturan AI', to: '/dashboard/pengaturan-ai', icon: 'pengaturanAi' },
+      { label: 'Knowledge Management', to: '/dashboard/knowledge-nexa', icon: 'knowledgeNexa' },
+    ],
+  },
   // Riwayat Login sengaja diletakkan paling bawah: item audit, bukan navigasi harian.
   { label: 'Riwayat Login', to: '/dashboard/riwayat-login', icon: 'riwayatLogin' },
 ];

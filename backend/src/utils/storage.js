@@ -114,6 +114,31 @@ export const storage = {
   async get(bucket, key) {
     return fs.readFile(localPath(bucket, key));
   },
+  // Private NEXA files live outside UPLOAD_ROOT, which app serves publicly.
+  // Override with a mounted private volume in production.
+  async putPrivate(bucket, key, buffer) {
+    const root = path.resolve(process.env.NEXA_PRIVATE_STORAGE_ROOT || path.join(UPLOAD_ROOT, '..', 'private-storage'));
+    const parts = [bucket, ...String(key).split(/[\\/]+/)].filter((part) => part !== '' && part !== '.').map(safeSegment);
+    const filePath = path.join(root, ...parts);
+    if (!filePath.startsWith(root + path.sep)) throw new Error('Private storage path is invalid.');
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
+    await fs.writeFile(filePath, buffer, { mode: 0o600, flag: 'wx' });
+    return key;
+  },
+  async getPrivate(bucket, key) {
+    const root = path.resolve(process.env.NEXA_PRIVATE_STORAGE_ROOT || path.join(UPLOAD_ROOT, '..', 'private-storage'));
+    const parts = [bucket, ...String(key).split(/[\\/]+/)].filter((part) => part !== '' && part !== '.').map(safeSegment);
+    const filePath = path.join(root, ...parts);
+    if (!filePath.startsWith(root + path.sep)) throw new Error('Private storage path is invalid.');
+    return fs.readFile(filePath);
+  },
+  async deletePrivate(bucket, key) {
+    const root = path.resolve(process.env.NEXA_PRIVATE_STORAGE_ROOT || path.join(UPLOAD_ROOT, '..', 'private-storage'));
+    const parts = [bucket, ...String(key).split(/[\\/]+/)].filter((part) => part !== '' && part !== '.').map(safeSegment);
+    const filePath = path.join(root, ...parts);
+    if (!filePath.startsWith(root + path.sep)) throw new Error('Private storage path is invalid.');
+    try { await fs.unlink(filePath); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  },
   async delete(bucket, key) {
     try {
       await fs.unlink(localPath(bucket, key));

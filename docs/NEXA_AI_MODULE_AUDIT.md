@@ -333,3 +333,36 @@ yang dihapus.
   `nexa_provider_logs`.
 - Baris `nexa_audit_logs` menjadi data historis tanpa penulis baru. Penghapusan
   data/tabel memerlukan audit dan migrasi terpisah, di luar perubahan ini.
+
+---
+
+## 12. Pembaruan: Knowledge Management dibangun ulang (aditif)
+
+Modul **Knowledge Management** dibangun kembali di atas skema yang sudah ada
+(`nexa_knowledge_documents`, `nexa_knowledge_chunks`, `nexa_ai_settings`),
+bukan menambah tabel baru. Yang berubah:
+
+- **Route baru** `backend/src/routes/nexaKnowledge.js`, dipasang di
+  `/api/admin/nexa-knowledge` (`requireAuth` + `requireAdmin` + `requireNexaPermission`).
+- **Middleware izin dikembalikan** `backend/src/middleware/nexaPermission.js`
+  kini benar-benar dibaca: `NULL` = akses penuh (kompatibilitas admin lama),
+  array = allow-list. Izin: `nexa.users.read`, `nexa.users.delete`,
+  `nexa.knowledge.read`, `nexa.knowledge.manage`, `nexa.knowledge.delete`.
+- **Service baru** di `backend/src/services/nexa/`: `contentExtraction.js`
+  (PDF/MD/TXT/DOC/DOCX, validasi signature + batas zip-bomb), `chunking.js`,
+  `embeddingProvider.js` (fitur `embedding` terpisah), `vectorStore.js`
+  (cosine in-app + tabel `nexa_knowledge_chunks`), `knowledgeService.js`
+  (pengaturan RAG + orkestrasi indexing).
+- **Chat publik** `POST /api/ai/stela` kini mengintegrasikan retrieval RAG bila
+  RAG aktif dan provider embedding sehat; kegagalan retrieval jatuh ke konteks
+  kanonik tanpa mengklaim sumber palsu.
+- **Menu sidebar** dikelompokkan di bawah **Menu AI**: Data Pengguna NEXA,
+  Pengaturan AI, Knowledge Management (`/dashboard/knowledge-nexa`). Rute lama
+  `/dashboard/data-pengguna-nexa` dan `/dashboard/pengaturan-ai` tidak berubah.
+- **Migrasi aditif** `20261204000000_nexa_knowledge_review_workflow`: memperluas
+  enum status + kolom metadata review. Tidak ada tabel/kolom yang dihapus.
+
+Modul Riwayat Percakapan, Analitik, dan Log Aktivitas **tetap tidak** diaktifkan
+kembali pada perubahan ini; hanya Knowledge Management dan izinnya.
+
+Lihat `docs/NEXA_KNOWLEDGE_MANAGEMENT.md` dan `docs/NEXA_RAG_ARCHITECTURE.md`.

@@ -64,6 +64,7 @@ const HallOfFameAdminPage = lazy(() => import('./pages/admin/hall-of-fame/HallOf
 const ProjectShowcaseAdminPage = lazy(() => import('./pages/admin/project-showcase/ProjectShowcasePage'));
 const AiSettingsPage = lazy(() => import('./pages/admin/ai/AiSettingsPage'));
 const NexaUsersPage = lazy(() => import('./pages/admin/nexa/NexaUsersPage'));
+const KnowledgeManagementPage = lazy(() => import('./pages/admin/nexa/KnowledgeManagementPage'));
 const ExportKontenPage = lazy(() => import('./pages/admin/export-konten/ExportKontenPage'));
 const RiwayatLoginPage = lazy(() => import('./pages/admin/login-history/RiwayatLoginPage'));
 const SpmbInformationPage = lazy(() => import('./pages/admin/spmb/SpmbInformationPage'));
@@ -261,6 +262,7 @@ const App = () => {
               <Route path="export-konten" element={<ExportKontenPage />} />
               <Route path="pengaturan-ai" element={<AiSettingsPage />} />
               <Route path="data-pengguna-nexa" element={<NexaUsersPage />} />
+              <Route path="knowledge-nexa" element={<KnowledgeManagementPage />} />
               {/* Menu Pengaturan dihapus dari dashboard; bookmark lama diarahkan ke beranda dashboard. */}
               <Route path="pengaturan" element={<Navigate to="/dashboard" replace />} />
             </Route>

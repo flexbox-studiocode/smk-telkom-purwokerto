@@ -648,9 +648,11 @@ enum NexaKnowledgeSourceType {
 enum NexaKnowledgeStatus {
   uploaded
   processing
+  ready_for_review
   indexed
   failed
   disabled
+  archived
 }
 
 // Percakapan NEXA. Satu baris per sesi chat; menyimpan ringkasan untuk daftar
@@ -792,6 +794,13 @@ model NexaKnowledgeDocument {
   status            NexaKnowledgeStatus     @default(uploaded)
   statusMessage     String?                 @map("status_message") @db.Text
   enabled           Boolean                 @default(true)
+  // Hasil ekstraksi tersimpan untuk review admin sebelum embedding dijalankan.
+  pageCount         Int?                    @map("page_count")
+  wordCount         Int?                    @map("word_count")
+  checksum          String?                 @db.VarChar(64)
+  extractedPreview  String?                 @map("extracted_preview") @db.Text
+  approvedAt        DateTime?               @map("approved_at")
+  archivedAt        DateTime?               @map("archived_at")
   embeddingProvider String?                 @map("embedding_provider") @db.VarChar(40)
   embeddingModel    String?                 @map("embedding_model") @db.VarChar(180)
   chunkSize         Int                     @default(800) @map("chunk_size")
