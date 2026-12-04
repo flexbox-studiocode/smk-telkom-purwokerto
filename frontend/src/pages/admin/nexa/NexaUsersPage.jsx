@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ChevronLeft, ChevronRight, LoaderCircle, RefreshCw, Search, ShieldCheck, UserRound } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, LoaderCircle, RefreshCw, Search, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import Modal from '../../../components/dashboard/Modal';
-import { getNexaUser, listNexaUsers } from '../../../services/nexaUserService';
+import StatusToast from '../../../components/dashboard/StatusToast';
+import { deleteNexaUser, getNexaUser, listNexaUsers } from '../../../services/nexaUserService';
 import { apiErrorMessage } from '../../../utils/apiError';
 
 const KATEGORI_LABEL = { sekolah: 'Sekolah', instansi: 'Instansi' };
@@ -58,6 +59,12 @@ export default function NexaUsersPage() {
   const [detailError, setDetailError] = useState('');
   const detailRequest = useRef(0);
 
+  // Penghapusan profil: konfirmasi modal (bukan confirm()) lalu muat ulang daftar.
+  const [hapusTarget, setHapusTarget] = useState(null);
+  const [hapusBusy, setHapusBusy] = useState(false);
+  const [hapusError, setHapusError] = useState('');
+  const [toast, setToast] = useState(null);
+
   // Pencarian diberi jeda singkat agar setiap ketikan tidak memicu request.
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -108,6 +115,35 @@ export default function NexaUsersPage() {
     setDetail(null);
     setDetailError('');
     setDetailLoading(false);
+  };
+
+  const mintaHapus = (row) => {
+    setHapusTarget(row);
+    setHapusError('');
+  };
+
+  const tutupHapus = () => {
+    if (hapusBusy) return;
+    setHapusTarget(null);
+    setHapusError('');
+  };
+
+  const konfirmasiHapus = async () => {
+    if (!hapusTarget || hapusBusy) return;
+    setHapusBusy(true);
+    setHapusError('');
+    try {
+      const result = await deleteNexaUser(hapusTarget.id);
+      setToast({ type: 'success', title: 'Pengguna dihapus', message: `${hapusTarget.fullName} dihapus beserta ${result?.sessions ?? 0} sesi aktif. Pengguna harus mendaftar ulang untuk memakai NEXA.` });
+      setHapusTarget(null);
+      // Halaman terakhir bisa kosong setelah penghapusan: mundur satu halaman.
+      if (items.length === 1 && page > 1) setPage((value) => value - 1);
+      else await load();
+    } catch (err) {
+      setHapusError(apiErrorMessage(err, 'Pengguna gagal dihapus. Coba lagi.'));
+    } finally {
+      setHapusBusy(false);
+    }
   };
 
   const totalPages = pagination?.pages ?? 0;
@@ -184,7 +220,12 @@ export default function NexaUsersPage() {
                     <td className="px-4 py-3 text-dark-600">{formatTanggal(row.createdAt)}</td>
                     <td className="px-4 py-3"><RetentionBadge status={row.retentionStatus} /></td>
                     <td className="px-4 py-3 text-right">
-                      <button type="button" onClick={() => void bukaDetail(row.id)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary-50">Detail</button>
+                      <div className="flex items-center justify-end gap-1">
+                        <button type="button" onClick={() => void bukaDetail(row.id)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary-50">Detail</button>
+                        <button type="button" onClick={() => mintaHapus(row)} className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary-50">
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />Hapus
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -239,6 +280,42 @@ export default function NexaUsersPage() {
           <button type="button" onClick={tutupDetail} className={primaryButton}>Tutup</button>
         </div>
       </Modal>
+
+      <Modal
+        terbuka={Boolean(hapusTarget)}
+        onTutup={tutupHapus}
+        judul="Hapus Pengguna NEXA"
+        deskripsi="Tindakan ini permanen dan tidak dapat dibatalkan."
+        busy={hapusBusy}
+        lebar="max-w-md"
+        labelTutup="Tutup konfirmasi hapus"
+        footer={
+          <>
+            <button type="button" onClick={tutupHapus} disabled={hapusBusy} className={secondaryButton}>Batal</button>
+            <button type="button" onClick={() => void konfirmasiHapus()} disabled={hapusBusy} className={primaryButton}>
+              {hapusBusy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
+              {hapusBusy ? 'Menghapus...' : 'Hapus permanen'}
+            </button>
+          </>
+        }
+      >
+        {hapusTarget && (
+          <div className="space-y-3 text-sm text-dark-700">
+            <dl className="rounded-xl border border-dark-100 bg-dark-50/60 p-4">
+              <DetailRow label="Nama" value={hapusTarget.fullName} />
+              <DetailRow label="Kategori" value={KATEGORI_LABEL[hapusTarget.category] ?? hapusTarget.category} />
+              <DetailRow label="Dibuat" value={formatTanggal(hapusTarget.createdAt)} />
+            </dl>
+            <p className="flex items-start gap-2 rounded-xl border border-primary-100 bg-primary-50 p-3 text-xs leading-relaxed text-primary-900">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              Semua sesi NEXA aktif milik pengguna ini dicabut, cookie lama menjadi tidak berlaku, dan riwayat percakapan terkait ikut dihapus. Pengguna harus mengisi formulir pra-chat kembali sebelum dapat memakai NEXA.
+            </p>
+            {hapusError && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{hapusError}</div>}
+          </div>
+        )}
+      </Modal>
+
+      <StatusToast toast={toast} onClose={() => setToast(null)} className="fixed bottom-5 right-5 z-50 max-w-sm" />
     </section>
   );
 }

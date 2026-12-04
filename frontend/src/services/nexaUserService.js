@@ -16,3 +16,10 @@ export async function getNexaUser(id) {
   const response = await api.get(`/api/admin/nexa-users/${encodeURIComponent(id)}`);
   return response?.data ?? null;
 }
+
+// Hapus profil beserta sesi aktifnya. Izin `nexa.users.delete` diperiksa di
+// server; aksi ini tidak dapat dibatalkan.
+export async function deleteNexaUser(id) {
+  const response = await api.delete(`/api/admin/nexa-users/${encodeURIComponent(id)}`);
+  return response?.data ?? null;
+}

@@ -109,18 +109,30 @@ export const hapusSesiNexaKedaluwarsa = () => prisma.nexaSession.deleteMany({ wh
 async function cariSesiNexa(req) {
   const token = req.cookies?.[NEXA_COOKIE];
   if (typeof token !== 'string' || !token) return null;
-  const sesi = await prisma.nexaSession.findUnique({ where: { tokenHash: hashToken(token) } });
-  return sesi && sesi.expiresAt > new Date() ? sesi : null;
+  const sesi = await prisma.nexaSession.findUnique({
+    where: { tokenHash: hashToken(token) },
+    include: { user: true },
+  });
+  const now = new Date();
+  // Session is valid only while token, linked profile, and profile retention are valid.
+  // Snapshot fields on session are context only, never proof of registration.
+  if (!sesi || !sesi.user || sesi.expiresAt <= now || sesi.user.retentionUntil <= now) return null;
+  return sesi;
 }
 
-const wajibSesiNexa = asyncHandler(async (req, _res, next) => {
+const wajibSesiNexa = asyncHandler(async (req, res, next) => {
   req.nexaSession = await cariSesiNexa(req);
-  if (!req.nexaSession) throw new HttpError(401, 'Isi informasi pengguna terlebih dahulu untuk memulai chat.', 'session_required');
+  if (!req.nexaSession) {
+    res.clearCookie(NEXA_COOKIE, cookieOpts);
+    throw new HttpError(401, 'Isi informasi pengguna terlebih dahulu untuk memulai chat.', 'session_required');
+  }
   next();
 });
 
 aiRouter.get('/stela/session', asyncHandler(async (req, res) => {
-  res.json({ data: { active: Boolean(await cariSesiNexa(req)) } });
+  const active = Boolean(await cariSesiNexa(req));
+  if (!active) res.clearCookie(NEXA_COOKIE, cookieOpts);
+  res.json({ data: { active } });
 }));
 
 /**
@@ -135,7 +147,17 @@ async function simpanAtauAmbilProfil(data, now) {
   const requestKey = data.idempotencyKey || null;
   if (requestKey) {
     const lama = await prisma.nexaUser.findUnique({ where: { requestKey } });
-    if (lama) return lama;
+    if (lama && lama.retentionUntil > now) {
+      const sameIdentity = lama.fullName === data.nama
+        && lama.phone === data.telepon
+        && lama.age === data.usia
+        && lama.category === data.kategori
+        && lama.organization === data.organisasi;
+      if (!sameIdentity) throw new HttpError(409, 'Kunci pendaftaran sudah digunakan untuk data lain.', 'idempotency_conflict');
+      return lama;
+    }
+    // Expired profiles must never be revived by a stale key. Release key before create.
+    if (lama) await prisma.nexaUser.update({ where: { id: lama.id }, data: { requestKey: null } });
   }
   const retentionUntil = new Date(now.getTime() + Math.max(1, PROFILE_RETENTION_DAYS) * 24 * 60 * 60 * 1000);
   try {

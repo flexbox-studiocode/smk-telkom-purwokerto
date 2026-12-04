@@ -82,6 +82,24 @@ adminRouter.get('/nexa-users/:id', asyncHandler(async (req, res) => {
   res.json({ data: nexaUserPublic(row, { detail: true }) });
 }));
 
+// Deletion is transactional: revoke sessions first, remove conversations/messages,
+// then remove profile. Usage/provider logs remain minimal audit history with FK set null.
+adminRouter.delete('/nexa-users/:id', asyncHandler(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const row = await prisma.nexaUser.findUnique({ where: { id }, select: { id: true, fullName: true } });
+  if (!row) throw new HttpError(404, 'Data pengguna NEXA tidak ditemukan.', 'not_found');
+  const result = await prisma.$transaction(async (tx) => {
+    const sessions = await tx.nexaSession.findMany({ where: { nexaUserId: id }, select: { id: true } });
+    const conversationIds = (await tx.nexaConversation.findMany({ where: { nexaUserId: id }, select: { id: true } })).map(({ id: value }) => value);
+    if (conversationIds.length) await tx.nexaConversation.deleteMany({ where: { id: { in: conversationIds } } });
+    await tx.nexaSession.deleteMany({ where: { nexaUserId: id } });
+    await tx.nexaUser.delete({ where: { id } });
+    await tx.nexaAuditLog.create({ data: { actorUserId: req.user.id, action: 'nexa_user_deleted', targetType: 'nexa_user', detail: { sessionCount: sessions.length, conversationCount: conversationIds.length } } });
+    return { sessions: sessions.length, conversations: conversationIds.length };
+  });
+  res.json({ data: { id, deleted: true, ...result } });
+}));
+
 // Bentuk publik: tidak pernah memuat API key atau ciphertext-nya.
 const aiPublic = (row) => row ? {
   service: row.feature,

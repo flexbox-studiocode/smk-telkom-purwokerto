@@ -208,3 +208,96 @@ test('profil pengguna bertahan saat sesi chat kedaluwarsa', async () => {
   assert.ok(profil, 'profil tetap ada setelah sesi dihapus');
   assert.equal(profil.fullName, `${PREFIX} Retensi`);
 });
+
+// Sesi hanya valid bila profilnya masih ada dan masih dalam masa retensi.
+test('sesi tanpa profil valid ditolak dan cookie dibersihkan', async () => {
+  const tamu = makeClient();
+  await tamu.request('/api/auth/csrf');
+  const res = await tamu.request('/api/ai/stela/session', {
+    method: 'POST',
+    body: JSON.stringify({ nama: `${PREFIX} Cabut`, telepon: '081234567892', usia: 17, kategori: 'sekolah', persetujuan: true }),
+  });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  assert.equal((await tamu.request('/api/ai/stela/session')).body.data.active, true);
+
+  // Hapus profil langsung, sisakan sesi (simulasi penghapusan tidak melalui API).
+  const sesi = await prisma.nexaSession.findFirst({ where: { fullName: `${PREFIX} Cabut` } });
+  await prisma.nexaUser.delete({ where: { id: sesi.nexaUserId } });
+
+  const masihAda = await tamu.request('/api/ai/stela/session');
+  assert.equal(masihAda.body.data.active, false, 'profil hilang membuat sesi tidak aktif');
+  const chat = await tamu.request('/api/ai/stela', { method: 'POST', body: JSON.stringify({ pertanyaan: 'Halo' }) });
+  assert.equal(chat.status, 401, 'chat ditolak setelah profil hilang');
+  assert.equal(chat.body.code, 'session_required');
+});
+
+test('profil lewat masa retensi tidak dapat memakai sesi', async () => {
+  const tamu = makeClient();
+  await tamu.request('/api/auth/csrf');
+  await tamu.request('/api/ai/stela/session', {
+    method: 'POST',
+    body: JSON.stringify({ nama: `${PREFIX} Kedaluwarsa`, telepon: '081234567893', usia: 19, kategori: 'instansi', persetujuan: true }),
+  });
+  const sesi = await prisma.nexaSession.findFirst({ where: { fullName: `${PREFIX} Kedaluwarsa` } });
+  await prisma.nexaUser.update({ where: { id: sesi.nexaUserId }, data: { retentionUntil: new Date(Date.now() - 1000) } });
+  assert.equal((await tamu.request('/api/ai/stela/session')).body.data.active, false);
+  const chat = await tamu.request('/api/ai/stela', { method: 'POST', body: JSON.stringify({ pertanyaan: 'Halo' }) });
+  assert.equal(chat.status, 401);
+});
+
+test('kunci idempotensi yang dipakai ulang dengan data berbeda ditolak', async () => {
+  const tamu = makeClient();
+  await tamu.request('/api/auth/csrf');
+  const key = 'dir-idem-conflict-1';
+  const satu = await tamu.request('/api/ai/stela/session', {
+    method: 'POST',
+    body: JSON.stringify({ nama: `${PREFIX} Konflik`, telepon: '081234567894', usia: 16, kategori: 'sekolah', persetujuan: true, idempotencyKey: key }),
+  });
+  assert.equal(satu.status, 201, JSON.stringify(satu.body));
+  const dua = await tamu.request('/api/ai/stela/session', {
+    method: 'POST',
+    body: JSON.stringify({ nama: `${PREFIX} Lain`, telepon: '081234567895', usia: 30, kategori: 'instansi', persetujuan: true, idempotencyKey: key }),
+  });
+  assert.equal(dua.status, 409, JSON.stringify(dua.body));
+  assert.equal(dua.body.code, 'idempotency_conflict');
+  assert.equal(await prisma.nexaUser.count({ where: { requestKey: key } }), 1);
+});
+
+test('admin menghapus profil: sesi dicabut, percakapan dibersihkan, daftar diperbarui', async () => {
+  const tamu = makeClient();
+  await tamu.request('/api/auth/csrf');
+  await tamu.request('/api/ai/stela/session', {
+    method: 'POST',
+    body: JSON.stringify({ nama: `${PREFIX} Hapus`, telepon: '081234567896', usia: 16, kategori: 'sekolah', persetujuan: true }),
+  });
+  const profil = await prisma.nexaUser.findFirst({ where: { fullName: `${PREFIX} Hapus` } });
+  const sesi = await prisma.nexaSession.findFirst({ where: { nexaUserId: profil.id } });
+
+  const admin = await login(ADMIN_EMAIL);
+  const res = await admin.request(`/api/admin/nexa-users/${profil.id}`, { method: 'DELETE' });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.data.deleted, true);
+  assert.ok(res.body.data.sessions >= 1);
+
+  assert.equal(await prisma.nexaUser.findUnique({ where: { id: profil.id } }), null, 'profil terhapus');
+  assert.equal(await prisma.nexaSession.findUnique({ where: { id: sesi.id } }), null, 'sesi dicabut');
+  assert.equal((await tamu.request('/api/ai/stela/session')).body.data.active, false, 'pengguna harus daftar ulang');
+
+  const hilang = await admin.request(`/api/admin/nexa-users/${profil.id}`, { method: 'DELETE' });
+  assert.equal(hilang.status, 404);
+  const bukanUuid = await admin.request('/api/admin/nexa-users/bukan-uuid', { method: 'DELETE' });
+  assert.equal(bukanUuid.status, 400);
+});
+
+test('hapus profil menolak tamu dan pengguna non-admin', async () => {
+  const profil = await buatProfil({ fullName: `${PREFIX} Ditolak`, phone: '+628111111111', age: 16, category: 'sekolah' });
+  const tamu = makeClient();
+  await tamu.request('/api/auth/csrf');
+  const tanpaLogin = await tamu.request(`/api/admin/nexa-users/${profil.id}`, { method: 'DELETE' });
+  assert.equal(tanpaLogin.status, 401);
+
+  const nonAdmin = await login(USER_EMAIL);
+  const ditolak = await nonAdmin.request(`/api/admin/nexa-users/${profil.id}`, { method: 'DELETE' });
+  assert.equal(ditolak.status, 403);
+  assert.ok(await prisma.nexaUser.findUnique({ where: { id: profil.id } }), 'profil tetap ada saat ditolak');
+});
