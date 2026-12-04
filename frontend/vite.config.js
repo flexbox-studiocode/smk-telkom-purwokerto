@@ -5,6 +5,22 @@ import { stelaDevPlugin } from './vite-plugin-stela.js'
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), stelaDevPlugin()],
+  // Paket berat ini hanya di-import oleh chunk halaman admin yang di-lazy-load.
+  // Tanpa pre-bundling eksplisit, Vite baru menemukannya saat halaman admin
+  // dibuka, lalu menjalankan ulang optimizeDeps dan URL lama mengembalikan 504
+  // "Outdated Optimize Dep". Chunk halaman admin gagal di-import, sehingga
+  // keluar layar "Halaman Gagal Dimuat". Masukkan ke daftar awal supaya
+  // dioptimasi sekali di awal sesi dev dan hash-nya stabil.
+  optimizeDeps: {
+    include: [
+      '@tiptap/react',
+      '@tiptap/starter-kit',
+      '@tiptap/extension-text-align',
+      '@tiptap/extension-table',
+      'react-image-crop',
+      'html-to-image',
+    ],
+  },
   build: {
     manifest: true,
     // Keep bitmap assets cacheable instead of embedding them in the initial JavaScript.

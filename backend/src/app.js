@@ -47,7 +47,17 @@ app.use('/api', (_req, res, next) => {
 app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
-app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
+// Pengembangan lokal memakai satu IP loopback bersama, jadi bucket per-IP habis
+// hanya karena dua dev server berjalan bersamaan dan dashboard admin membuat
+// banyak request; hasilnya 429 di semua halaman admin ("gagal dimuat").
+// Rate limit tetap aktif penuh pada production dan test.
+const isDevelopment = env.NODE_ENV === 'development';
+app.use(rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: isDevelopment ? 3000 : 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+}));
 app.use(createLogger());
 const isSameOrigin = (req) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return true;
