@@ -90,9 +90,11 @@ test('Gemini: model pro tidak diberi thinkingBudget 0 (tidak didukung)', () => {
 
 test('Gemini 3+: thinking diminimalkan lewat thinkingLevel, bukan thinkingBudget 0', () => {
   const body = (model) => buildGeminiBody([{ role: 'user', content: 'x' }], { model }).generationConfig.thinkingConfig;
-  assert.deepEqual(body('gemini-3.5-flash-lite'), { thinkingLevel: 'minimal' });
-  assert.deepEqual(body('models/gemini-3.5-flash'), { thinkingLevel: 'minimal' });
+  // Enum REST wajib huruf besar; 'minimal' ditolak INVALID_ARGUMENT.
+  assert.deepEqual(body('gemini-3.5-flash-lite'), { thinkingLevel: 'MINIMAL' });
+  assert.deepEqual(body('models/gemini-3.5-flash'), { thinkingLevel: 'MINIMAL' });
   assert.deepEqual(body('gemini-2.5-flash-lite'), { thinkingBudget: 0 });
+  assert.deepEqual(body('gemini-3.1-flash-lite'), { thinkingLevel: 'MINIMAL' });
   assert.equal(body('gemini-3.5-pro'), undefined);
 });
 

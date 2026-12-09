@@ -132,7 +132,7 @@ POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateCon
 x-goog-api-key: <key>
 ```
 
-Untuk model Flash thinking, NEXA mengirim `thinkingBudget: 0` dan budget output yang cukup agar token thought tidak menghabiskan jawaban yang terlihat. Respons Gemini hanya memakai bagian teks non-thought. Riwayat percakapan NEXA dapat melewati 500 karakter; backend menerima history JSON terbatas, menyaring role non-user/assistant, dan membatasi panjang tiap pesan.
+Untuk model Flash thinking **Gemini 2.5**, NEXA mengirim `thinkingBudget: 0` dan budget output yang cukup agar token thought tidak menghabiskan jawaban yang terlihat. Untuk **Gemini 3.x** (mis. `gemini-3.1-flash-lite`) field `thinkingBudget: 0` ditolak provider (`INVALID_ARGUMENT`), jadi adapter mengirim `thinkingLevel: 'MINIMAL'` — nilai enum REST wajib HURUF BESAR (`MINIMAL|LOW|MEDIUM|HIGH|XHIGH`). Model Pro tidak diberi `thinkingConfig` sama sekali. Respons Gemini hanya memakai bagian teks non-thought. Riwayat percakapan NEXA dapat melewati 500 karakter; backend menerima history JSON terbatas, menyaring role non-user/assistant, dan membatasi panjang tiap pesan.
 
 Kesalahan provider diklasifikasi internal sebagai `API_KEY_INVALID`, `PERMISSION_DENIED`, `MODEL_NOT_FOUND`, `QUOTA_EXCEEDED`, `RATE_LIMITED`, `INVALID_ENDPOINT`, `INVALID_REQUEST`, `PROVIDER_TIMEOUT`, `PROVIDER_UNAVAILABLE`, `INVALID_PROVIDER_RESPONSE`, atau `DECRYPTION_FAILED`. Pengunjung menerima pesan aman tanpa detail key, header, atau badan respons provider.
 

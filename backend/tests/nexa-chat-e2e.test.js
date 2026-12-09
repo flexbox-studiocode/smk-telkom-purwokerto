@@ -185,3 +185,27 @@ test('layanan nonaktif mengembalikan status jelas', async () => {
   assert.equal(chat.body.code, 'config');
   assert.equal((await request('/api/ai/stela/session')).body.data.active, true, 'sesi tetap ada');
 });
+
+// Regresi: Gemini 3.x menolak thinkingBudget 0 dan memakai enum thinkingLevel
+// HURUF BESAR. Body yang benar-benar dikirim ke provider harus 'MINIMAL', bukan
+// 'minimal' (yang ditolak sebagai INVALID_ARGUMENT).
+test('Gemini 3.x mengirim thinkingLevel MINIMAL pada body provider', async () => {
+  process.env.STELA_AKTIF = 'false';
+  await prisma.aiProviderConfig.create({
+    data: { feature: 'stela', provider: 'gemini', model: 'gemini-3.1-flash-lite', encryptedApiKey: encryptAiApiKey('key-gemini-3'), encryptionVersion: 'aes-256-gcm-v1', enabled: true },
+  });
+  invalidateAiConfigCache();
+  const bodies = [];
+  globalThis.fetch = async (url, options) => {
+    bodies.push(JSON.parse(options.body));
+    return Response.json({ candidates: [{ content: { parts: [{ text: 'SMK Telkom Purwokerto berdiri pada tanggal 30 Januari 1993.' }] } }] });
+  };
+
+  await mulaiSesi();
+  const chat = await request('/api/ai/stela', { method: 'POST', body: { pertanyaan: 'SMK Telkom Purwokerto berdiri kapan?' } });
+  if (chat.status === 429) return;
+  assert.equal(chat.status, 200, JSON.stringify(chat.body));
+  assert.equal(chat.body.reply, 'SMK Telkom Purwokerto berdiri pada tanggal 30 Januari 1993.');
+  assert.deepEqual(bodies[0].generationConfig.thinkingConfig, { thinkingLevel: 'MINIMAL' });
+  assert.equal(bodies[0].generationConfig.thinkingBudget, undefined, 'thinkingBudget tidak dikirim untuk Gemini 3.x');
+});

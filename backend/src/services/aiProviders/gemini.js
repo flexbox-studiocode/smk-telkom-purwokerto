@@ -27,10 +27,12 @@ export function geminiDisableThinking(model) {
 }
 
 // Gemini 3+ menolak thinkingBudget 0 ("invalid argument") dan memakai
-// thinkingLevel; 'minimal' adalah setara "nonaktif" pada model Flash 3.x.
+// thinkingLevel; MINIMAL adalah setara "nonaktif" pada model Flash 3.x.
+// Nilai enum REST wajib HURUF BESAR (MINIMAL/LOW/MEDIUM/HIGH/XHIGH); bentuk
+// huruf kecil ditolak sebagai INVALID_ARGUMENT.
 export function geminiMinimalThinking(model) {
   const major = Number(/gemini-(\d+)/.exec(String(model ?? '').toLowerCase())?.[1]);
-  return major >= 3 ? { thinkingLevel: 'minimal' } : { thinkingBudget: 0 };
+  return major >= 3 ? { thinkingLevel: 'MINIMAL' } : { thinkingBudget: 0 };
 }
 
 export function buildGeminiBody(messages, { model, maxOutputTokens = DEFAULT_MAX_OUTPUT_TOKENS } = {}) {
