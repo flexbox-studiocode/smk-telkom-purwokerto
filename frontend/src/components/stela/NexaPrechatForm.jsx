@@ -1,9 +1,9 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Baby, BookOpen, Briefcase, Check, GraduationCap, Loader2 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { mulaiSesiNexa } from '../../services/stela';
-import { KATEGORI, USIA_MAKS, USIA_MIN, telepon as bersihkanTelepon, usiaValid, validasiPrechat } from '../../utils/nexaPrechat';
+import { KATEGORI, USIA_MAKS, USIA_MIN, buatKunciIdempotensi, pesanGalatPrechat, telepon as bersihkanTelepon, usiaValid, validasiPrechat } from '../../utils/nexaPrechat';
 
 const KOSONG = { nama: '', telepon: '', usia: '', kategori: '', organisasi: '' };
 const gayaInput = (galat) => `w-full rounded-xl border bg-white px-3.5 py-2.5 text-xs text-dark-700 outline-none transition-[border-color,box-shadow] placeholder:text-dark-400 focus:border-primary focus:ring-2 focus:ring-primary/20 ${galat ? 'border-red-500' : 'border-dark-200'}`;
@@ -64,9 +64,12 @@ const NexaPrechatForm = ({ onSelesai }) => {
   const [galatUmum, setGalatUmum] = useState('');
   const [mengirim, setMengirim] = useState(false);
   const [terkonfirmasi, setTerkonfirmasi] = useState(false);
-  // Tetap sama untuk retry pada isian yang sama. Server memakai nilai ini agar
-  // request berulang karena jaringan tidak membuat profil pengguna ganda.
-  const idempotencyKey = useRef(`prechat-${uid.replace(/[^A-Za-z0-9_-]/g, '')}`).current;
+  // Tetap sama untuk retry pada isian yang sama dalam satu pemuatan halaman,
+  // tetapi ACAK per mount: `useId` deterministik (selalu `_r_1_`) membuat semua
+  // pengunjung memakai kunci yang sama, sehingga hanya pendaftar pertama yang
+  // berhasil dan sisanya ditolak 409. Kunci acak per mount mencegah tabrakan itu
+  // sementara request ulang karena jaringan tetap memakai kunci yang sama.
+  const [idempotencyKey] = useState(buatKunciIdempotensi);
   const id = (nama) => `${uid}-${nama}`;
   const kategoriTampil = usiaValid(nilai.usia);
 
@@ -118,9 +121,7 @@ const NexaPrechatForm = ({ onSelesai }) => {
       if (error?.code === 'validation_error' && bidangServer.size) {
         const pesan = { nama: 'Nama tidak valid.', telepon: PESAN_TELEPON, usia: PESAN_USIA, kategori: 'Pilih salah satu kategori.', organisasi: 'Maksimal 100 karakter.' };
         setGalat(Object.fromEntries([...bidangServer].filter((k) => pesan[k]).map((k) => [k, pesan[k]])));
-      } else if (error?.code === 'network_error') setGalatUmum('Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.');
-      else if (error?.status === 429) setGalatUmum('Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.');
-      else setGalatUmum('Gagal memulai chat. Silakan coba lagi.');
+      } else setGalatUmum(pesanGalatPrechat(error));
     } finally {
       setMengirim(false);
     }
