@@ -145,40 +145,50 @@ const DashboardSidebar = ({ onPilihMenu }) => {
       Menu Utama
     </p>
 
-    <nav className="flex-1 space-y-1.5 overflow-y-auto px-4" aria-label="Menu admin">
-      {menu.map((entry) => {
+    <nav className="flex-1 space-y-1.5 overflow-y-auto px-4 pb-4" aria-label="Menu admin">
+      {menu.map((entry, index) => {
+        const heading = entry.grup && entry.grup !== menu[index - 1]?.grup
+          ? <p key={`grup-${entry.grup}`} className="px-2 pb-1.5 pt-4 text-[10.67px] font-extrabold uppercase tracking-figma-copy text-dark-400">{entry.grup}</p>
+          : null;
         if (Array.isArray(entry.children)) {
-          return <MenuGroup key={entry.label} {...entry} onPilihMenu={onPilihMenu} />;
+          return (
+            <div key={entry.label}>
+              {heading}
+              <MenuGroup {...entry} onPilihMenu={onPilihMenu} />
+            </div>
+          );
         }
         const { label, to, icon, end } = entry;
         const Ikon = ikon[icon];
         return (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            onClick={onPilihMenu}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-full py-2.5 pl-2.5 pr-4 text-[14.22px] font-bold leading-[normal] tracking-[.03em] transition-colors ${
-                isActive
-                  ? 'bg-primary text-white shadow-card'
-                  : 'text-dark-700 hover:bg-primary-50 hover:text-primary'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <span
-                  className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition-colors ${
-                    isActive ? 'bg-white text-primary' : 'bg-dark-500 text-white'
-                  }`}
-                >
-                  {Ikon && <Ikon className="h-4 w-4" />}
-                </span>
-                {label}
-              </>
-            )}
-          </NavLink>
+          <div key={to}>
+            {heading}
+            <NavLink
+              to={to}
+              end={end}
+              onClick={onPilihMenu}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-full py-2.5 pl-2.5 pr-4 text-[14.22px] font-bold leading-[normal] tracking-[.03em] transition-colors ${
+                  isActive
+                    ? 'bg-primary text-white shadow-card'
+                    : 'text-dark-700 hover:bg-primary-50 hover:text-primary'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition-colors ${
+                      isActive ? 'bg-white text-primary' : 'bg-dark-500 text-white'
+                    }`}
+                  >
+                    {Ikon && <Ikon className="h-4 w-4" />}
+                  </span>
+                  {label}
+                </>
+              )}
+            </NavLink>
+          </div>
         );
       })}
     </nav>

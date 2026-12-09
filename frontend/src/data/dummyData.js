@@ -2356,10 +2356,17 @@ export const adminSekolah = {
 
 // Nama ikon dipetakan ke komponennya di DashboardSidebar, jadi berkas data ini
 // tetap bebas dari impor komponen.
+//
+// Struktur menu dikelompokkan per fungsi (OVERVIEW, CONTENT IMPORT, SCHOOL
+// CONTENT, ADMISSIONS, AI MANAGEMENT, SYSTEM). `grup` adalah judul kelompok
+// yang dirender sebagai label kecil di sidebar, dan `children` berarti entri
+// itu sendiri adalah grup ber-accordion. Grup ber-accordion tetap memakai
+// `label` karena judulnya ikut tampil sebagai tombol buka/tutup.
 export const adminMenu = [
-  { label: 'Dashboard', to: '/dashboard', icon: 'dashboard', end: true },
+  { label: 'Dashboard', to: '/dashboard', icon: 'dashboard', end: true, grup: 'Overview' },
   {
     label: 'Muat Konten',
+    grup: 'Content Import',
     icon: 'wordpressFolder',
     children: [
       { label: 'Import & Adaptasi WordPress', to: '/dashboard/wordpress/import', icon: 'wordpressImport' },
@@ -2369,6 +2376,7 @@ export const adminMenu = [
   },
   {
     label: 'Konten Sekolah',
+    grup: 'School Content',
     icon: 'schoolContent',
     // Urutan submenu disengaja dan wajib dipertahankan: Prestasi, Berita,
     // Pengumuman, BKK, Calendar of Events, Hall of Fame, Project Showcase
@@ -2384,10 +2392,11 @@ export const adminMenu = [
       { label: 'Export Konten', to: '/dashboard/export-konten', icon: 'contentExport' },
     ],
   },
-  { label: 'Manajemen SPMB', to: '/dashboard/spmb', icon: 'ppdb' },
-  { label: 'Informasi SPMB', to: '/dashboard/informasi-spmb', icon: 'informasiSpmb' },
+  { label: 'Manajemen SPMB', to: '/dashboard/spmb', icon: 'ppdb', grup: 'Admissions' },
+  { label: 'Informasi SPMB', to: '/dashboard/informasi-spmb', icon: 'informasiSpmb', grup: 'Admissions' },
   {
     label: 'Menu AI',
+    grup: 'AI Management',
     icon: 'menuAi',
     children: [
       { label: 'Data Pengguna NEXA', to: '/dashboard/data-pengguna-nexa', icon: 'dataPenggunaNexa' },
@@ -2396,7 +2405,7 @@ export const adminMenu = [
     ],
   },
   // Riwayat Login sengaja diletakkan paling bawah: item audit, bukan navigasi harian.
-  { label: 'Riwayat Login', to: '/dashboard/riwayat-login', icon: 'riwayatLogin' },
+  { label: 'Riwayat Login', to: '/dashboard/riwayat-login', icon: 'riwayatLogin', grup: 'System' },
 ];
 
 /* ── Manajemen Berita ── */

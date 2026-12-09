@@ -308,11 +308,82 @@ adminRouter.delete('/ai-settings/:service/key', asyncHandler(async (req, res) =>
 }));
 
 adminRouter.get('/dashboard', asyncHandler(async (_req, res) => {
-  const [berita, pengumuman, prestasi, bkk, ppdb, recentPpdb] = await prisma.$transaction([
-    prisma.berita.count(), prisma.pengumuman.count(), prisma.prestasi.count(), prisma.bkk.count(), prisma.ppdb.count(),
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const [
+    berita, pengumuman, prestasi, bkk, bkkAktif, ppdb, event, hallOfFame, studentProject, wordpress,
+    beritaDraft, pengumumanDraft, prestasiDraft, eventDraft, hallOfFameDraft, studentProjectDraft,
+    wordpressPending, wordpressReady,
+    recentPpdb, recentBerita, recentPengumuman, upcomingEvents,
+  ] = await prisma.$transaction([
+    prisma.berita.count(),
+    prisma.pengumuman.count(),
+    prisma.prestasi.count(),
+    prisma.bkk.count(),
+    prisma.bkk.count({ where: { status: 'aktif' } }),
+    prisma.ppdb.count(),
+    prisma.event.count(),
+    prisma.hallOfFame.count(),
+    prisma.studentProject.count(),
+    prisma.wordPressArchiveItem.count(),
+    prisma.berita.count({ where: { status: 'draft' } }),
+    prisma.pengumuman.count({ where: { status: 'draft' } }),
+    prisma.prestasi.count({ where: { status: 'draft' } }),
+    prisma.event.count({ where: { status: 'draft' } }),
+    prisma.hallOfFame.count({ where: { status: 'draft' } }),
+    prisma.studentProject.count({ where: { status: 'draft' } }),
+    prisma.wordPressArchiveItem.count({ where: { reviewStatus: 'pending_review' } }),
+    prisma.wordPressArchiveItem.count({ where: { reviewStatus: 'ready' } }),
     prisma.ppdb.findMany({ orderBy: { createdAt: 'desc' }, take: 10 }),
+    prisma.berita.findMany({ orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, judul: true, penulis: true, status: true, createdAt: true } }),
+    prisma.pengumuman.findMany({ orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, judul: true, status: true, createdAt: true } }),
+    prisma.event.findMany({ where: { status: 'published', tanggalMulai: { gte: startOfToday } }, orderBy: { tanggalMulai: 'asc' }, take: 5, select: { id: true, judul: true, kategori: true, tanggalMulai: true, lokasi: true } }),
   ]);
-  res.json({ counts: { berita, pengumuman, prestasi, bkk, ppdb }, recentPpdb });
+  res.json({
+    counts: {
+      berita, pengumuman, prestasi, bkk, bkkAktif, ppdb, event, hallOfFame, studentProject, wordpress,
+      drafts: { berita: beritaDraft, pengumuman: pengumumanDraft, prestasi: prestasiDraft, event: eventDraft, hallOfFame: hallOfFameDraft, studentProject: studentProjectDraft },
+      wordpressPending, wordpressReady,
+    },
+    recentPpdb, recentBerita, recentPengumuman, upcomingEvents,
+  });
+}));
+
+// Pencarian lintas konten untuk header dashboard. Hasil sengaja dibatasi
+// (limit kecil) supaya browser tidak mengunduh seluruh isi CMS sekaligus.
+const searchQuerySchema = z.object({
+  q: z.string().trim().min(2, 'Kata kunci minimal 2 karakter.').max(80),
+  limit: z.coerce.number().int().min(1).max(10).default(5),
+});
+
+adminRouter.get('/search', asyncHandler(async (req, res) => {
+  const { q, limit } = searchQuerySchema.parse(req.query);
+  const like = { contains: q };
+  const [berita, pengumuman, prestasi, bkk, events, hallOfFame, projects, wordpress] = await prisma.$transaction([
+    prisma.berita.findMany({ where: { judul: like }, orderBy: { updatedAt: 'desc' }, take: limit, select: { id: true, judul: true, status: true } }),
+    prisma.pengumuman.findMany({ where: { judul: like }, orderBy: { updatedAt: 'desc' }, take: limit, select: { id: true, judul: true, status: true } }),
+    prisma.prestasi.findMany({ where: { judul: like }, orderBy: { updatedAt: 'desc' }, take: limit, select: { id: true, judul: true, status: true } }),
+    prisma.bkk.findMany({ where: { OR: [{ posisi: like }, { perusahaan: like }] }, orderBy: { updatedAt: 'desc' }, take: limit, select: { id: true, posisi: true, perusahaan: true, status: true } }),
+    prisma.event.findMany({ where: { judul: like }, orderBy: { tanggalMulai: 'desc' }, take: limit, select: { id: true, judul: true, status: true } }),
+    prisma.hallOfFame.findMany({ where: { nama: like }, orderBy: { updatedAt: 'desc' }, take: limit, select: { id: true, nama: true, status: true } }),
+    prisma.studentProject.findMany({ where: { judul: like }, orderBy: { updatedAt: 'desc' }, take: limit, select: { id: true, judul: true, status: true } }),
+    prisma.wordPressArchiveItem.findMany({ where: { title: like }, orderBy: { updatedAt: 'desc' }, take: limit, select: { id: true, title: true, reviewStatus: true } }),
+  ]);
+  const statusText = (status) => status === 'published' ? 'Terbit' : status === 'draft' ? 'Draft' : String(status || '');
+  const query = encodeURIComponent(q);
+  res.json({
+    query: q,
+    data: [
+      ...berita.map((row) => ({ type: 'berita', label: 'Berita', id: row.id, title: row.judul, subtitle: statusText(row.status), to: `/dashboard/berita?cari=${query}` })),
+      ...pengumuman.map((row) => ({ type: 'pengumuman', label: 'Pengumuman', id: row.id, title: row.judul, subtitle: statusText(row.status), to: `/dashboard/pengumuman?cari=${query}` })),
+      ...prestasi.map((row) => ({ type: 'prestasi', label: 'Prestasi', id: row.id, title: row.judul, subtitle: statusText(row.status), to: `/dashboard/prestasi?cari=${query}` })),
+      ...bkk.map((row) => ({ type: 'bkk', label: 'BKK', id: row.id, title: `${row.posisi} — ${row.perusahaan}`, subtitle: row.status === 'aktif' ? 'Aktif' : 'Ditutup', to: `/dashboard/bkk?cari=${query}` })),
+      ...events.map((row) => ({ type: 'event', label: 'Event', id: row.id, title: row.judul, subtitle: statusText(row.status), to: `/dashboard/kalender?cari=${query}` })),
+      ...hallOfFame.map((row) => ({ type: 'hall-of-fame', label: 'Hall of Fame', id: row.id, title: row.nama, subtitle: statusText(row.status), to: `/dashboard/hall-of-fame?cari=${query}` })),
+      ...projects.map((row) => ({ type: 'project-showcase', label: 'Project Showcase', id: row.id, title: row.judul, subtitle: statusText(row.status), to: `/dashboard/project-showcase?cari=${query}` })),
+      ...wordpress.map((row) => ({ type: 'wordpress', label: 'Konten WordPress', id: row.id, title: row.title, subtitle: row.reviewStatus, to: `/dashboard/wordpress/library?cari=${query}` })),
+    ],
+  });
 }));
 
 adminRouter.get('/ppdb', asyncHandler(async (req, res) => {
