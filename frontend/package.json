@@ -45,6 +45,7 @@
     "database:uji": "node scripts/uji-database-security.mjs",
     "performa:uji": "node scripts/uji-performa.mjs",
     "cache:uji": "node scripts/uji-cache.mjs",
+    "admin:uji": "node scripts/uji-admin-dashboard.mjs",
     "privasi:uji": "node scripts/uji-privasi.mjs",
     "richtext:uji": "node scripts/uji-rich-text.mjs",
     "typecheck": "tsc --noEmit"

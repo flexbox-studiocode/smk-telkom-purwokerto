@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const source = readFileSync(new URL('../src/pages/admin/export-konten/ExportKontenPage.jsx', import.meta.url), 'utf8');
 const data = readFileSync(new URL('../src/data/dummyData.js', import.meta.url), 'utf8');
 
-const expectedOrder = ['prestasi', 'bkk', 'berita', 'pengumuman', 'events'];
+const expectedOrder = ['prestasi', 'bkk', 'berita', 'pengumuman', 'events', 'hall_of_fame', 'project_showcase'];
 const orderMatch = source.match(/const CATEGORY_ORDER = \[([^\]]+)\]/);
 assert.ok(orderMatch, 'CATEGORY_ORDER harus ada');
 const order = [...orderMatch[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
@@ -22,6 +22,8 @@ assert.deepEqual(menuRoutes, [
   '/dashboard/pengumuman',
   '/dashboard/bkk',
   '/dashboard/kalender',
+  '/dashboard/hall-of-fame',
+  '/dashboard/project-showcase',
   '/dashboard/export-konten',
 ]);
 
