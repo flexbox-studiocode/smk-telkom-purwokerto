@@ -138,7 +138,12 @@ Dijalankan di frontend:
 `admin:uji` memeriksa: manifest lazy route, default export tiap halaman, render awal
 SSR, `sanitize-html` di optimizeDeps, endpoint dashboard/search, dan konsistensi menu.
 
-Backend: `npm test` dijalankan (lihat bagian 11; hasil mengikuti lingkungan DB lokal).
+Backend:
+
+| Test | Hasil |
+|---|---|
+| `node --import ./tests/setup.js --test --test-concurrency=1 tests/admin-dashboard.test.js` (baru) | memeriksa auth admin-only, bentuk `counts`, hitungan nyata yang mengikuti data, daftar terbaru, validasi `q`, batas `limit`, tautan halaman hasil, dan hasil kosong |
+| `npm test` | suite penuh; hasil mengikuti lingkungan DB lokal yang dikonfigurasi di `backend/.env` |
 
 ## 11. Regression Results
 
@@ -157,15 +162,19 @@ dinonaktifkan; temuan dicatat sebagai remaining issue.
 ## 12. Git Commits
 
 - `HEAD` awal: `60c82c1`
-- Perbaikan root cause + recovery: commit `fix(admin): repair admin route loading and chunk recovery`
-- Redesign dashboard + API: commit `feat(admin): redesign dashboard overview with live statistics`
-- Test & dokumentasi: commit setelah laporan ini.
+- `fix(admin): repair admin route loading and chunk recovery` — root cause `sanitize-html`
+  + retry lazy + deep link `?cari=`/`?baru=1`.
+- `feat(admin): redesign dashboard overview with live statistics` — endpoint dashboard/search
+  + dashboard home + sidebar/header.
+- `test(admin): cover repaired route loading, live stats, and search` — `uji-admin-dashboard.mjs`,
+  `admin-dashboard.test.js`, sinkronisasi `uji-export-prestasi.mjs`.
+- `docs(admin): add dashboard repair audit and report`.
 
 ## 13. Remaining Issues
 
-- `uji-export-prestasi.mjs` sudah tidak sinkron dengan `ExportKontenPage` (pre-existing,
-  bukan akibat perubahan ini). Perlu diperbarui terpisah jika urutan kategori baru
-  memang final.
+- `uji-export-prestasi.mjs` sudah disinkronkan: `CATEGORY_ORDER` dan urutan menu
+  `Konten Sekolah` kini menyertakan `hall_of_fame` dan `project_showcase` (fitur yang
+  sudah ada di `ExportKontenPage`).
 - Pengujian visual per viewport (360–1920) belum otomatis karena repo tidak menyertakan
   Playwright/Puppeteer. Layout memakai pola responsif yang sama dengan halaman lama.
 - Hasil pencarian membuka halaman daftar dengan kata kunci (`?cari=`), bukan langsung

@@ -170,5 +170,8 @@ Backend CRUD sudah tersedia; **tidak perlu endpoint CRUD duplikat**.
 `frontend/scripts/uji-export-prestasi.mjs` mengharapkan `CATEGORY_ORDER` hanya berisi
 `prestasi, bkk, berita, pengumuman, events`, sedangkan source saat ini sudah menambahkan
 `hall_of_fame` dan `project_showcase` (fitur setelah test ditulis). Kegagalan ini **sudah
-ada pada commit dasar** dan bukan akibat perubahan dashboard. Tidak ada test yang
-dinonaktifkan; temuan dicatat di laporan akhir.
+ada pada commit dasar** dan bukan akibat perubahan dashboard.
+
+Status akhir: test sudah disinkronkan dengan source saat ini (menambahkan
+`hall_of_fame` dan `project_showcase` pada `CATEGORY_ORDER` dan urutan menu
+`Konten Sekolah`). Tidak ada test yang dinonaktifkan.
