@@ -28,7 +28,7 @@ const WordPressLibraryPage = () => {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => searchParams.get('cari') || '');
   const [targetType, setTargetType] = useState('');
   const [reviewStatus, setReviewStatus] = useState('');
   const [jobId, setJobId] = useState(searchParams.get('jobId') || '');

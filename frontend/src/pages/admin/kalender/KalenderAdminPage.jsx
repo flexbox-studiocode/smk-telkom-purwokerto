@@ -17,7 +17,7 @@ export default function KalenderAdminPage() {
   const today = getSchoolDateKey(new Date());
   const [month, setMonth] = useState(today.slice(0, 7));
   const [query, setQuery] = useState(params.get('cari') || ''), [status, setStatus] = useState('all');
-  const [modal, setModal] = useState(null), [submitting, setSubmitting] = useState(false), [feedback, setFeedback] = useState(null);
+  const [modal, setModal] = useState(() => (params.get('baru') === '1' ? { type: 'create' } : null)), [submitting, setSubmitting] = useState(false), [feedback, setFeedback] = useState(null);
   const lock = useRef(false);
   const { items, loading, error, refresh } = useEvents();
   const [year, number] = month.split('-').map(Number);

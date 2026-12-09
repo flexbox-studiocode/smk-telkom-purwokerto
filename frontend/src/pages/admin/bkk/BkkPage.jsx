@@ -1,5 +1,6 @@
 import RichContent from '../../../components/RichContent';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, ExternalLink, MapPin, Plus, RefreshCw, Search, X } from 'lucide-react';
 import BkkForm from './BkkForm';
 import BkkModal from './BkkModal';
@@ -16,15 +17,16 @@ const isPastDeadline = (deadline) => {
 };
 
 const BkkPage = () => {
+  const [searchParams] = useSearchParams();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => searchParams.get('cari') || '');
   const [statusFilter, setStatusFilter] = useState('all');
   const [locationFilter, setLocationFilter] = useState('all');
   const [sort, setSort] = useState('deadline-asc');
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = useState(() => (searchParams.get('baru') === '1' ? { type: 'create' } : null));
   const [submitting, setSubmitting] = useState(false);
 
   const loadBkk = useCallback(async () => {

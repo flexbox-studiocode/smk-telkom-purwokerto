@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AlertCircle, Code, Eye, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import PageHeader from '../../../components/dashboard/PageHeader';
 import StatusToast from '../../../components/dashboard/StatusToast';
@@ -19,13 +20,14 @@ const PROJECT_ERRORS = {
 };
 
 const ProjectShowcasePage = () => {
+  const [searchParams] = useSearchParams();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => searchParams.get('cari') || '');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = useState(() => (searchParams.get('baru') === '1' ? { type: 'create' } : null));
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {

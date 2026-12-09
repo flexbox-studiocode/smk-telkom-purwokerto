@@ -27,7 +27,7 @@ const BeritaPage = () => {
   const [feedback, setFeedback] = useState(null);
   const [query, setQuery] = useState(() => searchParams.get('cari') || '');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = useState(() => (searchParams.get('baru') === '1' ? { type: 'create' } : null));
   const [submitting, setSubmitting] = useState(false);
 
   const loadBerita = useCallback(async () => {

@@ -19,6 +19,12 @@ export default defineConfig({
       '@tiptap/extension-table',
       'react-image-crop',
       'html-to-image',
+      // RichContent/richText dipakai SEMUA halaman konten admin (berita,
+      // pengumuman, prestasi, bkk, kalender, hall of fame, project showcase,
+      // pustaka & audit WordPress). Kalau paket ini tidak di-prebundle, Vite
+      // menemukannya saat halaman admin pertama dibuka, menjalankan ulang
+      // optimizeDeps, dan chunk halaman yang sedang dimuat kena 504.
+      'sanitize-html',
     ],
   },
   build: {

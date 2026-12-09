@@ -1,5 +1,6 @@
 import RichContent from '../../../components/RichContent';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Plus, RefreshCw, Search, X } from 'lucide-react';
 import PrestasiForm from './PrestasiForm';
 import PrestasiModal from './PrestasiModal';
@@ -18,13 +19,14 @@ const formatDateTime = (date) => {
 };
 
 const PrestasiPage = () => {
+  const [searchParams] = useSearchParams();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => searchParams.get('cari') || '');
   const [sort, setSort] = useState('tanggal-desc');
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = useState(() => (searchParams.get('baru') === '1' ? { type: 'create' } : null));
   const [submitting, setSubmitting] = useState(false);
 
   const loadPrestasi = useCallback(async () => {

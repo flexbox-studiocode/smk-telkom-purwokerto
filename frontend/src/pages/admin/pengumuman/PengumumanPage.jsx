@@ -1,5 +1,6 @@
 import RichContent from '../../../components/RichContent';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Plus, RefreshCw, Search, X } from 'lucide-react';
 import PengumumanForm from './PengumumanForm';
 import PengumumanModal from './PengumumanModal';
@@ -18,13 +19,15 @@ const formatDateTime = (date) => {
 };
 
 const PengumumanPage = () => {
+  // Deep link dari global search (?cari=) dan aksi cepat dashboard (?baru=1).
+  const [searchParams] = useSearchParams();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => searchParams.get('cari') || '');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = useState(() => (searchParams.get('baru') === '1' ? { type: 'create' } : null));
   const [submitting, setSubmitting] = useState(false);
 
   const loadPengumuman = useCallback(async () => {
